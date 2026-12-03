@@ -7,13 +7,13 @@ to build on it.
 
 | Example | Type | What it shows |
 | --- | --- | --- |
+| [Cloud Step Farm](web-game/cloud-step-farm) | Web Game | A Community game: pixel-art idle farming with Sprout helpers, weather, a goal chain and English/Chinese UI in one HTML file |
+| [Toy Lanes](web-game/toy-lanes) | Web Game | A Community game: road drawing, car pathfinding and queuing, weekly upgrades and English/Chinese UI in one HTML file |
 | [Circuit Craftsman](web-game/circuit-craftsman) | Web Game | 40 circuit puzzles, Phaser boards, worker-based hints, local progress and English/Chinese UI |
 | [Tidal Workshop](web-game/tidal-workshop) | Web Game | Incremental harbor economy, cargo shipping, automation, island expeditions and permanent voyage rewards |
 | [Ember Route](web-game/ember-route) | Web Game | Roguelike deckbuilding, Heat and Vent combat, a branching twelve-floor route and seeded saves |
 | [Wetland Birdwatching](web-game/wetland-birdwatching) | Web Game | Procedural Three.js wetland, bird AI that reacts to the player, a photo journal with guided onboarding |
 | [Last Bus](web-game/last-bus) | Web Game | A 39-Scene interactive film in Chinese with a story map and an in-game menu, plus the design canvas, storyboard and generation history behind it |
-| [Cloud Step Farm](web-game/cloud-step-farm) | Web Game | A Community game: pixel-art idle farming with Sprout helpers, weather, a goal chain and English/Chinese UI in one HTML file |
-| [Toy Lanes](web-game/toy-lanes) | Web Game | A Community game: road drawing, car pathfinding and queuing, weekly upgrades and English/Chinese UI in one HTML file |
 
 ## How OhMyGame uses this repository
 

@@ -13,5 +13,5 @@ generated in code at startup, and every sound is synthesized with WebAudio.
 ## Changes for this example
 
 The game is the creator's published version. For this example its notes were
-rewritten as `README.md` and `AGENTS.md`, and screenshots moved out of the
-folder to become the cover.
+rewritten as `README.md` and `AGENTS.md`, and its screenshots removed. The
+cover is the one the creator published with the game in the Community.
