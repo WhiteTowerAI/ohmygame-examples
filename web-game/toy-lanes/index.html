@@ -1,0 +1,3729 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>积木车道</title>
+<style>
+  :root {
+    --bg: #f4f2ea;
+    --ink: #2b3036;
+    --ink-soft: #5f6973;
+    --surface: rgba(255, 255, 255, 0.94);
+    --surface-dark: #2b3036;
+    --accent: #e84b5c;
+    --shadow: 0 6px 20px rgba(32, 42, 54, 0.14);
+  }
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+  }
+  #game-canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    cursor: crosshair;
+  }
+
+  /* Language Toggle - Always top-right, highest z-index */
+  #lang-toggle {
+    position: fixed;
+    top: 14px;
+    right: 16px;
+    z-index: 9999;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(43, 48, 54, 0.16);
+    background: rgba(255, 255, 255, 0.92);
+    color: #8c96a0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(30, 40, 50, 0.1);
+    backdrop-filter: blur(6px);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  #lang-toggle:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(30, 40, 50, 0.15);
+  }
+  #lang-toggle .lang-part {
+    transition: color 0.15s ease;
+  }
+  #lang-toggle .lang-part.active {
+    color: #1f2429;
+  }
+  #lang-toggle .lang-sep {
+    color: #c2c8ce;
+    font-weight: 400;
+  }
+
+  /* Top-Left Controls */
+  #hud-left {
+    position: fixed;
+    top: 14px;
+    left: 16px;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .hud-circle-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(43, 48, 54, 0.88);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(30, 40, 50, 0.16);
+    transition: transform 0.12s ease, background 0.12s ease;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 0;
+  }
+  .hud-circle-btn:hover {
+    transform: scale(1.06);
+    background: #1c2024;
+  }
+  .hud-circle-btn.active {
+    background: #e84b5c;
+  }
+  .hud-circle-btn svg {
+    width: 17px;
+    height: 17px;
+    fill: currentColor;
+  }
+
+  /* Top-Right HUD: Score + Day + Clock (shifted left of #lang-toggle) */
+  #hud-right {
+    position: fixed;
+    top: 12px;
+    right: 102px;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    pointer-events: none;
+  }
+  .score-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #score-val {
+    font-size: 22px;
+    font-weight: 800;
+    color: #2b3036;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .pin-icon {
+    width: 22px;
+    height: 28px;
+    display: block;
+  }
+  .day-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 6px;
+  }
+  #day-label {
+    font-size: 15px;
+    font-weight: 800;
+    color: #2b3036;
+    letter-spacing: 0.6px;
+    min-width: 38px;
+    text-align: right;
+  }
+  #clock-svg {
+    width: 36px;
+    height: 36px;
+    display: block;
+    filter: drop-shadow(0 2px 5px rgba(30, 40, 50, 0.16));
+  }
+
+  /* Bottom-Center Inventory Dock */
+  #inv-dock {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 14px;
+    border-radius: 999px;
+  }
+  .inv-item {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2.5px solid transparent;
+    background: #2b3036;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(30, 40, 50, 0.22);
+    transition: transform 0.14s ease, border-color 0.14s ease, opacity 0.14s ease, background 0.14s ease;
+    padding: 0;
+  }
+  .inv-item:hover {
+    transform: translateY(-3px) scale(1.06);
+  }
+  .inv-item.selected {
+    border-color: #ffffff;
+    box-shadow: 0 0 0 3px #2b3036, 0 6px 16px rgba(30, 40, 50, 0.28);
+    transform: translateY(-3px) scale(1.08);
+  }
+  .inv-item.empty {
+    opacity: 0.42;
+  }
+  .inv-item.road-main {
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    transform: rotate(45deg);
+    margin: 0 8px;
+    background: #2b3036;
+  }
+  .inv-item.road-main:hover {
+    transform: rotate(45deg) scale(1.06);
+  }
+  .inv-item.road-main.selected {
+    transform: rotate(45deg) scale(1.08);
+  }
+  .inv-item.road-main .inv-inner {
+    transform: rotate(-45deg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .inv-item svg {
+    width: 22px;
+    height: 22px;
+  }
+  .inv-item.road-main svg {
+    width: 26px;
+    height: 26px;
+  }
+  .inv-badge {
+    position: absolute;
+    bottom: -4px;
+    right: -6px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #2b3036;
+    border: 2px solid #2b3036;
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  .inv-item.road-main .inv-badge {
+    transform: rotate(-45deg);
+    bottom: -8px;
+    right: -8px;
+    min-width: 26px;
+    height: 26px;
+    font-size: 12px;
+  }
+
+  /* Subtle floating hint toast */
+  #hint-toast {
+    position: fixed;
+    bottom: 84px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 35;
+    background: rgba(43, 48, 54, 0.86);
+    color: #ffffff;
+    padding: 7px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(25, 32, 40, 0.2);
+  }
+  #hint-toast.show {
+    opacity: 1;
+  }
+
+  /* Modal Backdrop (Upgrade & Game Over) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(24, 30, 38, 0.56);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 20px;
+  }
+  .modal-backdrop.open {
+    display: flex;
+    animation: fadeIn 0.22s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* Upgrade Modal */
+  .upgrade-header {
+    text-align: center;
+    color: #ffffff;
+    margin-bottom: 24px;
+  }
+  .upgrade-week {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.6px;
+    opacity: 0.82;
+    margin-bottom: 6px;
+  }
+  .upgrade-title {
+    font-size: 28px;
+    font-weight: 800;
+    margin: 0 0 6px 0;
+  }
+  .upgrade-sub {
+    font-size: 14px;
+    opacity: 0.85;
+  }
+  .upgrade-cards {
+    display: flex;
+    gap: 24px;
+    align-items: stretch;
+    justify-content: center;
+  }
+  .upgrade-card {
+    width: 230px;
+    background: #faf9f4;
+    border: 3px solid transparent;
+    border-radius: 20px;
+    padding: 26px 20px 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 14px 36px rgba(15, 22, 30, 0.28);
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    color: #2b3036;
+  }
+  .upgrade-card:hover {
+    transform: translateY(-6px) scale(1.03);
+    border-color: #e84b5c;
+    box-shadow: 0 20px 44px rgba(15, 22, 30, 0.34);
+  }
+  .upgrade-icon-wrap {
+    width: 74px;
+    height: 74px;
+    border-radius: 50%;
+    background: #2b3036;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+    box-shadow: 0 6px 16px rgba(30, 40, 50, 0.2);
+  }
+  .upgrade-icon-wrap svg {
+    width: 36px;
+    height: 36px;
+  }
+  .upgrade-card-name {
+    font-size: 19px;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+  .upgrade-card-bonus {
+    font-size: 14px;
+    font-weight: 700;
+    color: #e84b5c;
+    margin-bottom: 8px;
+  }
+  .upgrade-card-desc {
+    font-size: 12.5px;
+    color: #616c76;
+    line-height: 1.45;
+  }
+
+  /* Game Over Modal */
+  .gameover-box {
+    width: 360px;
+    max-width: 92vw;
+    background: #faf9f4;
+    border-radius: 22px;
+    padding: 30px 28px 26px;
+    text-align: center;
+    box-shadow: 0 18px 46px rgba(15, 22, 30, 0.34);
+  }
+  .gameover-badge {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: #e84b5c;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 14px;
+    box-shadow: 0 6px 18px rgba(232, 75, 92, 0.34);
+  }
+  .gameover-title {
+    font-size: 26px;
+    font-weight: 800;
+    margin: 0 0 6px 0;
+    color: #2b3036;
+  }
+  .gameover-sub {
+    font-size: 13.5px;
+    color: #66717b;
+    margin: 0 0 20px 0;
+  }
+  .gameover-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  .stat-cell {
+    background: #efede4;
+    border-radius: 14px;
+    padding: 12px 10px;
+  }
+  .stat-val {
+    font-size: 26px;
+    font-weight: 800;
+    color: #2b3036;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-lbl {
+    font-size: 12px;
+    font-weight: 700;
+    color: #68737d;
+    margin-top: 2px;
+  }
+  #btn-retry {
+    width: 100%;
+    height: 46px;
+    border-radius: 999px;
+    border: none;
+    background: #2b3036;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.12s ease;
+  }
+  #btn-retry:hover {
+    background: #e84b5c;
+    transform: translateY(-2px);
+  }
+</style>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+
+<!-- Fixed Language Toggle -->
+<button id="lang-toggle" type="button" aria-label="中 / EN">
+  <span class="lang-part" data-lang-part="zh">中</span>
+  <span class="lang-sep">/</span>
+  <span class="lang-part" data-lang-part="en">EN</span>
+</button>
+
+<!-- Top-Left Controls -->
+<div id="hud-left">
+  <button id="btn-pause" class="hud-circle-btn" type="button"></button>
+  <button id="btn-speed" class="hud-circle-btn" type="button">1×</button>
+  <button id="btn-mute" class="hud-circle-btn" type="button"></button>
+</div>
+
+<!-- Top-Right Score, Day, Clock -->
+<div id="hud-right">
+  <div class="score-group">
+    <span id="score-val">0</span>
+    <svg class="pin-icon" viewBox="0 0 24 30" aria-hidden="true">
+      <path d="M12 1C6.5 1 2 5.5 2 11c0 7.2 10 18 10 18s10-10.8 10-18C22 5.5 17.5 1 12 1z" fill="#2b3036"/>
+      <circle cx="12" cy="11" r="4.2" fill="#f4f2ea"/>
+    </svg>
+  </div>
+  <div class="day-group">
+    <span id="day-label">周一</span>
+    <svg id="clock-svg" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="18" fill="#2b3036"/>
+      <g stroke="rgba(255,255,255,0.32)" stroke-width="1.6" stroke-linecap="round">
+        <line x1="20" y1="5" x2="20" y2="8"/>
+        <line x1="35" y1="20" x2="32" y2="20"/>
+        <line x1="20" y1="35" x2="20" y2="32"/>
+        <line x1="5" y1="20" x2="8" y2="20"/>
+      </g>
+      <line id="clock-hand" x1="20" y1="20" x2="20" y2="8" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="20" cy="20" r="2.4" fill="#ffffff"/>
+    </svg>
+  </div>
+</div>
+
+<!-- Bottom-Center Inventory Dock -->
+<div id="inv-dock">
+  <button id="inv-roundabout" class="inv-item" type="button" data-tool="roundabout">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+      <circle cx="12" cy="12" r="5.2"/>
+      <path d="M12 2.5v3.5M12 18v3.5M2.5 12h3.5M18 12h3.5"/>
+    </svg>
+    <span class="inv-badge" id="badge-roundabout">0</span>
+  </button>
+
+  <button id="inv-lights" class="inv-item" type="button" data-tool="lights">
+    <svg viewBox="0 0 24 24" fill="none">
+      <rect x="7" y="3" width="10" height="18" rx="4" stroke="currentColor" stroke-width="2"/>
+      <circle cx="12" cy="8" r="2" fill="#ff6b6b"/>
+      <circle cx="12" cy="12" r="2" fill="#ffd166"/>
+      <circle cx="12" cy="16" r="2" fill="#4cd97b"/>
+    </svg>
+    <span class="inv-badge" id="badge-lights">0</span>
+  </button>
+
+  <button id="inv-road" class="inv-item road-main selected" type="button" data-tool="road">
+    <span class="inv-inner">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 17l8-11 8 11"/>
+        <path d="M12 10v2M12 14.5v2"/>
+      </svg>
+    </span>
+    <span class="inv-badge" id="badge-road">30</span>
+  </button>
+
+  <button id="inv-bridge" class="inv-item" type="button" data-tool="bridge">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+      <path d="M3 15h18M4 15c2-5 14-5 16 0M8 12v3M12 11.2v3.8M16 12v3"/>
+    </svg>
+    <span class="inv-badge" id="badge-bridge">1</span>
+  </button>
+
+  <button id="inv-motorway" class="inv-item" type="button" data-tool="motorway">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 17c3-9 11-9 14 0"/>
+      <circle cx="5" cy="17" r="2" fill="currentColor"/>
+      <circle cx="19" cy="17" r="2" fill="currentColor"/>
+    </svg>
+    <span class="inv-badge" id="badge-motorway">0</span>
+  </button>
+
+  <button id="inv-erase" class="inv-item" type="button" data-tool="erase">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M18 6L6 18M6 6l12 12"/>
+    </svg>
+  </button>
+</div>
+
+<!-- Hint Toast -->
+<div id="hint-toast"></div>
+
+<!-- Weekend Upgrade Modal -->
+<div id="upgrade-modal" class="modal-backdrop">
+  <div class="upgrade-header">
+    <div class="upgrade-week" id="upgrade-week-text"></div>
+    <h2 class="upgrade-title" id="upgrade-title-text"></h2>
+    <div class="upgrade-sub" id="upgrade-sub-text"></div>
+  </div>
+  <div class="upgrade-cards">
+    <button id="choice-0" class="upgrade-card" type="button"></button>
+    <button id="choice-1" class="upgrade-card" type="button"></button>
+  </div>
+</div>
+
+<!-- Game Over Modal -->
+<div id="gameover-modal" class="modal-backdrop">
+  <div class="gameover-box">
+    <div class="gameover-badge">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 7v6M12 16.5v.5"/>
+      </svg>
+    </div>
+    <h2 class="gameover-title" id="go-title"></h2>
+    <p class="gameover-sub" id="go-sub"></p>
+    <div class="gameover-stats">
+      <div class="stat-cell">
+        <div class="stat-val" id="go-score">0</div>
+        <div class="stat-lbl" id="go-score-lbl"></div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-val" id="go-days">0</div>
+        <div class="stat-lbl" id="go-days-lbl"></div>
+      </div>
+    </div>
+    <button id="btn-retry" type="button"></button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // I18N (Full Bilingual Support: zh / en, zero leakage)
+  // =========================================================================
+  const I18N = {
+    zh: {
+      title: '积木车道',
+      days: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+      mapBay: '积木湾',
+      mapRiver: '积木河',
+      mapHarbor: '积木港',
+      mapPark: '拼图公园',
+      pause: '暂停',
+      resume: '继续',
+      speed: '切换速度',
+      mute: '静音开关',
+      toolRoad: '铺设道路（左键拖动）',
+      toolErase: '擦除道路（右键拖动也可擦除）',
+      toolRoundabout: '环岛（放在路口，车流不减速）',
+      toolLights: '红绿灯（放在路口，交替放行）',
+      toolBridge: '桥梁（跨水画路时自动使用）',
+      toolMotorway: '高速（拖动连接两点，车速翻倍）',
+      hintStart: '左键拖动连接同色房子与目的地，右键擦除',
+      hintNoRoad: '道路块不足，可擦除闲置路段或等待周末预算',
+      hintNoBridge: '没有可用桥梁，无法跨水铺路',
+      hintPlaceRoundabout: '点击一个道路路口放置环岛',
+      hintPlaceLights: '点击一个道路路口放置红绿灯',
+      hintPlaceMotorway: '按住拖动连接两个位置铺设高速',
+      hintBridgeAuto: '画路跨水时会自动使用桥梁',
+      hintExpanded: '城市区域已扩张',
+      upgradeWeek: (w) => `第 ${w} 周结束`,
+      upgradeTitle: '每周预算增加',
+      upgradeSub: '选择一项本周扩建方案',
+      upgrades: {
+        roads: { name: '道路包', bonus: '+30 道路块', desc: '大幅补充道路库存，快速连接新街区' },
+        bridge: { name: '跨河桥梁', bonus: '1 座桥 + 20 道路块', desc: '铺路跨水自动架桥，打通两岸交通' },
+        roundabout: { name: '环岛立交', bonus: '1 座环岛 + 20 道路块', desc: '放在繁忙路口，车辆无需减速让行' },
+        lights: { name: '交通信号灯', bonus: '2 组红绿灯 + 20 道路块', desc: '放在十字路口，交替放行减少拥堵' },
+        motorway: { name: '高架高速', bonus: '1 条高速 + 10 道路块', desc: '跨越河道与建筑，两端直连且车速翻倍' }
+      },
+      goTitle: '城市关闭',
+      goSub: '目的地等待超时，交通陷入停滞',
+      goScoreLbl: '完成行程',
+      goDaysLbl: '运转天数',
+      retry: '重新开始'
+    },
+    en: {
+      title: 'Toy Lanes',
+      days: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
+      mapBay: 'BLOCK BAY',
+      mapRiver: 'BLOCK RIVER',
+      mapHarbor: 'TOY HARBOR',
+      mapPark: 'PUZZLE PARK',
+      pause: 'Pause',
+      resume: 'Resume',
+      speed: 'Toggle Speed',
+      mute: 'Toggle Sound',
+      toolRoad: 'Draw Roads (Left Drag)',
+      toolErase: 'Erase Roads (or Right Drag)',
+      toolRoundabout: 'Roundabout (No Slowdown at Junction)',
+      toolLights: 'Traffic Lights (Alternating Flow)',
+      toolBridge: 'Bridge (Auto-used Across Water)',
+      toolMotorway: 'Motorway (Drag Between Two Points, 2× Speed)',
+      hintStart: 'Drag to link matching houses & destinations; right-drag to erase',
+      hintNoRoad: 'Out of road tiles — erase spare roads or wait for Sunday',
+      hintNoBridge: 'No bridges left to cross water',
+      hintPlaceRoundabout: 'Click a road junction to place a roundabout',
+      hintPlaceLights: 'Click a road junction to place traffic lights',
+      hintPlaceMotorway: 'Drag between two spots to build a motorway',
+      hintBridgeAuto: 'Bridges are used automatically when drawing across water',
+      hintExpanded: 'City limits expanded',
+      upgradeWeek: (w) => `WEEK ${w} COMPLETE`,
+      upgradeTitle: 'Weekly Upgrade',
+      upgradeSub: 'Choose one package for the coming week',
+      upgrades: {
+        roads: { name: 'Road Pack', bonus: '+30 Roads', desc: 'Extra road tiles to reach new districts quickly' },
+        bridge: { name: 'River Bridge', bonus: '1 Bridge + 20 Roads', desc: 'Automatically bridges water when drawing roads' },
+        roundabout: { name: 'Roundabout', bonus: '1 Roundabout + 20 Roads', desc: 'Place on a busy junction for non-stop traffic' },
+        lights: { name: 'Traffic Lights', bonus: '2 Lights + 20 Roads', desc: 'Regulate cross-traffic at congested junctions' },
+        motorway: { name: 'Motorway', bonus: '1 Motorway + 10 Roads', desc: 'Elevated expressway spanning water & buildings at 2× speed' }
+      },
+      goTitle: 'City Closed',
+      goSub: 'Too many waiting commuters at a destination',
+      goScoreLbl: 'Trips',
+      goDaysLbl: 'Days',
+      retry: 'Try Again'
+    }
+  };
+
+  let currentLang = 'zh';
+  try {
+    const saved = localStorage.getItem('lang');
+    if (saved === 'en' || saved === 'zh') currentLang = saved;
+  } catch (e) {}
+
+  function t(key) {
+    return I18N[currentLang][key];
+  }
+
+  // =========================================================================
+  // AUDIO (Original WebAudio Procedural Synth)
+  // =========================================================================
+  const AudioSys = (() => {
+    let ctx = null;
+    let muted = false;
+    let ambientStarted = false;
+    let ambientGain = null;
+
+    function ensure() {
+      if (muted) return null;
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        try {
+          ctx = new AC();
+        } catch (e) {
+          return null;
+        }
+      }
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      if (!ambientStarted && ctx) {
+        ambientStarted = true;
+        try {
+          const osc = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          ambientGain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 110;
+          osc2.type = 'triangle';
+          osc2.frequency.value = 164.81;
+          filter.type = 'lowpass';
+          filter.frequency.value = 260;
+          ambientGain.gain.value = 0.012;
+          osc.connect(filter);
+          osc2.connect(filter);
+          filter.connect(ambientGain);
+          ambientGain.connect(ctx.destination);
+          osc.start();
+          osc2.start();
+        } catch (e) {}
+      }
+      return ctx;
+    }
+
+    function tone(freq, dur, type = 'sine', vol = 0.08, endFreq = null) {
+      const c = ensure();
+      if (!c) return;
+      try {
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const g = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+        }
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(vol, now + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(g);
+        g.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      } catch (e) {}
+    }
+
+    return {
+      isMuted: () => muted,
+      toggleMute() {
+        muted = !muted;
+        if (ambientGain && ctx) {
+          ambientGain.gain.setTargetAtTime(muted ? 0 : 0.012, ctx.currentTime, 0.08);
+        }
+        return muted;
+      },
+      roadPlace(streak) {
+        const base = 290 * Math.pow(1.045, Math.min(streak, 16));
+        tone(base, 0.065, 'triangle', 0.075, base * 1.15);
+      },
+      roadErase() {
+        tone(220, 0.075, 'sine', 0.06, 130);
+      },
+      pinPickup(colorIdx) {
+        const notes = [523.25, 587.33, 659.25, 783.99, 880.0];
+        const f = notes[colorIdx % notes.length];
+        tone(f, 0.14, 'sine', 0.065, f * 1.01);
+      },
+      spawnPop() {
+        tone(330, 0.11, 'sine', 0.055, 495);
+      },
+      tick(urgency) {
+        tone(680 + urgency * 260, 0.045, 'square', 0.032);
+      },
+      placeSpecial() {
+        tone(440, 0.12, 'triangle', 0.08, 660);
+      },
+      weekendChord() {
+        [392.0, 493.88, 587.33, 783.99].forEach((f, i) => {
+          setTimeout(() => tone(f, 0.35, 'triangle', 0.055), i * 55);
+        });
+      },
+      gameOverChord() {
+        [293.66, 261.63, 220.0, 174.61].forEach((f, i) => {
+          setTimeout(() => tone(f, 0.5, 'sawtooth', 0.04), i * 110);
+        });
+      }
+    };
+  })();
+
+  // =========================================================================
+  // CONSTANTS & PALETTE (Original Block Bay Palette)
+  // =========================================================================
+  const GRID_W = 36;
+  const GRID_H = 22;
+
+  // 8-direction neighbors (E, SE, S, SW, W, NW, N, NE)
+  const DIRS8 = [
+    { dx: 1, dy: 0, bit: 1, opp: 16, cost: 1 },
+    { dx: 1, dy: 1, bit: 2, opp: 32, cost: 1.414 },
+    { dx: 0, dy: 1, bit: 4, opp: 64, cost: 1 },
+    { dx: -1, dy: 1, bit: 8, opp: 128, cost: 1.414 },
+    { dx: -1, dy: 0, bit: 16, opp: 1, cost: 1 },
+    { dx: -1, dy: -1, bit: 32, opp: 2, cost: 1.414 },
+    { dx: 0, dy: -1, bit: 64, opp: 4, cost: 1 },
+    { dx: 1, dy: -1, bit: 128, opp: 8, cost: 1.414 }
+  ];
+
+  // Building / Car Color Palette (5 distinct vivid flat-minimal colors)
+  const PALETTE = [
+    { id: 'coral',  top: '#f04e5e', side: '#ba2d42', roof: '#f76b79', car: '#e84154' },
+    { id: 'amber',  top: '#f5b335', side: '#c97e1c', roof: '#fac75c', car: '#eb9d23' },
+    { id: 'cobalt', top: '#4a7de0', side: '#2f53a6', roof: '#6b98ed', car: '#3d6ed1' },
+    { id: 'teal',   top: '#34b39c', side: '#1f7d6d', roof: '#54cab4', car: '#279e88' },
+    { id: 'violet', top: '#8c6be0', side: '#5c3fa8', roof: '#a78bec', car: '#7a58d1' }
+  ];
+
+  const MOTORWAY_COLORS = ['#f6c85f', '#f07b6b', '#5bb8e8', '#79cf97', '#b48ce8'];
+
+  const DAY_DURATION = 9.5; // seconds per day at 1x (~66.5s per week; ~16.6s/week at 4x)
+  const MAX_PINS_SQUARE = 6;
+  const MAX_PINS_CIRCLE = 8;
+  const OVERFLOW_TIME = 18.0; // seconds until game over once at max pins
+
+  // =========================================================================
+  // GAME STATE
+  // =========================================================================
+  const state = {
+    // Grid terrain: 0 = land, 1 = water, 2 = park
+    terrain: new Uint8Array(GRID_W * GRID_H),
+    // Grid occupancy: 0 = empty, 1 = house, 2 = dest building, 3 = dest parking
+    occ: new Uint8Array(GRID_W * GRID_H),
+    // Road 8-dir bitmask per cell
+    roadsMask: new Uint8Array(GRID_W * GRID_H),
+    // Has road node on cell (true if roadsMask[i] > 0 or single-cell road dot)
+    hasRoad: new Uint8Array(GRID_W * GRID_H),
+    // Bridge flag per water cell with road
+    isBridge: new Uint8Array(GRID_W * GRID_H),
+    // Special road structures: 0 = none, 1 = roundabout, 2 = traffic lights
+    special: new Uint8Array(GRID_W * GRID_H),
+    // Traffic light phase timer
+    lightTimer: 0,
+    lightNSGreen: true,
+
+    // Entities
+    houses: [],
+    dests: [],
+    cars: [],
+    motorways: [], // {id, ax, ay, bx, by, color}
+    ripples: [],   // {x, y, r, maxR, alpha, color}
+    popups: [],    // {x, y, text, alpha, vy, color}
+    trees: [],     // decorative trees on park tiles
+
+    // Inventory
+    invRoads: 30,
+    invBridges: 1,
+    invRoundabouts: 0,
+    invLights: 0,
+    invMotorways: 0,
+
+    // Progression & Time
+    score: 0,
+    week: 1,
+    day: 0,        // 0..6
+    dayProgress: 0,// 0..1
+    totalDays: 0,
+    elapsed: 0,
+    colorsUnlocked: 1,
+    spawnTimer: 0,
+    destSpawnTimer: 0,
+    pinGlobalTimer: 0,
+
+    // Active play area bounds (expands smoothly each week)
+    bounds: { minX: 10, maxX: 25, minY: 6, maxY: 15 },
+    targetBounds: { minX: 10, maxX: 25, minY: 6, maxY: 15 },
+
+    // Camera (in world grid units)
+    cam: { cx: GRID_W / 2, cy: GRID_H / 2, scale: 48, targetScale: 48 },
+
+    // Modes
+    tool: 'road', // 'road' | 'erase' | 'roundabout' | 'lights' | 'motorway'
+    speed: 1,
+    paused: false,
+    upgradeOpen: false,
+    upgradeChoices: [],
+    gameOver: false,
+
+    // Interaction
+    dragging: false,
+    dragMode: null, // 'draw' | 'erase' | 'motorway'
+    lastCell: null,
+    dragStreak: 0,
+    hoverCell: null,
+    motorwayStart: null,
+    tickAccum: 0,
+
+    // Cache flags
+    terrainDirty: true,
+    roadsDirty: true
+  };
+
+  let nextEntityId = 1;
+
+  // =========================================================================
+  // CANVAS & OFFSCREEN CACHES
+  // =========================================================================
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  const terrainCanvas = document.createElement('canvas');
+  const terrainCtx = terrainCanvas.getContext('2d');
+  const roadsCanvas = document.createElement('canvas');
+  const roadsCtx = roadsCanvas.getContext('2d');
+
+  const CACHE_CELL = 44; // pixels per cell in offscreen world caches
+  terrainCanvas.width = GRID_W * CACHE_CELL;
+  terrainCanvas.height = GRID_H * CACHE_CELL;
+  roadsCanvas.width = GRID_W * CACHE_CELL;
+  roadsCanvas.height = GRID_H * CACHE_CELL;
+
+  let viewW = window.innerWidth;
+  let viewH = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+    updateCameraTarget();
+  }
+  window.addEventListener('resize', resize);
+
+  function idx(cx, cy) {
+    return cy * GRID_W + cx;
+  }
+  function inGrid(cx, cy) {
+    return cx >= 0 && cx < GRID_W && cy >= 0 && cy < GRID_H;
+  }
+
+  function updateCameraTarget() {
+    const b = state.targetBounds;
+    const spanW = (b.maxX - b.minX + 1) + 4.4;
+    const spanH = (b.maxY - b.minY + 1) + 3.8;
+    const s = Math.min(viewW / spanW, viewH / spanH);
+    state.cam.targetScale = Math.max(24, Math.min(64, s));
+  }
+
+  function cellToScreen(cx, cy) {
+    const s = state.cam.scale;
+    const x = viewW / 2 + (cx + 0.5 - state.cam.cx) * s;
+    const y = viewH / 2 + (cy + 0.5 - state.cam.cy) * s;
+    return { x, y };
+  }
+
+  function screenToCell(sx, sy) {
+    const s = state.cam.scale;
+    const wx = (sx - viewW / 2) / s + state.cam.cx;
+    const wy = (sy - viewH / 2) / s + state.cam.cy;
+    return { cx: Math.floor(wx), cy: Math.floor(wy) };
+  }
+
+  // =========================================================================
+  // MAP GENERATION ("积木湾 / Block Bay") — Smooth Organic Curves
+  // =========================================================================
+  function riverCenterX(wy) {
+    return 22.8 + Math.sin(wy * 0.24) * 1.65;
+  }
+
+  function generateTerrain() {
+    state.terrain.fill(0);
+    state.trees = [];
+
+    // 1. Winding river running vertically through x ~ 21.5..24
+    for (let y = 0; y < GRID_H; y++) {
+      const rc = riverCenterX(y + 0.5);
+      for (let x = 0; x < GRID_W; x++) {
+        if (Math.abs((x + 0.5) - rc) <= 1.1) {
+          state.terrain[idx(x, y)] = 1;
+        }
+      }
+    }
+
+    // 2. South-West Bay (Block Bay / South Harbor)
+    for (let y = 0; y < GRID_H; y++) {
+      for (let x = 0; x < GRID_W; x++) {
+        const bayDist = Math.hypot((x + 0.5 - 1.2) * 0.82, (y + 0.5 - (GRID_H - 1.2)) * 1.12);
+        if (bayDist < 6.0) {
+          state.terrain[idx(x, y)] = 1;
+        }
+        if (y >= GRID_H - 2 && x >= 5 && x <= 14) {
+          if (y === GRID_H - 1 || (x >= 7 && x <= 12)) {
+            state.terrain[idx(x, y)] = 1;
+          }
+        }
+      }
+    }
+
+    // 3. Decorative Park patches (purely cosmetic, roads can be drawn over them)
+    for (let y = 0; y < GRID_H; y++) {
+      for (let x = 0; x < GRID_W; x++) {
+        if (state.terrain[idx(x, y)] !== 0) continue;
+        const d1 = Math.hypot(x + 0.5 - 5.5, y + 0.5 - 3.5);
+        const d2 = Math.hypot(x + 0.5 - 9.5, y + 0.5 - 16.5);
+        const d3 = Math.hypot(x + 0.5 - 30.0, y + 0.5 - 16.5);
+        if (d1 < 3.4 || d2 < 2.6 || d3 < 3.1) {
+          state.terrain[idx(x, y)] = 2;
+        }
+      }
+    }
+
+    // 4. Decorative trees on park edges (deterministic pseudo-random)
+    let seed = 4219;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    for (let y = 1; y < GRID_H - 1; y++) {
+      for (let x = 1; x < GRID_W - 1; x++) {
+        if (state.terrain[idx(x, y)] === 2 && rand() < 0.34) {
+          state.trees.push({
+            wx: x + 0.25 + rand() * 0.5,
+            wy: y + 0.25 + rand() * 0.5,
+            r: 0.17 + rand() * 0.14,
+            shade: rand() < 0.5 ? '#a9c78b' : '#bfd8a2'
+          });
+        }
+      }
+    }
+
+    state.terrainDirty = true;
+  }
+
+  // =========================================================================
+  // BUILDING PLACEMENT & INITIALIZATION
+  // =========================================================================
+  function isCellFreeForBuilding(cx, cy) {
+    if (!inGrid(cx, cy)) return false;
+    const i = idx(cx, cy);
+    if (state.terrain[i] === 1) return false; // no water
+    if (state.occ[i] !== 0) return false;
+    if (state.hasRoad[i]) return false;
+    return true;
+  }
+
+  function isCellWalkableForEntry(cx, cy) {
+    if (!inGrid(cx, cy)) return false;
+    const i = idx(cx, cy);
+    if (state.terrain[i] === 1) return false;
+    if (state.occ[i] !== 0) return false;
+    return true;
+  }
+
+  function placeDestination(cx, cy, colorIdx, initialPins = 0) {
+    // 2x3 footprint: top 2x2 is building (cx..cx+1, cy..cy+1), bottom 1x2 is parking (cx..cx+1, cy+2)
+    // Entry point is at (cx, cy+2) or (cx+1, cy+2) -> parking connects to roads at (cx, cy+3) or sides
+    const cells = [
+      [cx, cy], [cx + 1, cy],
+      [cx, cy + 1], [cx + 1, cy + 1],
+      [cx, cy + 2], [cx + 1, cy + 2]
+    ];
+    for (const [x, y] of cells) {
+      if (!isCellFreeForBuilding(x, y)) return null;
+    }
+    // Need an open road-adjacent entry cell right below parking
+    const entryCx = cx;
+    const entryCy = cy + 3;
+    if (!isCellWalkableForEntry(entryCx, entryCy)) return null;
+
+    state.occ[idx(cx, cy)] = 2;
+    state.occ[idx(cx + 1, cy)] = 2;
+    state.occ[idx(cx, cy + 1)] = 2;
+    state.occ[idx(cx + 1, cy + 1)] = 2;
+    state.occ[idx(cx, cy + 2)] = 3;
+    state.occ[idx(cx + 1, cy + 2)] = 3;
+
+    const dest = {
+      id: nextEntityId++,
+      cx, cy,
+      entryCx, entryCy,
+      color: colorIdx,
+      circular: false,
+      age: 0,
+      pins: initialPins,
+      pinAnims: Array.from({ length: initialPins }, () => 1),
+      pinTimer: 1.8,
+      overflow: 0, // 0..1
+      popAnim: 0.01, // 0..1 pop-in scale
+      slots: [
+        { wx: cx + 0.52, wy: cy + 2.48, carId: null },
+        { wx: cx + 1.48, wy: cy + 2.48, carId: null }
+      ]
+    };
+    state.dests.push(dest);
+    refreshHouseEntrances();
+    state.roadsDirty = true;
+    state.ripples.push({
+      wx: cx + 1, wy: cy + 1.2,
+      r: 0.3, maxR: 2.6, alpha: 0.85,
+      color: PALETTE[colorIdx].top
+    });
+    AudioSys.spawnPop();
+    return dest;
+  }
+
+  function placeHouse(cx, cy, colorIdx, dirIndex = null) {
+    if (!isCellFreeForBuilding(cx, cy)) return null;
+    // Choose a valid cardinal entrance direction (0:E, 2:S, 4:W, 6:N)
+    const cardinals = [2, 0, 6, 4];
+    let chosenDir = null;
+    if (dirIndex !== null) {
+      const d = DIRS8[dirIndex];
+      if (isCellWalkableForEntry(cx + d.dx, cy + d.dy)) chosenDir = dirIndex;
+    }
+    if (chosenDir === null) {
+      for (const di of cardinals) {
+        const d = DIRS8[di];
+        if (isCellWalkableForEntry(cx + d.dx, cy + d.dy)) {
+          chosenDir = di;
+          break;
+        }
+      }
+    }
+    if (chosenDir === null) return null;
+
+    state.occ[idx(cx, cy)] = 1;
+    const d = DIRS8[chosenDir];
+    const house = {
+      id: nextEntityId++,
+      cx, cy,
+      dir: chosenDir,
+      entryCx: cx + d.dx,
+      entryCy: cy + d.dy,
+      color: colorIdx,
+      carsAvailable: 2,
+      dispatchCooldown: 0,
+      popAnim: 0.01
+    };
+    state.houses.push(house);
+    refreshHouseEntrances();
+    state.roadsDirty = true;
+    state.ripples.push({
+      wx: cx + 0.5, wy: cy + 0.5,
+      r: 0.2, maxR: 1.7, alpha: 0.85,
+      color: PALETTE[colorIdx].top
+    });
+    AudioSys.spawnPop();
+    return house;
+  }
+
+  function spawnRandomDestination(colorIdx) {
+    const b = state.targetBounds;
+    for (let tries = 0; tries < 140; tries++) {
+      const cx = Math.floor(b.minX + 1 + Math.random() * Math.max(1, b.maxX - b.minX - 3));
+      const cy = Math.floor(b.minY + 1 + Math.random() * Math.max(1, b.maxY - b.minY - 5));
+      // Keep a comfortable spacing from existing destinations
+      let tooClose = false;
+      for (const d of state.dests) {
+        if (Math.hypot(d.cx - cx, d.cy - cy) < 5.2) {
+          tooClose = true;
+          break;
+        }
+      }
+      if (tooClose) continue;
+      const placed = placeDestination(cx, cy, colorIdx, 1);
+      if (placed) return placed;
+    }
+    return null;
+  }
+
+  function spawnRandomHouse(colorIdx) {
+    const b = state.targetBounds;
+    // Prefer clustering near existing houses of the same color, or at medium distance from same-color dest
+    const sameHouses = state.houses.filter(h => h.color === colorIdx);
+    const sameDests = state.dests.filter(d => d.color === colorIdx);
+
+    for (let tries = 0; tries < 150; tries++) {
+      let cx, cy;
+      if (sameHouses.length > 0 && tries < 60 && Math.random() < 0.65) {
+        const anchor = sameHouses[Math.floor(Math.random() * sameHouses.length)];
+        cx = anchor.cx + Math.floor(Math.random() * 5) - 2;
+        cy = anchor.cy + Math.floor(Math.random() * 5) - 2;
+      } else {
+        cx = Math.floor(b.minX + Math.random() * (b.maxX - b.minX + 1));
+        cy = Math.floor(b.minY + Math.random() * (b.maxY - b.minY + 1));
+      }
+      if (cx < b.minX || cx > b.maxX || cy < b.minY || cy > b.maxY) continue;
+      // Avoid spawning right on top of a destination's entry cell
+      let blocksEntry = false;
+      for (const d of state.dests) {
+        if (d.entryCx === cx && d.entryCy === cy) blocksEntry = true;
+      }
+      if (blocksEntry) continue;
+      // Ensure reasonable distance from same-color destination (not adjacent, not across entire map on week 1)
+      if (sameDests.length > 0 && tries < 90) {
+        const dist = Math.hypot(sameDests[0].cx - cx, sameDests[0].cy - cy);
+        if (dist < 2.6) continue;
+      }
+      // Prefer facing toward a nearby road or destination
+      let prefDir = null;
+      for (const di of [2, 0, 6, 4]) {
+        const d = DIRS8[di];
+        if (inGrid(cx + d.dx, cy + d.dy) && state.hasRoad[idx(cx + d.dx, cy + d.dy)]) {
+          prefDir = di;
+          break;
+        }
+      }
+      const placed = placeHouse(cx, cy, colorIdx, prefDir);
+      if (placed) return placed;
+    }
+    return null;
+  }
+
+  // =========================================================================
+  // ROAD NETWORK OPERATIONS
+  // =========================================================================
+  function getHouseEntries(h) {
+    const res = [];
+    const seen = new Set();
+    const tryAdd = (cx, cy, di) => {
+      if (!inGrid(cx, cy)) return;
+      const k = idx(cx, cy);
+      if (seen.has(k)) return;
+      if (state.occ[k] !== 0) return;
+      seen.add(k);
+      res.push({ cx, cy, dir: di });
+    };
+    tryAdd(h.entryCx, h.entryCy, h.dir);
+    for (const di of [2, 0, 6, 4]) {
+      const d = DIRS8[di];
+      tryAdd(h.cx + d.dx, h.cy + d.dy, di);
+    }
+    return res;
+  }
+
+  function getDestEntries(d) {
+    const res = [];
+    const seen = new Set();
+    const candidates = [
+      [d.entryCx, d.entryCy],
+      [d.cx, d.cy + 3],
+      [d.cx + 1, d.cy + 3],
+      [d.cx - 1, d.cy + 2],
+      [d.cx + 2, d.cy + 2]
+    ];
+    for (const [cx, cy] of candidates) {
+      if (!inGrid(cx, cy)) continue;
+      const k = idx(cx, cy);
+      if (seen.has(k)) continue;
+      if (state.occ[k] !== 0) continue;
+      seen.add(k);
+      res.push({ cx, cy });
+    }
+    return res;
+  }
+
+  function refreshHouseEntrances() {
+    let changed = false;
+    for (const h of state.houses) {
+      const curOk = inGrid(h.entryCx, h.entryCy) && state.occ[idx(h.entryCx, h.entryCy)] === 0;
+      const curHasRoad = curOk && state.hasRoad[idx(h.entryCx, h.entryCy)] === 1;
+      if (!curHasRoad) {
+        let switched = false;
+        for (const di of [2, 0, 6, 4]) {
+          const d = DIRS8[di];
+          const nx = h.cx + d.dx, ny = h.cy + d.dy;
+          if (inGrid(nx, ny) && state.occ[idx(nx, ny)] === 0 && state.hasRoad[idx(nx, ny)]) {
+            h.dir = di;
+            h.entryCx = nx;
+            h.entryCy = ny;
+            changed = true;
+            switched = true;
+            break;
+          }
+        }
+        if (!switched && (!curOk || state.terrain[idx(h.entryCx, h.entryCy)] === 1)) {
+          for (const di of [2, 0, 6, 4]) {
+            const d = DIRS8[di];
+            const nx = h.cx + d.dx, ny = h.cy + d.dy;
+            if (isCellWalkableForEntry(nx, ny)) {
+              h.dir = di;
+              h.entryCx = nx;
+              h.entryCy = ny;
+              changed = true;
+              break;
+            }
+          }
+        }
+      }
+    }
+    for (const d of state.dests) {
+      const curOk = inGrid(d.entryCx, d.entryCy) && state.occ[idx(d.entryCx, d.entryCy)] === 0;
+      const curHasRoad = curOk && state.hasRoad[idx(d.entryCx, d.entryCy)] === 1;
+      if (!curHasRoad) {
+        for (const e of getDestEntries(d)) {
+          if (state.hasRoad[idx(e.cx, e.cy)]) {
+            d.entryCx = e.cx;
+            d.entryCy = e.cy;
+            changed = true;
+            break;
+          }
+        }
+      }
+    }
+    if (changed) state.roadsDirty = true;
+  }
+
+  function getRoadDegree(cx, cy) {
+    if (!inGrid(cx, cy)) return 0;
+    let m = state.roadsMask[idx(cx, cy)];
+    let deg = 0;
+    while (m) {
+      deg += m & 1;
+      m >>= 1;
+    }
+    return deg;
+  }
+
+  function hasAdjacentBridge(cx, cy) {
+    for (const d of DIRS8) {
+      const nx = cx + d.dx, ny = cy + d.dy;
+      if (inGrid(nx, ny) && state.isBridge[idx(nx, ny)]) return true;
+    }
+    return false;
+  }
+
+  function addRoadCell(cx, cy) {
+    if (!inGrid(cx, cy)) return false;
+    const i = idx(cx, cy);
+    if (state.occ[i] !== 0) return false;
+    if (state.hasRoad[i]) return true;
+
+    const isWater = state.terrain[i] === 1;
+    if (isWater) {
+      const extendingBridge = hasAdjacentBridge(cx, cy);
+      if (!extendingBridge && state.invBridges <= 0) {
+        showHintKey('hintNoBridge');
+        return false;
+      }
+      if (state.invRoads <= 0) {
+        showHintKey('hintNoRoad');
+        return false;
+      }
+      if (!extendingBridge) state.invBridges--;
+      state.invRoads--;
+      state.isBridge[i] = 1;
+      state.hasRoad[i] = 1;
+      refreshHouseEntrances();
+      state.roadsDirty = true;
+      updateHUD();
+      return true;
+    } else {
+      if (state.invRoads <= 0) {
+        showHintKey('hintNoRoad');
+        return false;
+      }
+      state.invRoads--;
+      state.hasRoad[i] = 1;
+      refreshHouseEntrances();
+      state.roadsDirty = true;
+      updateHUD();
+      return true;
+    }
+  }
+
+  function connectCells(ax, ay, bx, by) {
+    if (!inGrid(ax, ay) || !inGrid(bx, by)) return false;
+    const dx = bx - ax;
+    const dy = by - ay;
+    if (Math.abs(dx) > 1 || Math.abs(dy) > 1 || (dx === 0 && dy === 0)) return false;
+    const dir = DIRS8.find(d => d.dx === dx && d.dy === dy);
+    if (!dir) return false;
+
+    const ia = idx(ax, ay);
+    const ib = idx(bx, by);
+    if (state.occ[ia] !== 0 || state.occ[ib] !== 0) return false;
+
+    // Ensure both cells exist as roads (paying road/bridge cost if new)
+    const hadA = state.hasRoad[ia];
+    const hadB = state.hasRoad[ib];
+    if (!hadA && !addRoadCell(ax, ay)) return false;
+    if (!hadB && !addRoadCell(bx, by)) return false;
+
+    if ((state.roadsMask[ia] & dir.bit) === 0) {
+      state.roadsMask[ia] |= dir.bit;
+      state.roadsMask[ib] |= dir.opp;
+      state.roadsDirty = true;
+      state.dragStreak++;
+      AudioSys.roadPlace(state.dragStreak);
+      return true;
+    }
+    return false;
+  }
+
+  function eraseRoadCell(cx, cy) {
+    if (!inGrid(cx, cy)) return false;
+    const i = idx(cx, cy);
+    let erasedSomething = false;
+
+    // Also allow erasing a motorway endpoint if clicked/dragged
+    for (let m = state.motorways.length - 1; m >= 0; m--) {
+      const mw = state.motorways[m];
+      if ((mw.ax === cx && mw.ay === cy) || (mw.bx === cx && mw.by === cy)) {
+        state.motorways.splice(m, 1);
+        state.invMotorways++;
+        erasedSomething = true;
+      }
+    }
+
+    if (state.hasRoad[i]) {
+      // Remove connections from all 8 neighbors
+      for (const d of DIRS8) {
+        const nx = cx + d.dx;
+        const ny = cy + d.dy;
+        if (inGrid(nx, ny)) {
+          state.roadsMask[idx(nx, ny)] &= ~d.opp;
+        }
+      }
+      state.roadsMask[i] = 0;
+      state.hasRoad[i] = 0;
+      state.invRoads++;
+      if (state.isBridge[i]) {
+        state.isBridge[i] = 0;
+        if (!hasAdjacentBridge(cx, cy)) {
+          state.invBridges++;
+        }
+      }
+      if (state.special[i] === 1) {
+        state.special[i] = 0;
+        state.invRoundabouts++;
+      } else if (state.special[i] === 2) {
+        state.special[i] = 0;
+        state.invLights++;
+      }
+      erasedSomething = true;
+    }
+
+    if (erasedSomething) {
+      refreshHouseEntrances();
+      state.roadsDirty = true;
+      AudioSys.roadErase();
+      updateHUD();
+    }
+    return erasedSomething;
+  }
+
+  // Interpolate grid cells between two points (handles fast mouse drags & diagonals)
+  function stepBetweenCells(x0, y0, x1, y1, fn) {
+    let cx = x0, cy = y0;
+    let guard = 0;
+    while ((cx !== x1 || cy !== y1) && guard++ < 64) {
+      const sx = Math.sign(x1 - cx);
+      const sy = Math.sign(y1 - cy);
+      const nx = cx + sx;
+      const ny = cy + sy;
+      fn(cx, cy, nx, ny);
+      cx = nx;
+      cy = ny;
+    }
+  }
+
+  function placeSpecialOnCell(cx, cy, kind) {
+    if (!inGrid(cx, cy)) return false;
+    const i = idx(cx, cy);
+    if (!state.hasRoad[i] || state.isBridge[i]) return false;
+
+    if (kind === 'roundabout') {
+      if (state.invRoundabouts <= 0) return false;
+      if (state.special[i] === 1) return false;
+      if (state.special[i] === 2) state.invLights++;
+      state.special[i] = 1;
+      state.invRoundabouts--;
+      state.roadsDirty = true;
+      AudioSys.placeSpecial();
+      if (state.invRoundabouts === 0) selectTool('road');
+      updateHUD();
+      return true;
+    }
+    if (kind === 'lights') {
+      if (state.invLights <= 0) return false;
+      if (state.special[i] === 2) return false;
+      if (state.special[i] === 1) state.invRoundabouts++;
+      state.special[i] = 2;
+      state.invLights--;
+      state.roadsDirty = true;
+      AudioSys.placeSpecial();
+      if (state.invLights === 0) selectTool('road');
+      updateHUD();
+      return true;
+    }
+    return false;
+  }
+
+  function placeMotorway(ax, ay, bx, by) {
+    if (state.invMotorways <= 0) return false;
+    if (!inGrid(ax, ay) || !inGrid(bx, by)) return false;
+    if (Math.hypot(bx - ax, by - ay) < 2.2) return false;
+    const ia = idx(ax, ay), ib = idx(bx, by);
+    if (state.occ[ia] !== 0 || state.occ[ib] !== 0) return false;
+    if (state.terrain[ia] === 1 || state.terrain[ib] === 1) return false;
+
+    // Ensure both endpoints have road pads (free ramp pads if not yet road)
+    if (!state.hasRoad[ia]) {
+      state.hasRoad[ia] = 1;
+      state.roadsDirty = true;
+    }
+    if (!state.hasRoad[ib]) {
+      state.hasRoad[ib] = 1;
+      state.roadsDirty = true;
+    }
+    // Auto-connect endpoints to any adjacent road cell
+    for (const [ex, ey] of [[ax, ay], [bx, by]]) {
+      const ei = idx(ex, ey);
+      for (const d of DIRS8) {
+        const nx = ex + d.dx, ny = ey + d.dy;
+        if (inGrid(nx, ny) && state.hasRoad[idx(nx, ny)]) {
+          state.roadsMask[ei] |= d.bit;
+          state.roadsMask[idx(nx, ny)] |= d.opp;
+        }
+      }
+    }
+
+    const mwNum = state.motorways.length + 1;
+    state.motorways.push({
+      id: mwNum,
+      ax, ay, bx, by,
+      color: MOTORWAY_COLORS[(mwNum - 1) % MOTORWAY_COLORS.length]
+    });
+    state.invMotorways--;
+    refreshHouseEntrances();
+    state.roadsDirty = true;
+    AudioSys.placeSpecial();
+    if (state.invMotorways === 0) selectTool('road');
+    updateHUD();
+    return true;
+  }
+
+  // =========================================================================
+  // PATHFINDING (Weighted Dijkstra / A* on Road Graph + Motorways)
+  // =========================================================================
+  function findRoadPath(startCx, startCy, goalCx, goalCy) {
+    if (!inGrid(startCx, startCy) || !inGrid(goalCx, goalCy)) return null;
+    const sIdx = idx(startCx, startCy);
+    const gIdx = idx(goalCx, goalCy);
+    if (!state.hasRoad[sIdx] || !state.hasRoad[gIdx]) return null;
+    if (sIdx === gIdx) return [{ cx: startCx, cy: startCy, motorway: null }];
+
+    const N = GRID_W * GRID_H;
+    const dist = new Float32Array(N);
+    dist.fill(1e9);
+    const prev = new Int32Array(N);
+    prev.fill(-1);
+    const prevMW = new Array(N).fill(null);
+    const visited = new Uint8Array(N);
+
+    dist[sIdx] = 0;
+    // Simple binary-free small open list (grid is only 792 cells, super fast)
+    const open = [sIdx];
+
+    while (open.length > 0) {
+      let bestK = 0;
+      let bestF = dist[open[0]];
+      for (let k = 1; k < open.length; k++) {
+        const f = dist[open[k]];
+        if (f < bestF) {
+          bestF = f;
+          bestK = k;
+        }
+      }
+      const u = open[bestK];
+      open[bestK] = open[open.length - 1];
+      open.pop();
+
+      if (visited[u]) continue;
+      visited[u] = 1;
+      if (u === gIdx) break;
+
+      const ux = u % GRID_W;
+      const uy = (u - ux) / GRID_W;
+      const mask = state.roadsMask[u];
+
+      for (let d = 0; d < 8; d++) {
+        if ((mask & DIRS8[d].bit) === 0) continue;
+        const nx = ux + DIRS8[d].dx;
+        const ny = uy + DIRS8[d].dy;
+        if (!inGrid(nx, ny)) continue;
+        const v = idx(nx, ny);
+        if (visited[v] || !state.hasRoad[v]) continue;
+        // Slight penalty for non-roundabout junctions to encourage cleaner routing
+        const degPenalty = (state.special[v] === 1) ? 0 : (getRoadDegree(nx, ny) >= 3 ? 0.15 : 0);
+        const nd = dist[u] + DIRS8[d].cost + degPenalty;
+        if (nd < dist[v]) {
+          dist[v] = nd;
+          prev[v] = u;
+          prevMW[v] = null;
+          open.push(v);
+        }
+      }
+
+      // Motorway edges (fast 0.45x cost!)
+      for (const mw of state.motorways) {
+        let tx = -1, ty = -1;
+        if (mw.ax === ux && mw.ay === uy) { tx = mw.bx; ty = mw.by; }
+        else if (mw.bx === ux && mw.by === uy) { tx = mw.ax; ty = mw.ay; }
+        if (tx >= 0) {
+          const v = idx(tx, ty);
+          if (!visited[v]) {
+            const mwDist = Math.hypot(tx - ux, ty - uy) * 0.45;
+            if (dist[u] + mwDist < dist[v]) {
+              dist[v] = dist[u] + mwDist;
+              prev[v] = u;
+              prevMW[v] = mw;
+              open.push(v);
+            }
+          }
+        }
+      }
+    }
+
+    if (prev[gIdx] === -1) return null;
+    const path = [];
+    let cur = gIdx;
+    while (cur !== -1) {
+      const cx = cur % GRID_W;
+      const cy = (cur - cx) / GRID_W;
+      path.push({ cx, cy, motorway: prevMW[cur] });
+      cur = prev[cur];
+    }
+    path.reverse();
+    return path;
+  }
+
+  // Check if a house is connected to at least one same-color destination
+  function isHouseConnected(h) {
+    const hEntries = getHouseEntries(h).filter(e => state.hasRoad[idx(e.cx, e.cy)]);
+    if (hEntries.length === 0) return false;
+    for (const d of state.dests) {
+      if (d.color !== h.color) continue;
+      const dEntries = getDestEntries(d).filter(e => state.hasRoad[idx(e.cx, e.cy)]);
+      for (const he of hEntries) {
+        for (const de of dEntries) {
+          if (findRoadPath(he.cx, he.cy, de.cx, de.cy)) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  // =========================================================================
+  // TRAFFIC & CAR SIMULATION
+  // =========================================================================
+  function buildCarWaypoints(roadPath, house, dest, goingToDest) {
+    const raw = [];
+    const hd = DIRS8[house.dir];
+    const hStartWx = house.cx + 0.5 + hd.dx * 0.45;
+    const hStartWy = house.cy + 0.5 + hd.dy * 0.45;
+
+    if (goingToDest) {
+      raw.push({ wx: hStartWx, wy: hStartWy, cellIdx: -1, mw: null });
+    } else {
+      raw.push({ wx: dest.cx + 0.9, wy: dest.cy + 2.45, cellIdx: -1, mw: null });
+    }
+
+    for (let i = 0; i < roadPath.length; i++) {
+      const node = roadPath[i];
+      if (node.motorway && i > 0) {
+        // Subdivide elevated Bezier curve for smooth motorway travel
+        const prev = roadPath[i - 1];
+        const x0 = prev.cx + 0.5, y0 = prev.cy + 0.5;
+        const x2 = node.cx + 0.5, y2 = node.cy + 0.5;
+        const mx = (x0 + x2) / 2, my = (y0 + y2) / 2;
+        const dx = x2 - x0, dy = y2 - y0;
+        const len = Math.hypot(dx, dy) || 1;
+        const lift = Math.min(2.4, len * 0.22);
+        const cx = mx - (dy / len) * lift;
+        const cy = my + (dx / len) * lift;
+        const steps = Math.max(8, Math.round(len * 2));
+        for (let s = 1; s <= steps; s++) {
+          const u = s / steps;
+          const iu = 1 - u;
+          const wx = iu * iu * x0 + 2 * iu * u * cx + u * u * x2;
+          const wy = iu * iu * y0 + 2 * iu * u * cy + u * u * y2;
+          raw.push({ wx, wy, cellIdx: s === steps ? idx(node.cx, node.cy) : -2, mw: node.motorway });
+        }
+      } else {
+        raw.push({ wx: node.cx + 0.5, wy: node.cy + 0.5, cellIdx: idx(node.cx, node.cy), mw: null });
+      }
+    }
+
+    if (goingToDest) {
+      const slot = dest.slots[Math.floor(Math.random() * dest.slots.length)];
+      raw.push({ wx: slot.wx, wy: slot.wy, cellIdx: -1, mw: null });
+    } else {
+      raw.push({ wx: hStartWx, wy: hStartWy, cellIdx: -1, mw: null });
+    }
+
+    // Fillet sharp ground corners into smooth quadratic Bezier arcs
+    const pts = [raw[0]];
+    for (let i = 1; i < raw.length - 1; i++) {
+      const p0 = raw[i - 1], p1 = raw[i], p2 = raw[i + 1];
+      if (p0.mw || p1.mw || p2.mw) {
+        pts.push(p1);
+        continue;
+      }
+      const v1x = p1.wx - p0.wx, v1y = p1.wy - p0.wy;
+      const v2x = p2.wx - p1.wx, v2y = p2.wy - p1.wy;
+      const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
+      if (l1 < 0.2 || l2 < 0.2) {
+        pts.push(p1);
+        continue;
+      }
+      const dot = (v1x * v2x + v1y * v2y) / (l1 * l2);
+      if (dot > 0.96) {
+        // Collinear straightaway: keep crisp single waypoint for steady speed
+        pts.push(p1);
+        continue;
+      }
+      const r = Math.min(0.32, l1 * 0.42, l2 * 0.42);
+      const ax = p1.wx - (v1x / l1) * r, ay = p1.wy - (v1y / l1) * r;
+      const bx = p1.wx + (v2x / l2) * r, by = p1.wy + (v2y / l2) * r;
+      const segs = 4;
+      for (let s = 0; s <= segs; s++) {
+        const u = s / segs, iu = 1 - u;
+        pts.push({
+          wx: iu * iu * ax + 2 * iu * u * p1.wx + u * u * bx,
+          wy: iu * iu * ay + 2 * iu * u * p1.wy + u * u * by,
+          cellIdx: p1.cellIdx,
+          mw: null
+        });
+      }
+    }
+    pts.push(raw[raw.length - 1]);
+    return pts;
+  }
+
+  function dispatchCars() {
+    // Sort destinations by urgency (highest overflow / most pins first)
+    const activeDests = state.dests
+      .filter(d => d.pins > 0)
+      .sort((a, b) => (b.overflow - a.overflow) || (b.pins - a.pins));
+
+    for (const dest of activeDests) {
+      const dEntries = getDestEntries(dest).filter(e => state.hasRoad[idx(e.cx, e.cy)]);
+      if (dEntries.length === 0) continue;
+      // Count cars already heading to this destination
+      const inbound = state.cars.filter(c => c.destId === dest.id && c.phase === 'toDest').length;
+      if (inbound >= dest.pins) continue;
+
+      let needed = dest.pins - inbound;
+      // Find closest available same-color houses
+      const candidates = state.houses
+        .filter(h => h.color === dest.color && h.carsAvailable > 0 && h.dispatchCooldown <= 0)
+        .filter(h => getHouseEntries(h).some(e => state.hasRoad[idx(e.cx, e.cy)]))
+        .sort((a, b) => Math.hypot(a.cx - dest.cx, a.cy - dest.cy) - Math.hypot(b.cx - dest.cx, b.cy - dest.cy));
+
+      for (const h of candidates) {
+        if (needed <= 0) break;
+        const hEntries = getHouseEntries(h).filter(e => state.hasRoad[idx(e.cx, e.cy)]);
+        let path = null;
+        for (const he of hEntries) {
+          for (const de of dEntries) {
+            path = findRoadPath(he.cx, he.cy, de.cx, de.cy);
+            if (path) break;
+          }
+          if (path) break;
+        }
+        if (!path) continue;
+        const wps = buildCarWaypoints(path, h, dest, true);
+        h.carsAvailable--;
+        h.dispatchCooldown = 0.45;
+        state.cars.push({
+          id: nextEntityId++,
+          color: h.color,
+          houseId: h.id,
+          destId: dest.id,
+          phase: 'toDest', // 'toDest' | 'parked' | 'toHome'
+          wps,
+          wpIdx: 0,
+          wx: wps[0].wx,
+          wy: wps[0].wy,
+          angle: Math.atan2(wps[1].wy - wps[0].wy, wps[1].wx - wps[0].wx),
+          speed: 0,
+          parkTimer: 0,
+          stuckTimer: 0
+        });
+        needed--;
+      }
+    }
+  }
+
+  function updateCars(dt) {
+    const BASE_SPEED = 3.25; // cells per second
+    // Pre-mark cells occupied by cars for junction yield checks
+    const junctionCount = new Map();
+    for (const c of state.cars) {
+      if (c.phase === 'parked') continue;
+      const cx = Math.floor(c.wx), cy = Math.floor(c.wy);
+      if (inGrid(cx, cy)) {
+        const ci = idx(cx, cy);
+        if (getRoadDegree(cx, cy) >= 3 && state.special[ci] !== 1) {
+          junctionCount.set(ci, (junctionCount.get(ci) || 0) + 1);
+        }
+      }
+    }
+
+    for (let i = state.cars.length - 1; i >= 0; i--) {
+      const car = state.cars[i];
+
+      if (car.phase === 'parked') {
+        car.parkTimer -= dt;
+        if (car.parkTimer <= 0) {
+          // Head back home
+          const house = state.houses.find(h => h.id === car.houseId);
+          const dest = state.dests.find(d => d.id === car.destId);
+          if (!house || !dest) {
+            state.cars.splice(i, 1);
+            continue;
+          }
+          const backPath = findRoadPath(dest.entryCx, dest.entryCy, house.entryCx, house.entryCy);
+          if (backPath) {
+            car.wps = buildCarWaypoints(backPath, house, dest, false);
+            car.wpIdx = 0;
+            car.phase = 'toHome';
+          } else {
+            // Road was erased while parked: return car directly to house
+            house.carsAvailable = Math.min(2, house.carsAvailable + 1);
+            state.cars.splice(i, 1);
+          }
+        }
+        continue;
+      }
+
+      const target = car.wps[car.wpIdx + 1];
+      if (!target) {
+        if (car.phase === 'toDest') {
+          const dest = state.dests.find(d => d.id === car.destId);
+          if (dest && dest.pins > 0) {
+            dest.pins--;
+            if (dest.pinAnims && dest.pinAnims.length > dest.pins) dest.pinAnims.pop();
+            dest.overflow = Math.max(0, dest.overflow - 0.24);
+            state.score++;
+            AudioSys.pinPickup(car.color);
+            state.popups.push({
+              wx: dest.cx + 1.0,
+              wy: dest.cy + 0.5,
+              text: '+1',
+              alpha: 1,
+              vy: -1.1,
+              color: PALETTE[car.color].top
+            });
+            updateHUD();
+          }
+          car.phase = 'parked';
+          car.parkTimer = 0.45;
+        } else {
+          const house = state.houses.find(h => h.id === car.houseId);
+          if (house) house.carsAvailable = Math.min(2, house.carsAvailable + 1);
+          state.cars.splice(i, 1);
+        }
+        continue;
+      }
+
+      const dx = target.wx - car.wx;
+      const dy = target.wy - car.wy;
+      const dist = Math.hypot(dx, dy);
+      const desiredAngle = Math.atan2(dy, dx);
+
+      // Determine target speed based on road type, junctions, traffic lights, and cars ahead
+      const onMotorway = target.mw !== null;
+      let targetSpeed = onMotorway ? BASE_SPEED * 2.0 : BASE_SPEED;
+
+      const cx = Math.floor(car.wx);
+      const cy = Math.floor(car.wy);
+      if (!onMotorway && inGrid(cx, cy)) {
+        const ci = idx(cx, cy);
+        const deg = getRoadDegree(cx, cy);
+        const sp = state.special[ci];
+
+        if (sp === 1) {
+          // Roundabout: full speed, no slowdown!
+          targetSpeed = BASE_SPEED * 1.05;
+        } else if (sp === 2) {
+          // Traffic light: check axis alignment with green phase
+          const movingNS = Math.abs(dy) > Math.abs(dx);
+          const hasGreen = movingNS ? state.lightNSGreen : !state.lightNSGreen;
+          if (!hasGreen && dist > 0.28) {
+            targetSpeed = 0;
+          } else {
+            targetSpeed = BASE_SPEED * 0.92;
+          }
+        } else if (deg >= 3) {
+          // Regular junction: slow down and briefly pause when crowded
+          const count = junctionCount.get(ci) || 1;
+          targetSpeed = count >= 2 ? BASE_SPEED * 0.24 : BASE_SPEED * 0.58;
+        }
+      }
+
+      // Check car-following spacing (same direction bumper-to-bumper queuing + cross-traffic yield)
+      if (!onMotorway) {
+        const dirX = Math.cos(desiredAngle);
+        const dirY = Math.sin(desiredAngle);
+        for (let j = 0; j < state.cars.length; j++) {
+          if (i === j) continue;
+          const other = state.cars[j];
+          if (other.phase === 'parked') continue;
+          const ox = other.wx - car.wx;
+          const oy = other.wy - car.wy;
+          const d2 = ox * ox + oy * oy;
+          if (d2 > 0.90 || d2 < 0.0001) continue;
+          const od = Math.sqrt(d2);
+          const fwd = (ox * dirX + oy * dirY) / od;
+          // If other car is ahead in same lane/direction
+          if (fwd > 0.70) {
+            const angleDiff = Math.abs(Math.atan2(Math.sin(other.angle - desiredAngle), Math.cos(other.angle - desiredAngle)));
+            if (angleDiff < 0.95) {
+              if (od < 0.44) {
+                targetSpeed = 0;
+                break;
+              } else if (od < 0.82) {
+                targetSpeed = Math.min(targetSpeed, other.speed * 0.72 + 0.12);
+              }
+            } else if (od < 0.46 && car.id > other.id) {
+              // Cross-traffic brief stop & yield at unmarked intersection
+              targetSpeed = 0;
+              break;
+            }
+          }
+        }
+      }
+
+      // Anti-permanent-deadlock release after waiting too long
+      if (targetSpeed < 0.15) {
+        car.stuckTimer += dt;
+        if (car.stuckTimer > 2.2) {
+          targetSpeed = BASE_SPEED * 0.52;
+        }
+      } else {
+        car.stuckTimer = Math.max(0, car.stuckTimer - dt * 2);
+      }
+
+      // Smooth acceleration / braking
+      const accel = targetSpeed > car.speed ? 7.0 : 12.0;
+      car.speed += (targetSpeed - car.speed) * Math.min(1, accel * dt);
+
+      // Smooth steering
+      const diffA = Math.atan2(Math.sin(desiredAngle - car.angle), Math.cos(desiredAngle - car.angle));
+      car.angle += diffA * Math.min(1, 18 * dt);
+
+      const step = car.speed * dt;
+      if (step >= dist) {
+        car.wx = target.wx;
+        car.wy = target.wy;
+        car.wpIdx++;
+      } else {
+        car.wx += (dx / dist) * step;
+        car.wy += (dy / dist) * step;
+      }
+    }
+  }
+
+  // =========================================================================
+  // PROGRESSION, SPAWNING & WEEKEND UPGRADES
+  // =========================================================================
+  function expandMapBounds() {
+    const b = state.targetBounds;
+    b.minX = Math.max(2, b.minX - 2);
+    b.maxX = Math.min(GRID_W - 3, b.maxX + 2);
+    b.minY = Math.max(1, b.minY - 1);
+    b.maxY = Math.min(GRID_H - 2, b.maxY + 1);
+    updateCameraTarget();
+    showHintKey('hintExpanded');
+  }
+
+  function triggerWeekendUpgrade() {
+    if (state.upgradeOpen || state.gameOver) return;
+    state.upgradeOpen = true;
+    AudioSys.weekendChord();
+
+    // Pick 2 distinct upgrade options (ensure motorway appears by week 2 if none owned/built)
+    const pool = ['roads', 'bridge', 'roundabout', 'lights', 'motorway'];
+    const shuffled = pool.slice().sort(() => Math.random() - 0.5);
+    if (state.week >= 2 && state.invMotorways === 0 && state.motorways.length === 0) {
+      const others = pool.filter(x => x !== 'motorway').sort(() => Math.random() - 0.5);
+      state.upgradeChoices = Math.random() < 0.5 ? ['motorway', others[0]] : [others[0], 'motorway'];
+    } else {
+      state.upgradeChoices = [shuffled[0], shuffled[1]];
+    }
+
+    renderUpgradeModal();
+    document.getElementById('upgrade-modal').classList.add('open');
+  }
+
+  function applyUpgrade(choiceIdx) {
+    if (!state.upgradeOpen) return;
+    const id = state.upgradeChoices[choiceIdx];
+    if (!id) return;
+
+    // Weekly base bonus + chosen package
+    if (id === 'roads') {
+      state.invRoads += 30;
+    } else if (id === 'bridge') {
+      state.invBridges += 1;
+      state.invRoads += 20;
+    } else if (id === 'roundabout') {
+      state.invRoundabouts += 1;
+      state.invRoads += 20;
+    } else if (id === 'lights') {
+      state.invLights += 2;
+      state.invRoads += 20;
+    } else if (id === 'motorway') {
+      state.invMotorways += 1;
+      state.invRoads += 10;
+    }
+
+    state.upgradeOpen = false;
+    state.week++;
+    state.day = 0;
+    state.dayProgress = 0;
+    document.getElementById('upgrade-modal').classList.remove('open');
+
+    // Expand map & unlock new colors over weeks
+    expandMapBounds();
+    if (state.colorsUnlocked < PALETTE.length) {
+      state.colorsUnlocked++;
+      const newColor = state.colorsUnlocked - 1;
+      spawnRandomDestination(newColor);
+      spawnRandomHouse(newColor);
+      spawnRandomHouse(newColor);
+    }
+    updateHUD();
+  }
+
+  function triggerGameOver() {
+    if (state.gameOver) return;
+    state.gameOver = true;
+    state.upgradeOpen = false;
+    document.getElementById('upgrade-modal').classList.remove('open');
+    AudioSys.gameOverChord();
+    renderGameOverModal();
+    document.getElementById('gameover-modal').classList.add('open');
+  }
+
+  function updateSimulation(dt) {
+    // Camera smooth zoom
+    state.cam.scale += (state.cam.targetScale - state.cam.scale) * Math.min(1, 2.2 * dt);
+
+    // Visual-only effects update even when slightly slowed
+    for (let i = state.ripples.length - 1; i >= 0; i--) {
+      const rp = state.ripples[i];
+      rp.r += dt * 3.4;
+      rp.alpha -= dt * 1.1;
+      if (rp.alpha <= 0) state.ripples.splice(i, 1);
+    }
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+      const p = state.popups[i];
+      p.wy += p.vy * dt;
+      p.alpha -= dt * 1.3;
+      if (p.alpha <= 0) state.popups.splice(i, 1);
+    }
+    for (const h of state.houses) {
+      if (h.popAnim < 1) h.popAnim = Math.min(1, h.popAnim + dt * 4.5);
+      if (h.dispatchCooldown > 0) h.dispatchCooldown -= dt;
+    }
+    for (const d of state.dests) {
+      if (d.popAnim < 1) d.popAnim = Math.min(1, d.popAnim + dt * 4.2);
+      if (!d.pinAnims) d.pinAnims = Array.from({ length: d.pins }, () => 1);
+      for (let p = 0; p < d.pinAnims.length; p++) {
+        if (d.pinAnims[p] < 1) d.pinAnims[p] = Math.min(1, d.pinAnims[p] + dt * 4.8);
+      }
+    }
+
+    if (state.paused || state.upgradeOpen || state.gameOver) return;
+
+    const simDt = dt * state.speed;
+    state.elapsed += simDt;
+
+    // Traffic lights phase toggle
+    state.lightTimer += simDt;
+    if (state.lightTimer >= 3.6) {
+      state.lightTimer = 0;
+      state.lightNSGreen = !state.lightNSGreen;
+    }
+
+    // Day & Week clock
+    state.dayProgress += simDt / DAY_DURATION;
+    if (state.dayProgress >= 1) {
+      state.dayProgress -= 1;
+      state.totalDays++;
+      state.day++;
+      if (state.day >= 7) {
+        state.day = 6;
+        state.dayProgress = 0.99;
+        triggerWeekendUpgrade();
+        updateHUD();
+        return;
+      }
+      updateHUD();
+    }
+
+    // Unlock 2nd color within first minute (~32s)
+    if (state.colorsUnlocked === 1 && state.elapsed >= 30) {
+      state.colorsUnlocked = 2;
+      spawnRandomDestination(1);
+      spawnRandomHouse(1);
+      spawnRandomHouse(1);
+    }
+
+    // Periodic house & destination spawning (escalating demand so game eventually ends)
+    state.spawnTimer += simDt;
+    const houseInterval = Math.max(4.5, 11.5 - state.week * 1.3);
+    if (state.spawnTimer >= houseInterval) {
+      state.spawnTimer = 0;
+      const c = Math.floor(Math.random() * state.colorsUnlocked);
+      spawnRandomHouse(c);
+    }
+
+    state.destSpawnTimer += simDt;
+    const destInterval = Math.max(18, 34 - state.week * 3.0);
+    if (state.destSpawnTimer >= destInterval && state.dests.length < 14) {
+      state.destSpawnTimer = 0;
+      const c = Math.floor(Math.random() * state.colorsUnlocked);
+      spawnRandomDestination(c);
+    }
+
+    // Destination pins, circular upgrades & overflow countdown
+    let maxOv = 0;
+    const demandScale = 1 + (state.week - 1) * 0.28 + state.elapsed / 190;
+    for (const d of state.dests) {
+      d.age += simDt;
+      // Upgrade to circular destination after surviving ~70s
+      if (!d.circular && d.age >= 72) {
+        d.circular = true;
+        state.ripples.push({
+          wx: d.cx + 1, wy: d.cy + 1,
+          r: 0.4, maxR: 3.0, alpha: 0.9,
+          color: PALETTE[d.color].top
+        });
+        AudioSys.spawnPop();
+      }
+
+      const maxPins = d.circular ? MAX_PINS_CIRCLE : MAX_PINS_SQUARE;
+      const baseInterval = d.circular ? 2.5 : 3.4;
+      const pinInterval = Math.max(1.2, baseInterval / demandScale);
+
+      d.pinTimer -= simDt;
+      if (d.pinTimer <= 0) {
+        d.pinTimer = pinInterval;
+        if (d.pins < maxPins) {
+          d.pins++;
+          if (!d.pinAnims) d.pinAnims = [];
+          d.pinAnims.push(0.01);
+        }
+      }
+
+      if (d.pins >= maxPins) {
+        d.overflow = Math.min(1, d.overflow + simDt / OVERFLOW_TIME);
+        if (d.overflow > maxOv) maxOv = d.overflow;
+        if (d.overflow >= 1) {
+          triggerGameOver();
+          return;
+        }
+      } else if (d.overflow > 0) {
+        d.overflow = Math.max(0, d.overflow - simDt * 0.14);
+        if (d.overflow > maxOv) maxOv = d.overflow;
+      }
+    }
+
+    // Ticking audio when any destination is in overflow countdown
+    if (maxOv > 0.05) {
+      state.tickAccum += dt;
+      const tickGap = Math.max(0.28, 0.95 - maxOv * 0.65);
+      if (state.tickAccum >= tickGap) {
+        state.tickAccum = 0;
+        AudioSys.tick(maxOv);
+      }
+    }
+
+    dispatchCars();
+    updateCars(simDt);
+  }
+
+  // =========================================================================
+  // RENDERING: OFFSCREEN TERRAIN CACHE
+  // =========================================================================
+  function redrawTerrainCache() {
+    const c = terrainCtx;
+    const S = CACHE_CELL;
+    const W = terrainCanvas.width;
+    const H = terrainCanvas.height;
+
+    // 1. Base warm off-white land
+    c.fillStyle = '#f5f3ea';
+    c.fillRect(0, 0, W, H);
+
+    // 2. Subtle grid texture
+    c.strokeStyle = 'rgba(130, 145, 155, 0.09)';
+    c.lineWidth = 1;
+    c.beginPath();
+    for (let x = 0; x <= GRID_W; x++) {
+      c.moveTo(x * S, 0);
+      c.lineTo(x * S, H);
+    }
+    for (let y = 0; y <= GRID_H; y++) {
+      c.moveTo(0, y * S);
+      c.lineTo(W, y * S);
+    }
+    c.stroke();
+
+    // 3. Smooth organic park patches (soft sage green)
+    c.fillStyle = '#dfeccd';
+    c.beginPath();
+    c.ellipse(5.5 * S, 3.5 * S, 3.8 * S, 3.2 * S, -0.25, 0, Math.PI * 2);
+    c.fill();
+    c.beginPath();
+    c.ellipse(9.5 * S, 16.5 * S, 3.0 * S, 2.5 * S, 0.2, 0, Math.PI * 2);
+    c.fill();
+    c.beginPath();
+    c.ellipse(30.0 * S, 16.5 * S, 3.4 * S, 2.9 * S, -0.15, 0, Math.PI * 2);
+    c.fill();
+
+    // 4. Smooth River + South-West Bay (white shoreline halo first, then soft azure water)
+    function traceWaterShapes(shoreExpand) {
+      // River polyline
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.lineWidth = (2.15 + shoreExpand * 2) * S;
+      c.beginPath();
+      for (let y = -1; y <= GRID_H + 1; y += 0.25) {
+        const x = riverCenterX(y) * S;
+        if (y === -1) c.moveTo(x, y * S);
+        else c.lineTo(x, y * S);
+      }
+      c.stroke();
+
+      // SW Bay + South Harbor smooth coastline
+      c.beginPath();
+      c.moveTo(-S, (GRID_H + 1) * S);
+      c.lineTo(-S, (GRID_H - 6.8 - shoreExpand) * S);
+      c.bezierCurveTo(
+        (4.5 + shoreExpand) * S, (GRID_H - 6.5 - shoreExpand) * S,
+        (6.4 + shoreExpand) * S, (GRID_H - 3.6 - shoreExpand) * S,
+        (7.5 + shoreExpand * 0.5) * S, (GRID_H - 2.1 - shoreExpand) * S
+      );
+      c.bezierCurveTo(
+        (9.5) * S, (GRID_H - 1.5 - shoreExpand) * S,
+        (12.2) * S, (GRID_H - 2.3 - shoreExpand) * S,
+        (14.6 + shoreExpand) * S, (GRID_H + 0.5) * S
+      );
+      c.lineTo(-S, (GRID_H + 1) * S);
+      c.closePath();
+      c.fill();
+    }
+
+    c.strokeStyle = '#ffffff';
+    c.fillStyle = '#ffffff';
+    traceWaterShapes(0.28);
+
+    c.strokeStyle = '#9dd2e8';
+    c.fillStyle = '#9dd2e8';
+    traceWaterShapes(0);
+
+    // Subtle inner water grid lines
+    c.save();
+    c.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    c.lineWidth = 1;
+    c.beginPath();
+    for (let x = 0; x <= GRID_W; x += 2) {
+      c.moveTo(x * S, 0);
+      c.lineTo(x * S, H);
+    }
+    for (let y = 0; y <= GRID_H; y += 2) {
+      c.moveTo(0, y * S);
+      c.lineTo(W, y * S);
+    }
+    c.stroke();
+    c.restore();
+
+    // 5. Decorative park trees with tiny soft shadows
+    for (const tr of state.trees) {
+      const tx = tr.wx * S, ty = tr.wy * S, r = tr.r * S;
+      c.fillStyle = 'rgba(35, 50, 60, 0.13)';
+      c.beginPath();
+      c.arc(tx + r * 0.5, ty + r * 0.55, r, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = tr.shade;
+      c.beginPath();
+      c.arc(tx, ty, r, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    // 6. Subtle map area / water labels (bilingual!)
+    c.save();
+    c.font = `700 ${Math.round(S * 0.34)}px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+
+    // River label (rotated along river)
+    c.save();
+    c.translate(22.6 * S, 8.5 * S);
+    c.rotate(-Math.PI / 2);
+    c.fillStyle = 'rgba(55, 118, 145, 0.42)';
+    c.fillText(t('mapRiver'), 0, 0);
+    c.restore();
+
+    // Bay label
+    c.fillStyle = 'rgba(55, 118, 145, 0.44)';
+    c.fillText(t('mapBay'), 3.8 * S, 18.2 * S);
+    c.fillText(t('mapHarbor'), 10.2 * S, 20.6 * S);
+
+    // Park label
+    c.fillStyle = 'rgba(92, 128, 72, 0.42)';
+    c.fillText(t('mapPark'), 6.0 * S, 3.8 * S);
+    c.restore();
+
+    state.terrainDirty = false;
+  }
+
+  // =========================================================================
+  // RENDERING: OFFSCREEN ROAD NETWORK CACHE (Fused Outline + Surface)
+  // =========================================================================
+  function strokeAllRoads(c, S, width, color) {
+    c.strokeStyle = color;
+    c.fillStyle = color;
+    c.lineWidth = width;
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+
+    c.beginPath();
+    // 1. Road cell segments
+    for (let y = 0; y < GRID_H; y++) {
+      for (let x = 0; x < GRID_W; x++) {
+        const i = idx(x, y);
+        if (!state.hasRoad[i]) continue;
+        const px = (x + 0.5) * S;
+        const py = (y + 0.5) * S;
+        const m = state.roadsMask[i];
+
+        // Draw dot for isolated road cell
+        if (m === 0) {
+          c.moveTo(px, py);
+          c.lineTo(px + 0.01, py);
+        } else {
+          // Draw only half of symmetric edges (E, SE, S, SW -> indices 0..3)
+          for (let d = 0; d < 4; d++) {
+            if (m & DIRS8[d].bit) {
+              const nx = (x + DIRS8[d].dx + 0.5) * S;
+              const ny = (y + DIRS8[d].dy + 0.5) * S;
+              c.moveTo(px, py);
+              c.lineTo(nx, ny);
+            }
+          }
+        }
+      }
+    }
+
+    // 2. House driveway & side parking bay (always draw short parking pad; extend when connected)
+    for (const h of state.houses) {
+      const hd = DIRS8[h.dir];
+      const hx = (h.cx + 0.5) * S;
+      const hy = (h.cy + 0.5) * S;
+      const ex = h.entryCx, ey = h.entryCy;
+      if (inGrid(ex, ey) && state.hasRoad[idx(ex, ey)]) {
+        c.moveTo(hx, hy);
+        c.lineTo((ex + 0.5) * S, (ey + 0.5) * S);
+      } else {
+        c.moveTo(hx, hy);
+        c.lineTo(hx + hd.dx * 0.54 * S, hy + hd.dy * 0.54 * S);
+      }
+    }
+
+    // 3. Destination parking entrance stubs (seamlessly fuse any connected parking entry)
+    for (const d of state.dests) {
+      for (const e of getDestEntries(d)) {
+        if (state.hasRoad[idx(e.cx, e.cy)]) {
+          const anchorX = (d.cx + (e.cx >= d.cx + 1 ? 1.5 : 0.5)) * S;
+          const anchorY = (d.cy + 2.45) * S;
+          c.moveTo(anchorX, anchorY);
+          c.lineTo((e.cx + 0.5) * S, (e.cy + 0.5) * S);
+        }
+      }
+    }
+    c.stroke();
+
+    // 4. Roundabout wide circles (fused cleanly!)
+    for (let y = 0; y < GRID_H; y++) {
+      for (let x = 0; x < GRID_W; x++) {
+        if (state.special[idx(x, y)] === 1) {
+          c.beginPath();
+          c.arc((x + 0.5) * S, (y + 0.5) * S, S * 0.72 + (width - S * 0.44) * 0.5, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+    }
+    // 5. Destination parking pads (fused seamlessly into the road outline & surface!)
+    const padPad = (width - S * 0.40) * 0.5;
+    for (const d of state.dests) {
+      roundRectPath(
+        c,
+        d.cx * S + 0.02 * S - padPad,
+        d.cy * S + 0.02 * S - padPad,
+        1.96 * S + padPad * 2,
+        2.88 * S + padPad * 2,
+        0.28 * S + padPad * 0.6
+      );
+      c.fill();
+    }
+  }
+
+  function redrawRoadsCache() {
+    const c = roadsCtx;
+    const S = CACHE_CELL;
+    c.clearRect(0, 0, roadsCanvas.width, roadsCanvas.height);
+
+    // Pass 1: Wide darker outline (roads + roundabouts + destination parking pads)
+    strokeAllRoads(c, S, S * 0.54, '#b2c2c9');
+    // Pass 2: Lighter smooth road surface (seamless fusion!)
+    strokeAllRoads(c, S, S * 0.40, '#f4f7f7');
+
+    // Pass 2.5: Diagonal parking stall lines on destination pads
+    c.strokeStyle = '#cfd9de';
+    c.lineWidth = Math.max(1.5, S * 0.045);
+    c.lineCap = 'round';
+    for (const d of state.dests) {
+      const px = d.cx * S, py = d.cy * S;
+      c.beginPath();
+      c.moveTo(px + 0.34 * S, py + 2.66 * S);
+      c.lineTo(px + 0.64 * S, py + 2.34 * S);
+      c.moveTo(px + 1.28 * S, py + 2.66 * S);
+      c.lineTo(px + 1.58 * S, py + 2.34 * S);
+      c.stroke();
+    }
+
+    // Pass 3: Roundabout central islands
+    for (let y = 0; y < GRID_H; y++) {
+      for (let x = 0; x < GRID_W; x++) {
+        if (state.special[idx(x, y)] === 1) {
+          const px = (x + 0.5) * S;
+          const py = (y + 0.5) * S;
+          // Island border
+          c.fillStyle = '#b2c2c9';
+          c.beginPath();
+          c.arc(px, py, S * 0.34, 0, Math.PI * 2);
+          c.fill();
+          // Island center (land tone)
+          c.fillStyle = '#dfe8e6';
+          c.beginPath();
+          c.arc(px, py, S * 0.27, 0, Math.PI * 2);
+          c.fill();
+          // Dark roundabout emblem
+          c.strokeStyle = '#2b3036';
+          c.lineWidth = S * 0.065;
+          c.beginPath();
+          c.arc(px, py, S * 0.12, 0, Math.PI * 2);
+          c.stroke();
+        }
+      }
+    }
+
+    // Pass 4: Bridge railings on water cells
+    for (let y = 0; y < GRID_H; y++) {
+      for (let x = 0; x < GRID_W; x++) {
+        const i = idx(x, y);
+        if (!state.isBridge[i]) continue;
+        const m = state.roadsMask[i];
+        const px = (x + 0.5) * S;
+        const py = (y + 0.5) * S;
+        // Determine primary bridge axis
+        let angle = 0;
+        if ((m & (4 | 64)) && !(m & (1 | 16))) angle = Math.PI / 2;
+        else if ((m & (2 | 32)) && !(m & (1 | 16 | 4 | 64))) angle = Math.PI / 4;
+        else if ((m & (8 | 128)) && !(m & (1 | 16 | 4 | 64))) angle = -Math.PI / 4;
+
+        c.save();
+        c.translate(px, py);
+        c.rotate(angle);
+        c.strokeStyle = '#2b3036';
+        c.lineWidth = S * 0.075;
+        c.lineCap = 'round';
+        const halfL = S * 0.52;
+        const railY = S * 0.27;
+        // Top railing with flared ends
+        c.beginPath();
+        c.moveTo(-halfL - S * 0.08, -railY - S * 0.06);
+        c.lineTo(-halfL, -railY);
+        c.lineTo(halfL, -railY);
+        c.lineTo(halfL + S * 0.08, -railY - S * 0.06);
+        c.stroke();
+        // Bottom railing with flared ends
+        c.beginPath();
+        c.moveTo(-halfL - S * 0.08, railY + S * 0.06);
+        c.lineTo(-halfL, railY);
+        c.lineTo(halfL, railY);
+        c.lineTo(halfL + S * 0.08, railY + S * 0.06);
+        c.stroke();
+        c.restore();
+      }
+    }
+
+    state.roadsDirty = false;
+  }
+
+  // =========================================================================
+  // MAIN FRAME RENDERER (Buildings, Long Shadows, Pins, Cars, Motorways)
+  // =========================================================================
+  function roundRectPath(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  function drawPin(c, x, y, r, urgent, bounceAnim = 1) {
+    const sc = bounceAnim < 1
+      ? Math.min(1.28, bounceAnim * 1.45) + Math.sin(bounceAnim * Math.PI) * 0.28
+      : 1;
+    c.save();
+    c.translate(x, y);
+    c.scale(sc, sc);
+    // White outer border teardrop
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.arc(0, -r * 0.35, r * 1.15, Math.PI * 0.85, Math.PI * 2.15);
+    c.lineTo(0, r * 1.28);
+    c.closePath();
+    c.fill();
+    // Dark body (turns red when approaching capacity / overflowing)
+    c.fillStyle = urgent ? '#d93042' : '#2b3036';
+    c.beginPath();
+    c.arc(0, -r * 0.35, r * 0.86, Math.PI * 0.85, Math.PI * 2.15);
+    c.lineTo(0, r * 0.94);
+    c.closePath();
+    c.fill();
+    // Crisp white center dot (iconic Mini Motorways pin look)
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.arc(0, -r * 0.35, r * 0.36, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+
+  function render() {
+    if (state.terrainDirty) redrawTerrainCache();
+    if (state.roadsDirty) redrawRoadsCache();
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    // Fill outer background
+    ctx.fillStyle = '#f5f3ea';
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    const S = state.cam.scale;
+    const ox = viewW / 2 - state.cam.cx * S;
+    const oy = viewH / 2 - state.cam.cy * S;
+
+    ctx.translate(ox, oy);
+
+    // 1. Draw cached Terrain
+    ctx.drawImage(terrainCanvas, 0, 0, GRID_W * S, GRID_H * S);
+
+    // 2. Draw subtle active buildable boundary highlight (very faint)
+    const b = state.targetBounds;
+    ctx.strokeStyle = 'rgba(43, 48, 54, 0.06)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 8]);
+    ctx.strokeRect(b.minX * S, b.minY * S, (b.maxX - b.minX + 1) * S, (b.maxY - b.minY + 1) * S);
+    ctx.setLineDash([]);
+
+    // 3. Draw cached Road Network (includes seamlessly fused destination parking pads!)
+    ctx.drawImage(roadsCanvas, 0, 0, GRID_W * S, GRID_H * S);
+
+    // 5. Draw Traffic Lights (dynamic green/red dots)
+    for (let y = 0; y < GRID_H; y++) {
+      for (let x = 0; x < GRID_W; x++) {
+        if (state.special[idx(x, y)] === 2) {
+          const cx = (x + 0.5) * S;
+          const cy = (y + 0.5) * S;
+          // Central dark ring
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(cx, cy, S * 0.18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#2b3036';
+          ctx.lineWidth = S * 0.075;
+          ctx.stroke();
+
+          // N-S dots
+          ctx.fillStyle = state.lightNSGreen ? '#38c976' : '#e84b5c';
+          ctx.beginPath();
+          ctx.arc(cx, cy - S * 0.28, S * 0.075, 0, Math.PI * 2);
+          ctx.arc(cx, cy + S * 0.28, S * 0.075, 0, Math.PI * 2);
+          ctx.fill();
+
+          // E-W dots
+          ctx.fillStyle = !state.lightNSGreen ? '#38c976' : '#e84b5c';
+          ctx.beginPath();
+          ctx.arc(cx - S * 0.28, cy, S * 0.075, 0, Math.PI * 2);
+          ctx.arc(cx + S * 0.28, cy, S * 0.075, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // 6. Spawn ripples
+    for (const rp of state.ripples) {
+      ctx.strokeStyle = rp.color;
+      ctx.globalAlpha = Math.max(0, rp.alpha);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(rp.wx * S, rp.wy * S, rp.r * S, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // 7. Long Soft Shadows for Houses & Destinations (down-right 45 deg, iconic f_004 look)
+    ctx.fillStyle = 'rgba(35, 48, 62, 0.15)';
+    for (const h of state.houses) {
+      const sc = h.popAnim;
+      const x = (h.cx + 0.14) * S;
+      const y = (h.cy + 0.14) * S;
+      const w = 0.72 * S * sc;
+      const sh = 0.55 * S * sc;
+      ctx.beginPath();
+      ctx.moveTo(x + w, y);
+      ctx.lineTo(x + w + sh, y + sh);
+      ctx.lineTo(x + w + sh, y + w + sh);
+      ctx.lineTo(x + sh, y + w + sh);
+      ctx.lineTo(x, y + w);
+      ctx.closePath();
+      ctx.fill();
+    }
+    for (const d of state.dests) {
+      const sc = d.popAnim;
+      const cx = (d.cx + 1.0) * S;
+      const cy = (d.cy + 1.05) * S;
+      const sh = 1.05 * S * sc;
+      if (d.circular) {
+        const r = 0.82 * S * sc;
+        ctx.beginPath();
+        ctx.arc(cx + sh, cy + sh, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(cx + r * 0.707, cy - r * 0.707);
+        ctx.lineTo(cx + sh + r * 0.707, cy + sh - r * 0.707);
+        ctx.lineTo(cx + sh - r * 0.707, cy + sh + r * 0.707);
+        ctx.lineTo(cx - r * 0.707, cy + r * 0.707);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        const x = (d.cx + 0.16) * S;
+        const y = (d.cy + 0.16) * S;
+        const w = 1.68 * S * sc;
+        ctx.beginPath();
+        ctx.moveTo(x + w, y);
+        ctx.lineTo(x + w + sh, y + sh);
+        ctx.lineTo(x + w + sh, y + w + sh);
+        ctx.lineTo(x + sh, y + w + sh);
+        ctx.lineTo(x, y + w);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // 8. Draw Ground Cars (non-motorway)
+    for (const car of state.cars) {
+      const onMW = car.wps[car.wpIdx + 1] && car.wps[car.wpIdx + 1].mw !== null;
+      if (onMW) continue;
+      drawCar(car, S, false);
+    }
+
+    // 9. Draw Houses (1x1 colored blocks with 3D front bevel)
+    for (const h of state.houses) {
+      const pal = PALETTE[h.color];
+      const sc = h.popAnim;
+      const cx = (h.cx + 0.5) * S;
+      const cy = (h.cy + 0.5) * S;
+      const w = 0.72 * S * sc;
+      const hw = w / 2;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      // Darker base / front wall
+      roundRectPath(ctx, -hw, -hw, w, w, S * 0.09);
+      ctx.fillStyle = pal.side;
+      ctx.fill();
+      // Brighter top roof half (tilted flat-minimal look)
+      roundRectPath(ctx, -hw, -hw, w, w * 0.58, S * 0.09);
+      ctx.fillStyle = pal.top;
+      ctx.fill();
+      // Subtle driveway door notch
+      const d = DIRS8[h.dir];
+      ctx.fillStyle = pal.side;
+      ctx.fillRect(d.dx * hw * 0.75 - S * 0.07, d.dy * hw * 0.75 - S * 0.07, S * 0.14, S * 0.14);
+      ctx.restore();
+
+      // Draw idle cars parked visibly on the house's side parking bay (up to 2 cars)
+      if (h.carsAvailable > 0 && sc > 0.7) {
+        const hd = DIRS8[h.dir];
+        const px = -hd.dy;
+        const py = hd.dx;
+        const angle = Math.atan2(hd.dy, hd.dx);
+        const offsets = h.carsAvailable === 1 ? [0] : [-0.135, 0.135];
+        for (let ci = 0; ci < offsets.length; ci++) {
+          const lat = offsets[ci];
+          const carWx = h.cx + 0.5 + hd.dx * 0.48 + px * lat;
+          const carWy = h.cy + 0.5 + hd.dy * 0.48 + py * lat;
+          drawCarShape(carWx, carWy, angle, h.color, S, false);
+        }
+      }
+    }
+
+    // 10. Draw Destinations (2x2 square or upgraded circular + pins + overflow ring)
+    for (const d of state.dests) {
+      const pal = PALETTE[d.color];
+      const sc = d.popAnim;
+      const cx = (d.cx + 1.0) * S;
+      const cy = (d.cy + 1.02) * S;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(sc, sc);
+
+      if (d.circular) {
+        const r = 0.82 * S;
+        // 3D dark base
+        ctx.fillStyle = pal.side;
+        ctx.beginPath();
+        ctx.arc(0, 0.08 * S, r, 0, Math.PI * 2);
+        ctx.fill();
+        // Bright circular roof
+        ctx.fillStyle = pal.top;
+        ctx.beginPath();
+        ctx.arc(0, -0.04 * S, r * 0.94, 0, Math.PI * 2);
+        ctx.fill();
+        // Inner subtle highlight
+        ctx.fillStyle = pal.roof;
+        ctx.beginPath();
+        ctx.arc(-0.08 * S, -0.10 * S, r * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const w = 1.68 * S;
+        const hw = w / 2;
+        // 3D dark base
+        roundRectPath(ctx, -hw, -hw, w, w, S * 0.18);
+        ctx.fillStyle = pal.side;
+        ctx.fill();
+        // Bright top roof
+        roundRectPath(ctx, -hw, -hw, w * 0.92, w * 0.86, S * 0.16);
+        ctx.fillStyle = pal.top;
+        ctx.fill();
+        // Entrance awning tab
+        roundRectPath(ctx, -0.22 * S, hw * 0.70, 0.44 * S, 0.24 * S, S * 0.06);
+        ctx.fillStyle = pal.top;
+        ctx.fill();
+      }
+
+      // Draw Pins neatly arranged on roof (2-3 per row for square, up to 4 for circular)
+      const maxPins = d.circular ? MAX_PINS_CIRCLE : MAX_PINS_SQUARE;
+      const urgent = d.pins >= maxPins - 1 || d.overflow > 0.01;
+      const pinR = Math.max(5.2, S * 0.175);
+      const maxCols = d.circular ? 4 : 3;
+      const nowMs = performance.now();
+      for (let p = 0; p < d.pins; p++) {
+        const col = p % maxCols;
+        const row = Math.floor(p / maxCols);
+        const rowCount = Math.min(maxCols, d.pins - row * maxCols);
+        const rowStart = d.circular ? -((rowCount - 1) * 0.5) * pinR * 2.1 : -0.46 * S;
+        const px = rowStart + col * pinR * 2.15;
+        const py = -0.34 * S + row * pinR * 2.45;
+        const jitterX = urgent ? Math.sin(nowMs * 0.036 + p * 1.9) * 1.6 : 0;
+        const jitterY = urgent ? Math.cos(nowMs * 0.042 + p * 2.3) * 1.1 : 0;
+        const anim = (d.pinAnims && d.pinAnims[p] !== undefined) ? d.pinAnims[p] : 1;
+        drawPin(ctx, px + jitterX, py + jitterY, pinR, urgent, anim);
+      }
+
+      // Overflow Countdown Ring
+      if (d.overflow > 0.01) {
+        const ringR = d.circular ? 1.12 * S : 1.18 * S;
+        const pulse = 1 + Math.sin(performance.now() * 0.012) * 0.035;
+        ctx.save();
+        ctx.scale(pulse, pulse);
+        // Track
+        ctx.strokeStyle = 'rgba(43, 48, 54, 0.22)';
+        ctx.lineWidth = Math.max(4, S * 0.14);
+        ctx.beginPath();
+        ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+        // Progress arc
+        ctx.strokeStyle = d.overflow > 0.65 ? '#e84b5c' : '#2b3036';
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, 0, ringR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * d.overflow);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    // 11. Draw Elevated Motorways (shadow + curved ribbon + shield + endpoints + motorway cars)
+    for (const mw of state.motorways) {
+      drawMotorway(mw, S, false);
+    }
+    // Motorway preview while dragging
+    if (state.dragging && state.dragMode === 'motorway' && state.motorwayStart && state.hoverCell) {
+      drawMotorway({
+        id: state.motorways.length + 1,
+        ax: state.motorwayStart.cx,
+        ay: state.motorwayStart.cy,
+        bx: state.hoverCell.cx,
+        by: state.hoverCell.cy,
+        color: MOTORWAY_COLORS[state.motorways.length % MOTORWAY_COLORS.length]
+      }, S, true);
+    }
+    // Draw cars currently on motorways above the ribbons
+    for (const car of state.cars) {
+      const onMW = car.wps[car.wpIdx + 1] && car.wps[car.wpIdx + 1].mw !== null;
+      if (onMW) drawCar(car, S, true);
+    }
+
+    // 12. Hover cell cursor indicator
+    if (state.hoverCell && inGrid(state.hoverCell.cx, state.hoverCell.cy) && !state.upgradeOpen && !state.gameOver) {
+      const hx = state.hoverCell.cx;
+      const hy = state.hoverCell.cy;
+      ctx.save();
+      if (state.tool === 'erase') {
+        ctx.strokeStyle = 'rgba(232, 75, 92, 0.75)';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(hx * S + 3, hy * S + 3, S - 6, S - 6);
+      } else if (state.tool === 'roundabout' || state.tool === 'lights') {
+        const ok = state.hasRoad[idx(hx, hy)] && !state.isBridge[idx(hx, hy)];
+        ctx.strokeStyle = ok ? 'rgba(56, 201, 118, 0.85)' : 'rgba(232, 75, 92, 0.65)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc((hx + 0.5) * S, (hy + 0.5) * S, S * 0.48, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = 'rgba(43, 48, 54, 0.08)';
+        roundRectPath(ctx, hx * S + 2, hy * S + 2, S - 4, S - 4, 6);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 13. Floating +1 Score Popups
+    ctx.font = `800 ${Math.round(S * 0.36)}px -apple-system, sans-serif`;
+    ctx.textAlign = 'center';
+    for (const p of state.popups) {
+      ctx.globalAlpha = Math.max(0, p.alpha);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, p.wx * S, p.wy * S);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+
+    // Update Clock Hand smoothly
+    const handAngle = state.dayProgress * 360;
+    const handEl = document.getElementById('clock-hand');
+    if (handEl) {
+      handEl.setAttribute('transform', `rotate(${handAngle.toFixed(1)} 20 20)`);
+    }
+  }
+
+  function drawCarShape(wx, wy, angle, colorIdx, S, elevated) {
+    const pal = PALETTE[colorIdx];
+    const w = S * 0.35;
+    const h = S * 0.21;
+    ctx.save();
+    ctx.translate(wx * S, wy * S);
+    ctx.rotate(angle);
+    // Subtle small drop shadow
+    ctx.fillStyle = elevated ? 'rgba(20, 28, 36, 0.26)' : 'rgba(20, 28, 36, 0.16)';
+    roundRectPath(ctx, -w / 2 + 1.6, -h / 2 + 1.8, w, h, h * 0.34);
+    ctx.fill();
+    // Car body (matching house color)
+    ctx.fillStyle = pal.top;
+    roundRectPath(ctx, -w / 2, -h / 2, w, h, h * 0.34);
+    ctx.fill();
+    // Subtle windshield highlight
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+    roundRectPath(ctx, w * 0.08, -h * 0.30, w * 0.24, h * 0.60, h * 0.16);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCar(car, S, elevated) {
+    drawCarShape(car.wx, car.wy, car.angle, car.color, S, elevated);
+  }
+
+  function drawMotorway(mw, S, isPreview) {
+    const x0 = (mw.ax + 0.5) * S, y0 = (mw.ay + 0.5) * S;
+    const x2 = (mw.bx + 0.5) * S, y2 = (mw.by + 0.5) * S;
+    const mx = (x0 + x2) / 2, my = (y0 + y2) / 2;
+    const dx = x2 - x0, dy = y2 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const lift = Math.min(2.4 * S, len * 0.22);
+    const cx = mx - (dy / len) * lift;
+    const cy = my + (dx / len) * lift;
+
+    ctx.save();
+    if (isPreview) ctx.globalAlpha = 0.65;
+
+    // Elevated shadow on ground
+    ctx.strokeStyle = 'rgba(25, 36, 48, 0.20)';
+    ctx.lineWidth = S * 0.44;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(cx + S * 0.35, cy + S * 0.55, x2, y2);
+    ctx.stroke();
+
+    // Ribbon border
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = S * 0.48;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(cx, cy, x2, y2);
+    ctx.stroke();
+
+    // Colored expressway ribbon
+    ctx.strokeStyle = mw.color;
+    ctx.lineWidth = S * 0.38;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(cx, cy, x2, y2);
+    ctx.stroke();
+
+    // Endpoint dark rings
+    for (const [ex, ey] of [[x0, y0], [x2, y2]]) {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ex, ey, S * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#2b3036';
+      ctx.lineWidth = S * 0.085;
+      ctx.stroke();
+    }
+
+    // Center highway shield (at Bezier midpoint t=0.5)
+    const sx = 0.25 * x0 + 0.5 * cx + 0.25 * x2;
+    const sy = 0.25 * y0 + 0.5 * cy + 0.25 * y2;
+    const sr = Math.max(11, S * 0.34);
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#2b3036';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-sr * 0.85, -sr * 0.72);
+    ctx.lineTo(sr * 0.85, -sr * 0.72);
+    ctx.lineTo(sr * 0.95, 0);
+    ctx.quadraticCurveTo(sr * 0.65, sr * 0.85, 0, sr * 1.05);
+    ctx.quadraticCurveTo(-sr * 0.65, sr * 0.85, -sr * 0.95, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#2b3036';
+    ctx.font = `800 ${Math.round(sr * 1.05)}px -apple-system, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(mw.id), 0, sr * 0.06);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // UI & HUD MANAGEMENT
+  // =========================================================================
+  let hintTimeout = null;
+  let currentHintKey = null;
+  function showHintKey(key, duration = 2600) {
+    currentHintKey = key;
+    const el = document.getElementById('hint-toast');
+    el.textContent = t(key);
+    el.classList.add('show');
+    if (hintTimeout) clearTimeout(hintTimeout);
+    hintTimeout = setTimeout(() => {
+      el.classList.remove('show');
+      el.textContent = '';
+      currentHintKey = null;
+    }, duration);
+  }
+
+  function selectTool(toolName) {
+    if (toolName === 'bridge') {
+      showHintKey('hintBridgeAuto');
+      state.tool = 'road';
+    } else {
+      state.tool = toolName;
+    }
+    if (state.tool === 'roundabout' && state.invRoundabouts > 0) showHintKey('hintPlaceRoundabout');
+    if (state.tool === 'lights' && state.invLights > 0) showHintKey('hintPlaceLights');
+    if (state.tool === 'motorway' && state.invMotorways > 0) showHintKey('hintPlaceMotorway');
+    updateHUD();
+  }
+
+  function updateHUD() {
+    document.getElementById('score-val').textContent = String(state.score);
+    document.getElementById('day-label').textContent = I18N[currentLang].days[state.day];
+
+    // Inventory badges & empty states
+    const setInv = (id, count, toolKey) => {
+      const btn = document.getElementById(id);
+      const badge = btn.querySelector('.inv-badge');
+      if (badge) badge.textContent = String(count);
+      btn.classList.toggle('empty', count <= 0);
+      btn.classList.toggle('selected', state.tool === toolKey);
+    };
+    setInv('inv-road', state.invRoads, 'road');
+    setInv('inv-roundabout', state.invRoundabouts, 'roundabout');
+    setInv('inv-lights', state.invLights, 'lights');
+    setInv('inv-bridge', state.invBridges, 'bridge');
+    setInv('inv-motorway', state.invMotorways, 'motorway');
+    document.getElementById('inv-erase').classList.toggle('selected', state.tool === 'erase');
+
+    // Pause / Speed / Mute buttons
+    const btnPause = document.getElementById('btn-pause');
+    btnPause.innerHTML = state.paused
+      ? '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'
+      : '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+    btnPause.classList.toggle('active', state.paused);
+    btnPause.title = state.paused ? t('resume') : t('pause');
+    btnPause.setAttribute('aria-label', btnPause.title);
+
+    const btnSpeed = document.getElementById('btn-speed');
+    btnSpeed.textContent = `${state.speed}×`;
+    btnSpeed.classList.toggle('active', state.speed > 1);
+    btnSpeed.title = t('speed');
+    btnSpeed.setAttribute('aria-label', t('speed'));
+
+    const btnMute = document.getElementById('btn-mute');
+    btnMute.innerHTML = AudioSys.isMuted()
+      ? '<svg viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0021 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 003.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>'
+      : '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
+    btnMute.title = t('mute');
+    btnMute.setAttribute('aria-label', t('mute'));
+  }
+
+  function getUpgradeIconSVG(id) {
+    if (id === 'roads') {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 18l8-12 8 12"/><path d="M12 10v2.5M12 15.5v2"/></svg>';
+    }
+    if (id === 'bridge') {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 16h18M4 16c2-6 14-6 16 0M8 12.5V16M12 11.5V16M16 12.5V16"/></svg>';
+    }
+    if (id === 'roundabout') {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="5.2"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12h3.5M18 12h3.5"/></svg>';
+    }
+    if (id === 'lights') {
+      return '<svg viewBox="0 0 24 24" fill="none"><rect x="7" y="3" width="10" height="18" rx="4" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="8" r="2" fill="#ff6b6b"/><circle cx="12" cy="12" r="2" fill="#ffd166"/><circle cx="12" cy="16" r="2" fill="#4cd97b"/></svg>';
+    }
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 17c3-9 13-9 16 0"/><circle cx="4" cy="17" r="2" fill="currentColor"/><circle cx="20" cy="17" r="2" fill="currentColor"/></svg>';
+  }
+
+  function renderUpgradeModal() {
+    document.getElementById('upgrade-week-text').textContent = I18N[currentLang].upgradeWeek(state.week);
+    document.getElementById('upgrade-title-text').textContent = t('upgradeTitle');
+    document.getElementById('upgrade-sub-text').textContent = t('upgradeSub');
+
+    state.upgradeChoices.forEach((id, idxCard) => {
+      const info = I18N[currentLang].upgrades[id];
+      const card = document.getElementById(`choice-${idxCard}`);
+      card.innerHTML = `
+        <div class="upgrade-icon-wrap">${getUpgradeIconSVG(id)}</div>
+        <div class="upgrade-card-name">${info.name}</div>
+        <div class="upgrade-card-bonus">${info.bonus}</div>
+        <div class="upgrade-card-desc">${info.desc}</div>
+      `;
+    });
+  }
+
+  function renderGameOverModal() {
+    document.getElementById('go-title').textContent = t('goTitle');
+    document.getElementById('go-sub').textContent = t('goSub');
+    document.getElementById('go-score').textContent = String(state.score);
+    document.getElementById('go-score-lbl').textContent = t('goScoreLbl');
+    document.getElementById('go-days').textContent = String(state.totalDays + 1);
+    document.getElementById('go-days-lbl').textContent = t('goDaysLbl');
+    document.getElementById('btn-retry').textContent = t('retry');
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = currentLang;
+    document.title = t('title');
+
+    document.querySelectorAll('#lang-toggle .lang-part').forEach(el => {
+      el.classList.toggle('active', el.dataset.langPart === currentLang);
+    });
+
+    // Update tooltips & aria-labels
+    const tips = {
+      'inv-road': 'toolRoad',
+      'inv-erase': 'toolErase',
+      'inv-roundabout': 'toolRoundabout',
+      'inv-lights': 'toolLights',
+      'inv-bridge': 'toolBridge',
+      'inv-motorway': 'toolMotorway'
+    };
+    for (const [id, key] of Object.entries(tips)) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.title = t(key);
+        el.setAttribute('aria-label', t(key));
+      }
+    }
+
+    state.terrainDirty = true;
+    updateHUD();
+    if (currentHintKey) {
+      document.getElementById('hint-toast').textContent = t(currentHintKey);
+    }
+    if (state.upgradeOpen) renderUpgradeModal();
+    if (state.gameOver) renderGameOverModal();
+  }
+
+  window.setLang = function(lang) {
+    if (lang !== 'zh' && lang !== 'en') return;
+    currentLang = lang;
+    try { localStorage.setItem('lang', lang); } catch (e) {}
+    applyLanguage();
+  };
+  window.getLang = function() {
+    return currentLang;
+  };
+
+  // =========================================================================
+  // INPUT HANDLING (Mouse Drag Draw / Erase / Special Placement)
+  // =========================================================================
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  canvas.addEventListener('mousedown', e => {
+    if (state.upgradeOpen || state.gameOver) return;
+    const cell = screenToCell(e.clientX, e.clientY);
+    if (!inGrid(cell.cx, cell.cy)) return;
+    state.hoverCell = cell;
+
+    // Right click always erases
+    if (e.button === 2 || state.tool === 'erase') {
+      state.dragging = true;
+      state.dragMode = 'erase';
+      state.lastCell = cell;
+      eraseRoadCell(cell.cx, cell.cy);
+      return;
+    }
+
+    if (e.button !== 0) return;
+
+    if (state.tool === 'roundabout') {
+      placeSpecialOnCell(cell.cx, cell.cy, 'roundabout');
+      return;
+    }
+    if (state.tool === 'lights') {
+      placeSpecialOnCell(cell.cx, cell.cy, 'lights');
+      return;
+    }
+    if (state.tool === 'motorway') {
+      state.dragging = true;
+      state.dragMode = 'motorway';
+      state.motorwayStart = cell;
+      return;
+    }
+
+    // Road draw mode
+    state.dragging = true;
+    state.dragMode = 'draw';
+    state.dragStreak = 0;
+    state.lastCell = cell;
+    if (state.occ[idx(cell.cx, cell.cy)] === 0) {
+      addRoadCell(cell.cx, cell.cy);
+    }
+  });
+
+  window.addEventListener('mousemove', e => {
+    const cell = screenToCell(e.clientX, e.clientY);
+    state.hoverCell = cell;
+    if (!state.dragging || !inGrid(cell.cx, cell.cy)) return;
+
+    if (state.dragMode === 'erase') {
+      if (state.lastCell && (state.lastCell.cx !== cell.cx || state.lastCell.cy !== cell.cy)) {
+        stepBetweenCells(state.lastCell.cx, state.lastCell.cy, cell.cx, cell.cy, (ax, ay, bx, by) => {
+          eraseRoadCell(bx, by);
+        });
+        state.lastCell = cell;
+      }
+    } else if (state.dragMode === 'draw') {
+      if (state.occ[idx(cell.cx, cell.cy)] !== 0) return;
+      if (state.lastCell && (state.lastCell.cx !== cell.cx || state.lastCell.cy !== cell.cy)) {
+        stepBetweenCells(state.lastCell.cx, state.lastCell.cy, cell.cx, cell.cy, (ax, ay, bx, by) => {
+          connectCells(ax, ay, bx, by);
+        });
+        state.lastCell = cell;
+      } else if (!state.lastCell) {
+        addRoadCell(cell.cx, cell.cy);
+        state.lastCell = cell;
+      }
+    }
+  });
+
+  window.addEventListener('mouseup', e => {
+    if (!state.dragging) return;
+    if (state.dragMode === 'motorway' && state.motorwayStart) {
+      const endCell = screenToCell(e.clientX, e.clientY);
+      placeMotorway(state.motorwayStart.cx, state.motorwayStart.cy, endCell.cx, endCell.cy);
+      state.motorwayStart = null;
+    }
+    state.dragging = false;
+    state.dragMode = null;
+    state.lastCell = null;
+  });
+
+  // UI Button Listeners
+  document.getElementById('lang-toggle').addEventListener('click', () => {
+    window.setLang(currentLang === 'zh' ? 'en' : 'zh');
+  });
+  document.getElementById('btn-pause').addEventListener('click', () => {
+    state.paused = !state.paused;
+    updateHUD();
+  });
+  document.getElementById('btn-speed').addEventListener('click', () => {
+    state.speed = state.speed === 1 ? 2 : 1;
+    updateHUD();
+  });
+  document.getElementById('btn-mute').addEventListener('click', () => {
+    AudioSys.toggleMute();
+    updateHUD();
+  });
+
+  document.querySelectorAll('#inv-dock .inv-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectTool(btn.dataset.tool);
+    });
+  });
+
+  document.getElementById('choice-0').addEventListener('click', () => applyUpgrade(0));
+  document.getElementById('choice-1').addEventListener('click', () => applyUpgrade(1));
+  document.getElementById('btn-retry').addEventListener('click', () => resetGame());
+
+  // =========================================================================
+  // GAME RESET / INITIAL SETUP
+  // =========================================================================
+  function resetGame() {
+    state.occ.fill(0);
+    state.roadsMask.fill(0);
+    state.hasRoad.fill(0);
+    state.isBridge.fill(0);
+    state.special.fill(0);
+    state.lightTimer = 0;
+    state.lightNSGreen = true;
+
+    state.houses = [];
+    state.dests = [];
+    state.cars = [];
+    state.motorways = [];
+    state.ripples = [];
+    state.popups = [];
+
+    state.invRoads = 30;
+    state.invBridges = 1;
+    state.invRoundabouts = 0;
+    state.invLights = 0;
+    state.invMotorways = 0;
+
+    state.score = 0;
+    state.week = 1;
+    state.day = 0;
+    state.dayProgress = 0;
+    state.totalDays = 0;
+    state.elapsed = 0;
+    state.colorsUnlocked = 1;
+    state.spawnTimer = 0;
+    state.destSpawnTimer = 0;
+
+    state.bounds = { minX: 11, maxX: 24, minY: 6, maxY: 15 };
+    state.targetBounds = { minX: 11, maxX: 24, minY: 6, maxY: 15 };
+
+    state.tool = 'road';
+    state.speed = 1;
+    state.paused = false;
+    state.upgradeOpen = false;
+    state.upgradeChoices = [];
+    state.gameOver = false;
+    state.dragging = false;
+    state.dragMode = null;
+    state.motorwayStart = null;
+
+    document.getElementById('upgrade-modal').classList.remove('open');
+    document.getElementById('gameover-modal').classList.remove('open');
+
+    generateTerrain();
+    updateCameraTarget();
+    state.cam.scale = state.cam.targetScale;
+
+    // Opening setup: 1 Destination (with 2 ready pins so cars depart immediately once connected!) + 2 same-color houses
+    placeDestination(17, 8, 0, 2);
+    placeHouse(13, 10, 0, 0);
+    placeHouse(13, 12, 0, 0);
+
+    state.roadsDirty = true;
+    applyLanguage();
+    showHintKey('hintStart', 4200);
+  }
+
+  // =========================================================================
+  // AUTOMATED TEST API (window.GAME)
+  // =========================================================================
+  function getConnectedRoadSetForDests(destList) {
+    const reached = new Uint8Array(GRID_W * GRID_H);
+    const queue = [];
+    for (const d of destList) {
+      for (const e of getDestEntries(d)) {
+        const ei = idx(e.cx, e.cy);
+        if (state.hasRoad[ei] && !reached[ei]) {
+          reached[ei] = 1;
+          queue.push(ei);
+        }
+      }
+    }
+    let head = 0;
+    while (head < queue.length) {
+      const u = queue[head++];
+      const ux = u % GRID_W;
+      const uy = (u - ux) / GRID_W;
+      const mask = state.roadsMask[u];
+      for (let d = 0; d < 8; d++) {
+        if ((mask & DIRS8[d].bit) === 0) continue;
+        const nx = ux + DIRS8[d].dx;
+        const ny = uy + DIRS8[d].dy;
+        if (!inGrid(nx, ny)) continue;
+        const v = idx(nx, ny);
+        if (!reached[v] && state.hasRoad[v]) {
+          reached[v] = 1;
+          queue.push(v);
+        }
+      }
+      for (const mw of state.motorways) {
+        let tx = -1, ty = -1;
+        if (mw.ax === ux && mw.ay === uy) { tx = mw.bx; ty = mw.by; }
+        else if (mw.bx === ux && mw.by === uy) { tx = mw.ax; ty = mw.ay; }
+        if (tx >= 0) {
+          const v = idx(tx, ty);
+          if (!reached[v] && state.hasRoad[v]) {
+            reached[v] = 1;
+            queue.push(v);
+          }
+        }
+      }
+    }
+    return reached;
+  }
+
+  function planRouteForUnconnectedHouse() {
+    refreshHouseEntrances();
+    let bestRoute = null;
+    let bestCost = 1e9;
+
+    for (const h of state.houses) {
+      if (isHouseConnected(h)) continue;
+      const sameDests = state.dests.filter(d => d.color === h.color);
+      if (sameDests.length === 0) continue;
+
+      // Candidate start cells: any open cardinal neighbor of this house (preferring current entry)
+      const starts = getHouseEntries(h).filter(e => {
+        const ei = idx(e.cx, e.cy);
+        const isWater = state.terrain[ei] === 1;
+        return !isWater || state.hasRoad[ei] || state.invBridges > 0;
+      });
+      if (starts.length === 0) continue;
+
+      // Goal set: any road cell already connected to a same-color dest, OR any valid entry cell of same-color dests
+      const connectedRoads = getConnectedRoadSetForDests(sameDests);
+      const isGoal = new Uint8Array(GRID_W * GRID_H);
+      let hasAnyGoal = false;
+      for (let i = 0; i < connectedRoads.length; i++) {
+        if (connectedRoads[i]) {
+          isGoal[i] = 1;
+          hasAnyGoal = true;
+        }
+      }
+      for (const d of sameDests) {
+        for (const e of getDestEntries(d)) {
+          const ei = idx(e.cx, e.cy);
+          const isWater = state.terrain[ei] === 1;
+          if (!isWater || state.hasRoad[ei] || state.invBridges > 0) {
+            isGoal[ei] = 1;
+            hasAnyGoal = true;
+          }
+        }
+      }
+      if (!hasAnyGoal) continue;
+
+      // Multi-source Dijkstra from all valid house entries to any goal cell
+      const N = GRID_W * GRID_H;
+      const dist = new Float32Array(N);
+      dist.fill(1e9);
+      const prev = new Int32Array(N);
+      prev.fill(-1);
+      const vis = new Uint8Array(N);
+      const open = [];
+
+      for (let si = 0; si < starts.length; si++) {
+        const sIdx = idx(starts[si].cx, starts[si].cy);
+        const initCost = si === 0 ? 0 : 0.05;
+        if (initCost < dist[sIdx]) {
+          dist[sIdx] = initCost;
+          open.push(sIdx);
+        }
+      }
+
+      let foundGoal = -1;
+      while (open.length > 0) {
+        let bk = 0, bf = dist[open[0]];
+        for (let k = 1; k < open.length; k++) {
+          if (dist[open[k]] < bf) { bf = dist[open[k]]; bk = k; }
+        }
+        const u = open[bk];
+        open[bk] = open[open.length - 1];
+        open.pop();
+        if (vis[u]) continue;
+        vis[u] = 1;
+        if (isGoal[u]) {
+          foundGoal = u;
+          break;
+        }
+
+        const ux = u % GRID_W, uy = (u - ux) / GRID_W;
+        for (let d = 0; d < 8; d++) {
+          const nx = ux + DIRS8[d].dx;
+          const ny = uy + DIRS8[d].dy;
+          if (!inGrid(nx, ny)) continue;
+          const v = idx(nx, ny);
+          if (vis[v]) continue;
+          if (state.occ[v] !== 0) continue; // avoid buildings & parking
+          const isWater = state.terrain[v] === 1;
+          if (isWater && !state.hasRoad[v] && state.invBridges <= 0) continue;
+
+          let stepCost = DIRS8[d].cost;
+          if (state.hasRoad[v]) stepCost *= 0.22; // strongly prefer existing roads
+          else if (isWater) stepCost *= 3.0;
+          if (dist[u] + stepCost < dist[v]) {
+            dist[v] = dist[u] + stepCost;
+            prev[v] = u;
+            open.push(v);
+          }
+        }
+      }
+
+      if (foundGoal === -1) continue;
+      const route = [];
+      let cur = foundGoal;
+      while (cur !== -1) {
+        const cx = cur % GRID_W;
+        const cy = (cur - cx) / GRID_W;
+        route.push({ cx, cy });
+        cur = prev[cur];
+      }
+      route.reverse();
+
+      // Ensure at least 2 cells so mouse drag always registers cleanly
+      if (route.length === 1) {
+        const p0 = route[0];
+        for (const d of DIRS8) {
+          const nx = p0.cx + d.dx, ny = p0.cy + d.dy;
+          if (inGrid(nx, ny) && state.occ[idx(nx, ny)] === 0 && (state.terrain[idx(nx, ny)] !== 1 || state.hasRoad[idx(nx, ny)])) {
+            route.push({ cx: nx, cy: ny });
+            break;
+          }
+        }
+      }
+      if (route.length < 2) continue;
+
+      // Check road & bridge feasibility
+      let newRoads = 0;
+      let newBridges = 0;
+      let inNewWater = false;
+      for (const c of route) {
+        const ci = idx(c.cx, c.cy);
+        if (!state.hasRoad[ci]) {
+          newRoads++;
+          if (state.terrain[ci] === 1) {
+            if (!inNewWater && !hasAdjacentBridge(c.cx, c.cy)) {
+              newBridges++;
+            }
+            inNewWater = true;
+          } else {
+            inNewWater = false;
+          }
+        } else {
+          inNewWater = false;
+        }
+      }
+      if (newBridges > state.invBridges) continue;
+      if (newRoads > state.invRoads) continue;
+
+      const score = newRoads + route.length * 0.1;
+      if (score < bestCost) {
+        bestCost = score;
+        bestRoute = route;
+      }
+    }
+    return bestRoute;
+  }
+
+  function planMotorway() {
+    if (state.invMotorways <= 0 || state.dests.length === 0) return null;
+
+    const isMWEndpoint = (cx, cy) => state.motorways.some(m => (m.ax === cx && m.ay === cy) || (m.bx === cx && m.by === cy));
+    const isValidMWCell = (cx, cy) => {
+      if (!inGrid(cx, cy)) return false;
+      const i = idx(cx, cy);
+      if (state.occ[i] !== 0 || state.terrain[i] === 1) return false;
+      if (isMWEndpoint(cx, cy)) return false;
+      const p = cellToScreen(cx, cy);
+      return p.x >= 70 && p.x <= viewW - 70 && p.y >= 70 && p.y <= viewH - 95;
+    };
+
+    const findBestCellNear = (tx, ty, minDistFrom = null, minD = 0) => {
+      let best = null;
+      let bestScore = 1e9;
+      for (let r = 0; r <= 5; r++) {
+        for (let dy = -r; dy <= r; dy++) {
+          for (let dx = -r; dx <= r; dx++) {
+            const cx = Math.round(tx) + dx;
+            const cy = Math.round(ty) + dy;
+            if (!isValidMWCell(cx, cy)) continue;
+            if (minDistFrom && Math.hypot(cx - minDistFrom.cx, cy - minDistFrom.cy) < minD) continue;
+            const d = Math.hypot(cx - tx, cy - ty);
+            // Prefer existing road cells so the motorway links straight into the network
+            const roadBonus = state.hasRoad[idx(cx, cy)] ? -0.9 : 0;
+            const sc = d + roadBonus;
+            if (sc < bestScore) {
+              bestScore = sc;
+              best = { cx, cy };
+            }
+          }
+        }
+        if (best) break;
+      }
+      return best;
+    };
+
+    // Sort destinations by congestion (highest overflow, then most pins)
+    const sortedDests = state.dests.slice().sort((a, b) => (b.overflow - a.overflow) || (b.pins - a.pins));
+    for (const dest of sortedDests) {
+      const destCell = findBestCellNear(dest.entryCx, dest.entryCy);
+      if (!destCell) continue;
+
+      const sameHouses = state.houses.filter(h => h.color === dest.color);
+      const housePool = sameHouses.length > 0 ? sameHouses : state.houses;
+      if (housePool.length === 0) continue;
+
+      // Prefer a same-color house cluster furthest from destCell (or centroid)
+      const sortedH = housePool.slice().sort((a, b) =>
+        Math.hypot(b.cx - destCell.cx, b.cy - destCell.cy) - Math.hypot(a.cx - destCell.cx, a.cy - destCell.cy)
+      );
+      let houseCell = null;
+      for (const h of sortedH) {
+        houseCell = findBestCellNear(h.entryCx, h.entryCy, destCell, 2.5);
+        if (houseCell) break;
+      }
+      if (!houseCell) {
+        // Fallback: any valid cell at least 2.5 cells away from destCell
+        for (let y = 2; y < GRID_H - 2 && !houseCell; y++) {
+          for (let x = 2; x < GRID_W - 2 && !houseCell; x++) {
+            if (isValidMWCell(x, y) && Math.hypot(x - destCell.cx, y - destCell.cy) >= 3.0) {
+              houseCell = { cx: x, cy: y };
+            }
+          }
+        }
+      }
+      if (houseCell) {
+        return [cellToScreen(houseCell.cx, houseCell.cy), cellToScreen(destCell.cx, destCell.cy)];
+      }
+    }
+    return null;
+  }
+
+  function findJunctionCell() {
+    let fallback = null;
+    for (let y = 0; y < GRID_H; y++) {
+      for (let x = 0; x < GRID_W; x++) {
+        const i = idx(x, y);
+        if (!state.hasRoad[i] || state.isBridge[i]) continue;
+        if (getRoadDegree(x, y) >= 3) {
+          if (state.special[i] === 0) return { cx: x, cy: y };
+          if (!fallback) fallback = { cx: x, cy: y };
+        }
+      }
+    }
+    return fallback;
+  }
+
+  function getElementCenter(id) {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return null;
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+
+  window.GAME = {
+    state() {
+      let totalPins = 0;
+      let maxOverflow = 0;
+      for (const d of state.dests) {
+        totalPins += d.pins;
+        if (d.overflow > maxOverflow) maxOverflow = d.overflow;
+      }
+      let connectedHouses = 0;
+      for (const h of state.houses) {
+        if (isHouseConnected(h)) connectedHouses++;
+      }
+      const carsMoving = state.cars.filter(c => c.phase !== 'parked' && c.speed > 0.1).length;
+      return {
+        score: state.score,
+        week: state.week,
+        day: state.day,
+        dayName: I18N[currentLang].days[state.day],
+        roads: state.invRoads,
+        bridges: state.invBridges,
+        roundabouts: state.invRoundabouts,
+        lights: state.invLights,
+        motorways: state.invMotorways,
+        motorwaysBuilt: state.motorways.length,
+        houses: state.houses.length,
+        dests: state.dests.length,
+        colors: state.colorsUnlocked,
+        cars: state.cars.length,
+        carsMoving,
+        pins: totalPins,
+        maxOverflow: Number(maxOverflow.toFixed(3)),
+        gameOver: state.gameOver,
+        upgradeOpen: state.upgradeOpen,
+        upgradeChoices: state.upgradeChoices.slice(),
+        tool: state.tool,
+        speed: state.speed,
+        paused: state.paused,
+        connectedHouses
+      };
+    },
+    cellToScreen(cx, cy) {
+      return cellToScreen(cx, cy);
+    },
+    screenToCell(x, y) {
+      return screenToCell(x, y);
+    },
+    planRoute() {
+      return planRouteForUnconnectedHouse();
+    },
+    motorwayPlan() {
+      return planMotorway();
+    },
+    junction() {
+      return findJunctionCell();
+    },
+    uiPos(name) {
+      const map = {
+        inv_road: 'inv-road',
+        inv_roundabout: 'inv-roundabout',
+        inv_lights: 'inv-lights',
+        inv_bridge: 'inv-bridge',
+        inv_motorway: 'inv-motorway',
+        choice0: 'choice-0',
+        choice1: 'choice-1',
+        pause: 'btn-pause',
+        speed: 'btn-speed',
+        retry: 'btn-retry'
+      };
+      return map[name] ? getElementCenter(map[name]) : null;
+    },
+    setSpeed(k) {
+      state.speed = Math.max(1, Math.min(8, Number(k) || 1));
+      updateHUD();
+    },
+    endWeek() {
+      triggerWeekendUpgrade();
+    },
+    restart() {
+      resetGame();
+    }
+  };
+
+  // =========================================================================
+  // MAIN LOOP
+  // =========================================================================
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    updateSimulation(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  resize();
+  resetGame();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
