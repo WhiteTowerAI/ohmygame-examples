@@ -42,6 +42,14 @@
       "cover": "covers/last-bus.webp"
     },
     {
+      "id": "cloud-step-farm",
+      "type": "web-game",
+      "name": "Cloud Step Farm",
+      "description": "A cozy pixel-art idle farm: plant five crops, let little Sprouts water, weed and harvest them, then sell, expand the yard and work through a chain of goals. One HTML file with Canvas 2D, in Chinese and English.",
+      "path": "web-game/cloud-step-farm",
+      "cover": "covers/cloud-step-farm.webp"
+    },
+    {
       "id": "toy-lanes",
       "type": "web-game",
       "name": "Toy Lanes",
