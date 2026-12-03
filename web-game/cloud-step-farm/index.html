@@ -1,0 +1,4238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>云阶小农</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    :root {
+      --px-bg: #2a2420;
+      --px-panel: rgba(38, 33, 29, 0.92);
+      --px-panel-light: rgba(58, 49, 42, 0.95);
+      --px-border: #8a7358;
+      --px-border-dark: #1c1714;
+      --px-text: #f6eedc;
+      --px-muted: #c8bba6;
+      --px-accent: #f3c85b;
+      --px-green: #69c95d;
+      --px-green-dark: #3b7d34;
+      --px-red: #e05a52;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1b2a19;
+      color: var(--px-text);
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Courier New", monospace, sans-serif;
+    }
+    html[lang="en"], html[lang="en"] body {
+      font-family: "Segoe UI", "Trebuchet MS", "Courier New", monospace, sans-serif;
+    }
+
+    /* Bar mode backdrop */
+    body.bar-mode {
+      background: linear-gradient(180deg, rgba(16, 22, 18, 0.72) 0%, rgba(12, 18, 14, 0.86) 100%);
+    }
+
+    #viewport-shell {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      transition: height 0.22s ease, top 0.22s ease;
+    }
+    body.bar-mode #viewport-shell {
+      left: 0;
+      right: 0;
+      top: auto;
+      bottom: 0;
+      width: 100%;
+      height: 240px;
+      border-top: 3px solid var(--px-border);
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    #bar-desktop-hint {
+      display: none;
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(34, 30, 26, 0.78);
+      border: 2px solid var(--px-border);
+      padding: 6px 14px;
+      font-size: 13px;
+      color: var(--px-muted);
+      border-radius: 4px;
+      z-index: 12;
+      pointer-events: none;
+    }
+    body.bar-mode #bar-desktop-hint {
+      display: block;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: default;
+    }
+
+    /* Pixel panel utility */
+    .px-box {
+      background: var(--px-panel);
+      border: 2px solid var(--px-border);
+      box-shadow: 0 3px 0 var(--px-border-dark), inset 0 1px 0 rgba(255, 245, 220, 0.14);
+      border-radius: 4px;
+    }
+
+    /* Top-left compact stats */
+    #top-left-hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 20;
+      pointer-events: auto;
+    }
+    body.bar-mode #top-left-hud {
+      top: auto;
+      bottom: 204px;
+      left: 10px;
+      gap: 4px;
+    }
+    body.bar-mode .stat-pill {
+      padding: 2px 6px;
+      font-size: 11px;
+      gap: 4px;
+      border-width: 1px;
+      box-shadow: 0 2px 0 var(--px-border-dark);
+    }
+    body.bar-mode .stat-pill canvas.px-icon {
+      width: 14px;
+      height: 14px;
+    }
+    body.bar-mode .stat-val {
+      min-width: 12px;
+    }
+    body.bar-mode #weather-badge {
+      padding: 2px 6px;
+      font-size: 10px;
+      border-width: 1px;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      position: relative;
+    }
+    .stat-pill canvas.px-icon {
+      width: 18px;
+      height: 18px;
+      image-rendering: pixelated;
+    }
+    .stat-val {
+      color: var(--px-text);
+      min-width: 18px;
+      font-variant-numeric: tabular-nums;
+    }
+    #coin-pill .stat-val {
+      color: var(--px-accent);
+    }
+
+    #storage-tooltip {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 150px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 40;
+      white-space: nowrap;
+    }
+    #storage-pill:hover #storage-tooltip {
+      display: block;
+    }
+    .st-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 2px 0;
+      color: var(--px-muted);
+    }
+    .st-row span:last-child {
+      color: var(--px-text);
+    }
+
+    #weather-badge {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #a4dcff;
+    }
+    #weather-badge.active {
+      display: flex;
+    }
+
+    /* Follow banner */
+    #follow-badge {
+      display: none;
+      position: fixed;
+      top: 56px;
+      left: 12px;
+      padding: 5px 10px;
+      font-size: 12px;
+      color: var(--px-accent);
+      z-index: 20;
+      cursor: pointer;
+    }
+    #follow-badge.active {
+      display: block;
+    }
+    body.bar-mode #follow-badge {
+      top: auto;
+      bottom: 176px;
+      left: 10px;
+      padding: 2px 7px;
+      font-size: 10px;
+    }
+
+    /* Language Toggle Button - fixed top-right, always above all modals/overlays */
+    #lang-toggle {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 9999;
+      pointer-events: auto;
+      background: var(--px-panel);
+      border: 2px solid var(--px-border);
+      box-shadow: 0 3px 0 var(--px-border-dark);
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--px-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.1s ease, border-color 0.12s ease;
+    }
+    #lang-toggle:hover {
+      border-color: var(--px-accent);
+    }
+    #lang-toggle:active {
+      transform: translateY(1px);
+    }
+    #lang-toggle .lang-opt {
+      opacity: 0.45;
+      transition: opacity 0.12s ease, color 0.12s ease;
+    }
+    #lang-toggle .lang-opt.active {
+      opacity: 1;
+      color: var(--px-accent);
+    }
+    #lang-toggle .lang-sep {
+      opacity: 0.35;
+    }
+
+    /* Top-right Goal Card (left of lang-toggle) */
+    #goal-card {
+      position: fixed;
+      top: 12px;
+      right: 98px;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      min-width: 228px;
+    }
+    body.bar-mode #goal-card {
+      top: auto;
+      bottom: 202px;
+      right: 10px;
+      padding: 3px 7px;
+      gap: 6px;
+      min-width: auto;
+      border-width: 1px;
+      box-shadow: 0 2px 0 var(--px-border-dark);
+    }
+    body.bar-mode #goal-icon-wrap {
+      width: 22px;
+      height: 22px;
+      border-width: 1px;
+    }
+    body.bar-mode #goal-icon {
+      width: 16px;
+      height: 16px;
+    }
+    body.bar-mode #goal-info {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: auto;
+    }
+    body.bar-mode #goal-title {
+      margin-bottom: 0;
+      font-size: 11px;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    body.bar-mode #goal-progress-track {
+      width: 48px;
+      height: 6px;
+    }
+    body.bar-mode #btn-handin {
+      padding: 2px 7px;
+      font-size: 11px;
+      border-width: 1px;
+    }
+    #goal-icon-wrap {
+      width: 30px;
+      height: 30px;
+      background: rgba(20, 17, 14, 0.65);
+      border: 2px solid #6b5842;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #goal-icon {
+      width: 24px;
+      height: 24px;
+      image-rendering: pixelated;
+    }
+    #goal-info {
+      flex: 1;
+      min-width: 105px;
+    }
+    #goal-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--px-text);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    #goal-progress-track {
+      width: 100%;
+      height: 8px;
+      background: #1b1613;
+      border: 1px solid #5d4c3b;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    #goal-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #56b34b, #87e069);
+      transition: width 0.2s ease;
+    }
+    #btn-handin {
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      border: 2px solid #5d4c3b;
+      border-radius: 3px;
+      background: #443930;
+      color: #a69986;
+      cursor: not-allowed;
+      white-space: nowrap;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    #btn-handin.ready {
+      background: linear-gradient(180deg, #64c456, #439339);
+      border-color: #a4f08c;
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #265921;
+      animation: pulseBtn 1.2s ease-in-out infinite;
+    }
+    #btn-handin.ready:hover {
+      filter: brightness(1.08);
+    }
+    #btn-handin.ready:active {
+      transform: translateY(1px);
+    }
+    @keyframes pulseBtn {
+      0%, 100% { box-shadow: 0 2px 0 #265921, 0 0 0 rgba(126, 232, 107, 0); }
+      50% { box-shadow: 0 2px 0 #265921, 0 0 10px rgba(126, 232, 107, 0.55); }
+    }
+
+    /* Bottom-center Toolbar */
+    #toolbar-wrap {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    body.bar-mode #toolbar-wrap {
+      left: 10px;
+      bottom: 8px;
+      transform: none;
+      align-items: flex-start;
+      gap: 4px;
+    }
+    body.bar-mode #toolbar {
+      gap: 4px;
+      padding: 3px 5px;
+      border-width: 1px;
+      box-shadow: 0 2px 0 var(--px-border-dark);
+    }
+    body.bar-mode .tool-btn {
+      width: 32px;
+      height: 32px;
+      border-width: 1px;
+      gap: 0;
+    }
+    body.bar-mode .tool-btn canvas.tool-icon {
+      width: 18px;
+      height: 18px;
+    }
+    body.bar-mode .tool-label,
+    body.bar-mode .tool-badge {
+      display: none;
+    }
+    body.bar-mode .tool-key {
+      top: 1px;
+      left: 2px;
+      font-size: 8px;
+    }
+    body.bar-mode .tool-lock {
+      top: 1px;
+      right: 2px;
+      font-size: 8px;
+    }
+    body.bar-mode #sub-picker {
+      padding: 4px;
+      gap: 4px;
+    }
+    body.bar-mode .sub-item {
+      min-width: 44px;
+      padding: 3px 5px;
+      font-size: 10px;
+    }
+    body.bar-mode .sub-item canvas {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* Submenu Popover (Seeds / Decor) */
+    #sub-picker {
+      display: none;
+      padding: 6px;
+      gap: 6px;
+      align-items: center;
+    }
+    #sub-picker.open {
+      display: flex;
+    }
+    .sub-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 5px 8px;
+      background: rgba(28, 24, 20, 0.85);
+      border: 2px solid #5d4c3b;
+      border-radius: 3px;
+      cursor: pointer;
+      min-width: 56px;
+      color: var(--px-text);
+      font-size: 11px;
+      font-weight: 700;
+      transition: border-color 0.1s ease, background 0.1s ease;
+    }
+    .sub-item:hover {
+      border-color: var(--px-accent);
+      background: rgba(52, 44, 36, 0.95);
+    }
+    .sub-item.selected {
+      border-color: #84e06c;
+      background: rgba(46, 74, 42, 0.92);
+    }
+    .sub-item.locked {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+    .sub-item canvas {
+      width: 24px;
+      height: 24px;
+      image-rendering: pixelated;
+    }
+    .sub-price {
+      font-size: 10px;
+      color: var(--px-accent);
+    }
+
+    #toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+    }
+
+    .tool-btn {
+      position: relative;
+      width: 58px;
+      height: 54px;
+      background: rgba(30, 25, 21, 0.9);
+      border: 2px solid #63513e;
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      color: var(--px-text);
+      font-size: 11px;
+      font-weight: 700;
+      transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+    .tool-btn:hover {
+      border-color: var(--px-accent);
+      background: rgba(54, 45, 37, 0.95);
+    }
+    .tool-btn:active {
+      transform: translateY(1px);
+    }
+    .tool-btn.active {
+      border-color: #86e36d;
+      background: rgba(48, 78, 43, 0.95);
+      box-shadow: inset 0 0 0 1px rgba(170, 255, 145, 0.25);
+    }
+    .tool-btn.locked {
+      opacity: 0.58;
+    }
+    .tool-lock {
+      display: none;
+      position: absolute;
+      top: 2px;
+      right: 3px;
+      font-size: 10px;
+      line-height: 1;
+      color: #f3c85b;
+      text-shadow: 0 1px 2px #000;
+    }
+    .tool-btn.locked .tool-lock {
+      display: block;
+    }
+    .tool-btn.locked .tool-badge {
+      display: none;
+    }
+    .tool-btn canvas.tool-icon {
+      width: 24px;
+      height: 24px;
+      image-rendering: pixelated;
+    }
+    .tool-key {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-size: 9px;
+      color: var(--px-muted);
+      opacity: 0.75;
+    }
+    .tool-badge {
+      position: absolute;
+      top: 2px;
+      right: 3px;
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--px-accent);
+    }
+    .tool-label {
+      font-size: 10px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    /* Bottom-right utility controls */
+    #bottom-right-hud {
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .util-btn {
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--px-text);
+      cursor: pointer;
+      transition: border-color 0.12s ease, transform 0.08s ease;
+    }
+    .util-btn .util-icon {
+      display: none;
+    }
+    body.bar-mode #bottom-right-hud {
+      right: 10px;
+      bottom: 8px;
+      gap: 4px;
+    }
+    body.bar-mode .util-btn {
+      min-width: 30px;
+      height: 30px;
+      padding: 0 6px;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-width: 1px;
+      box-shadow: 0 2px 0 var(--px-border-dark);
+    }
+    body.bar-mode .util-btn .util-text {
+      display: none;
+    }
+    body.bar-mode .util-btn .util-icon {
+      display: inline;
+      line-height: 1;
+    }
+    body.bar-mode #btn-speed {
+      font-size: 11px;
+      padding: 0 5px;
+    }
+    .util-btn:hover {
+      border-color: var(--px-accent);
+    }
+    .util-btn:active {
+      transform: translateY(1px);
+    }
+    .util-btn.active {
+      border-color: #86e36d;
+      color: #a9f593;
+    }
+
+    /* Toast / Unlock notification */
+    #toast-wrap {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+    body.bar-mode #toast-wrap {
+      top: auto;
+      bottom: 248px;
+    }
+    .toast-item {
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--px-accent);
+      background: rgba(34, 28, 22, 0.95);
+      border: 2px solid var(--px-accent);
+      border-radius: 4px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      animation: toastPop 0.25s ease-out;
+    }
+    @keyframes toastPop {
+      from { opacity: 0; transform: translateY(-8px) scale(0.92); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Celebration Modal */
+    #celebration-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(14, 18, 14, 0.62);
+      align-items: center;
+      justify-content: center;
+    }
+    #celebration-modal.open {
+      display: flex;
+    }
+    #celebration-card {
+      width: 360px;
+      max-width: 90vw;
+      padding: 22px 24px;
+      text-align: center;
+    }
+    #celebration-card h2 {
+      font-size: 22px;
+      color: var(--px-accent);
+      margin-bottom: 10px;
+    }
+    #celebration-card p {
+      font-size: 14px;
+      color: var(--px-text);
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+    #celebration-stats {
+      font-size: 12px;
+      color: var(--px-muted);
+      background: rgba(20, 17, 14, 0.6);
+      border: 1px solid #5d4c3b;
+      border-radius: 3px;
+      padding: 8px 10px;
+      margin-bottom: 16px;
+      line-height: 1.6;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+    .modal-btn {
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      border-radius: 4px;
+      border: 2px solid var(--px-border);
+      background: var(--px-panel-light);
+      color: var(--px-text);
+      cursor: pointer;
+    }
+    .modal-btn.primary {
+      background: linear-gradient(180deg, #64c456, #439339);
+      border-color: #a4f08c;
+      color: #fff;
+    }
+    .modal-btn:hover {
+      filter: brightness(1.1);
+    }
+
+    /* Hover cursor price tag */
+    #cursor-tip {
+      display: none;
+      position: fixed;
+      pointer-events: none;
+      z-index: 45;
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      border-radius: 3px;
+      background: rgba(28, 24, 20, 0.92);
+      border: 1px solid var(--px-border);
+      color: var(--px-accent);
+      white-space: nowrap;
+    }
+    #cursor-tip.invalid {
+      color: #ff8c85;
+      border-color: var(--px-red);
+    }
+  </style>
+</head>
+<body>
+  <div id="bar-desktop-hint"></div>
+
+  <div id="viewport-shell">
+    <canvas id="game-canvas"></canvas>
+  </div>
+
+  <!-- Top-left stats -->
+  <div id="top-left-hud">
+    <div id="coin-pill" class="px-box stat-pill">
+      <canvas class="px-icon" id="icon-coin" width="16" height="16"></canvas>
+      <span class="stat-val" id="val-coins">50</span>
+    </div>
+    <div id="storage-pill" class="px-box stat-pill">
+      <canvas class="px-icon" id="icon-crate" width="16" height="16"></canvas>
+      <span class="stat-val" id="val-storage">0</span>
+      <div id="storage-tooltip" class="px-box"></div>
+    </div>
+    <div id="sprout-pill" class="px-box stat-pill">
+      <canvas class="px-icon" id="icon-sprout" width="16" height="16"></canvas>
+      <span class="stat-val" id="val-sprouts">2</span>
+    </div>
+    <div id="weather-badge" class="px-box">
+      <span id="weather-text"></span>
+    </div>
+  </div>
+
+  <div id="follow-badge" class="px-box"></div>
+
+  <!-- Top-right Goal Card -->
+  <div id="goal-card" class="px-box">
+    <div id="goal-icon-wrap">
+      <canvas id="goal-icon" width="16" height="16"></canvas>
+    </div>
+    <div id="goal-info">
+      <div id="goal-title">
+        <span id="goal-label"></span>
+        <span id="goal-count">0/6</span>
+      </div>
+      <div id="goal-progress-track">
+        <div id="goal-progress-fill"></div>
+      </div>
+    </div>
+    <button id="btn-handin" type="button"></button>
+  </div>
+
+  <!-- Fixed top-right Language Toggle -->
+  <button id="lang-toggle" type="button" aria-label="切换语言" title="切换语言">
+    <span class="lang-opt" data-lang="zh">中</span>
+    <span class="lang-sep">/</span>
+    <span class="lang-opt" data-lang="en">EN</span>
+  </button>
+
+  <!-- Toast notifications -->
+  <div id="toast-wrap"></div>
+
+  <!-- Cursor tooltip -->
+  <div id="cursor-tip"></div>
+
+  <!-- Bottom-center Toolbar -->
+  <div id="toolbar-wrap">
+    <div id="sub-picker" class="px-box"></div>
+    <div id="toolbar" class="px-box">
+      <button class="tool-btn" data-tool="seed" id="tool-seed" type="button">
+        <span class="tool-key">1</span>
+        <canvas class="tool-icon" width="16" height="16"></canvas>
+        <span class="tool-label" data-i18n="tool_seed"></span>
+      </button>
+      <button class="tool-btn" data-tool="hoe" id="tool-hoe" type="button">
+        <span class="tool-key">2</span>
+        <span class="tool-badge">5</span>
+        <canvas class="tool-icon" width="16" height="16"></canvas>
+        <span class="tool-label" data-i18n="tool_hoe"></span>
+      </button>
+      <button class="tool-btn" data-tool="axe" id="tool-axe" type="button">
+        <span class="tool-key">3</span>
+        <span class="tool-badge">15</span>
+        <canvas class="tool-icon" width="16" height="16"></canvas>
+        <span class="tool-label" data-i18n="tool_axe"></span>
+      </button>
+      <button class="tool-btn" data-tool="decor" id="tool-decor" type="button">
+        <span class="tool-key">4</span>
+        <span class="tool-lock" aria-hidden="true">🔒</span>
+        <canvas class="tool-icon" width="16" height="16"></canvas>
+        <span class="tool-label" data-i18n="tool_decor"></span>
+      </button>
+      <button class="tool-btn" data-tool="sell" id="tool-sell" type="button">
+        <span class="tool-key">5</span>
+        <canvas class="tool-icon" width="16" height="16"></canvas>
+        <span class="tool-label" data-i18n="tool_sell"></span>
+      </button>
+      <button class="tool-btn" data-tool="craft" id="tool-craft" type="button">
+        <span class="tool-key">6</span>
+        <span class="tool-badge">30</span>
+        <span class="tool-lock" aria-hidden="true">🔒</span>
+        <canvas class="tool-icon" width="16" height="16"></canvas>
+        <span class="tool-label" data-i18n="tool_craft"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom-right Controls -->
+  <div id="bottom-right-hud">
+    <button id="btn-view" class="px-box util-btn" type="button"><span class="util-icon" aria-hidden="true"></span><span class="util-text"></span></button>
+    <button id="btn-speed" class="px-box util-btn" type="button">1×</button>
+    <button id="btn-sound" class="px-box util-btn" type="button"><span class="util-icon" aria-hidden="true"></span><span class="util-text"></span></button>
+    <button id="btn-restart" class="px-box util-btn" type="button"><span class="util-icon" aria-hidden="true"></span><span class="util-text"></span></button>
+  </div>
+
+  <!-- Celebration Modal -->
+  <div id="celebration-modal">
+    <div id="celebration-card" class="px-box">
+      <h2 id="celeb-title"></h2>
+      <p id="celeb-desc"></p>
+      <div id="celebration-stats"></div>
+      <div class="modal-actions">
+        <button id="btn-keep-playing" class="modal-btn primary" type="button"></button>
+        <button id="btn-celeb-restart" class="modal-btn" type="button"></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // 1. I18N (Bilingual zh / en, instant switch, zero cross-language leakage)
+    // =========================================================================
+    const I18N = {
+      zh: {
+        title: '云阶小农',
+        tool_seed: '种子',
+        tool_hoe: '锄头',
+        tool_axe: '斧头',
+        tool_decor: '装饰',
+        tool_sell: '卖出',
+        tool_craft: '造小芽',
+        handin: '上交',
+        done_badge: '丰收完成',
+        goal_handin: '上交{crop}',
+        goal_all_done: '小院丰收！',
+        view_bar: '底部条',
+        view_full: '全屏',
+        sound_on: '音效开',
+        sound_off: '音效关',
+        restart: '重开',
+        weather_rain: '小雨浇灌中',
+        follow_hint: '跟随小芽人中（点此或按 Esc 取消）',
+        bar_hint: '停靠条模式：边忙手头事，边看小芽人照料小院',
+        crop_radish: '萝卜',
+        crop_wheat: '小麦',
+        crop_cabbage: '卷心菜',
+        crop_carrot: '胡萝卜',
+        crop_pumpkin: '南瓜',
+        decor_lantern: '小灯笼',
+        decor_bench: '木长凳',
+        decor_beehive: '蜂箱',
+        decor_campfire: '篝火',
+        storage_empty: '仓库空空如也',
+        storage_title: '仓库存货',
+        unlock_crop: '解锁：{crop}！',
+        unlock_crafter: '解锁：{crop} 与 小芽制造机！',
+        unlock_decor: '解锁：{crop} 与 院子装饰！',
+        need_crafter_unlock: '完成目标 2 解锁',
+        need_decor_unlock: '完成目标 3 解锁',
+        need_coins: '金币不足',
+        need_coins_craft: '金币不足（需要 30 金币）',
+        need_crops_only: '需要 5 个作物（当前 {have}/5）',
+        need_crops_craft: '需要任意 5 个作物 + 30 金币',
+        crafted_sprout: '新小芽人加入小院！',
+        lang_toggle_label: '切换语言',
+        tt_seed: '种子：在苗圃土壤上点/拖播种（快捷键 1）',
+        tt_hoe: '锄头：在石板上点/拖开垦新土壤，5 金币/格（快捷键 2）',
+        tt_axe: '斧头：砍掉紧邻院子的森林树扩地，15 金币/棵（快捷键 3）',
+        tt_decor_locked: '装饰：完成目标 3 解锁（快捷键 4）',
+        tt_decor: '装饰：在石板上放置灯笼/长凳/蜂箱/篝火（快捷键 4）',
+        tt_sell: '卖出：将仓库中全部作物卖掉换取金币（快捷键 5）',
+        tt_craft_locked: '造小芽：完成目标 2 解锁（配方：仓库任意 5 个作物 + 30 金币）',
+        tt_craft: '造小芽：消耗仓库任意 5 个作物 + 30 金币造出新小芽人（快捷键 6）',
+        tt_view: '切换全屏 / 底部停靠条视图',
+        tt_speed: '切换游戏速度（1× / 2× / 4×）',
+        tt_sound: '开关合成音效',
+        tt_restart: '重新开始本局小院',
+        tt_handin: '上交目标所需作物以解锁新内容',
+        nothing_to_sell: '仓库没有可卖的作物',
+        sold_msg: '卖出 +{coins} 金币',
+        crow_drop: '乌鸦送来一颗种子！',
+        tip_plant: '播种 {crop}',
+        tip_hoe: '开垦 {n} 格 · {cost} 金币',
+        tip_axe: '砍树扩地 · 15 金币',
+        tip_decor: '放置 {name} · {cost} 金币',
+        tip_invalid: '此处不可操作',
+        celeb_title: '小院丰收！',
+        celeb_desc: '所有种植目标已达成！你的云阶小院生机勃勃，小芽人们仍在勤劳忙碌。',
+        celeb_stats: '累计收获：{harvested}  ·  卖出：{sold}  ·  地块：{plots}  ·  小芽人：{fellas}',
+        keep_playing: '继续游玩',
+        restart_now: '重新开始',
+        coin_unit: '金币'
+      },
+      en: {
+        title: 'Cloud Step Farm',
+        tool_seed: 'Seeds',
+        tool_hoe: 'Hoe',
+        tool_axe: 'Axe',
+        tool_decor: 'Decor',
+        tool_sell: 'Sell',
+        tool_craft: 'Craft',
+        handin: 'Hand In',
+        done_badge: 'Complete',
+        goal_handin: 'Deliver {crop}',
+        goal_all_done: 'Courtyard Harvest!',
+        view_bar: 'Bar',
+        view_full: 'Full',
+        sound_on: 'SFX On',
+        sound_off: 'SFX Off',
+        restart: 'Restart',
+        weather_rain: 'Rain Watering',
+        follow_hint: 'Following Sprout (Click or Esc to stop)',
+        bar_hint: 'Docked Bar Mode: Watch your Sprouts tend the courtyard while you work',
+        crop_radish: 'Radish',
+        crop_wheat: 'Wheat',
+        crop_cabbage: 'Cabbage',
+        crop_carrot: 'Carrot',
+        crop_pumpkin: 'Pumpkin',
+        decor_lantern: 'Lantern',
+        decor_bench: 'Bench',
+        decor_beehive: 'Beehive',
+        decor_campfire: 'Campfire',
+        storage_empty: 'Storage is empty',
+        storage_title: 'Storage',
+        unlock_crop: 'Unlocked: {crop}!',
+        unlock_crafter: 'Unlocked: {crop} & Sprout Crafter!',
+        unlock_decor: 'Unlocked: {crop} & Yard Decor!',
+        need_crafter_unlock: 'Complete Goal 2 to unlock',
+        need_decor_unlock: 'Complete Goal 3 to unlock',
+        need_coins: 'Not enough coins',
+        need_coins_craft: 'Not enough coins (needs 30g)',
+        need_crops_only: 'Needs 5 crops (have {have}/5)',
+        need_crops_craft: 'Needs any 5 crops + 30g',
+        crafted_sprout: 'A new Sprout joined!',
+        lang_toggle_label: 'Switch Language',
+        tt_seed: 'Seeds: Click or drag on soil to plant (Key 1)',
+        tt_hoe: 'Hoe: Click or drag on stone to till soil, 5g/tile (Key 2)',
+        tt_axe: 'Axe: Chop adjacent forest trees to expand, 15g/tree (Key 3)',
+        tt_decor_locked: 'Decor: Complete Goal 3 to unlock (Key 4)',
+        tt_decor: 'Decor: Place lanterns, benches, beehives or campfires (Key 4)',
+        tt_sell: 'Sell: Sell all stored crops for coins (Key 5)',
+        tt_craft_locked: 'Craft: Complete Goal 2 to unlock (Recipe: any 5 crops + 30g)',
+        tt_craft: 'Craft: Spend any 5 stored crops + 30g to craft a Sprout (Key 6)',
+        tt_view: 'Toggle Fullscreen / Docked Bar view',
+        tt_speed: 'Cycle game speed (1× / 2× / 4×)',
+        tt_sound: 'Toggle synthesized SFX',
+        tt_restart: 'Restart courtyard',
+        tt_handin: 'Deliver required crops to unlock next reward',
+        nothing_to_sell: 'No crops to sell',
+        sold_msg: 'Sold +{coins}g',
+        crow_drop: 'A crow dropped a seed!',
+        tip_plant: 'Plant {crop}',
+        tip_hoe: 'Till {n} tile(s) · {cost}g',
+        tip_axe: 'Chop tree · 15g',
+        tip_decor: 'Place {name} · {cost}g',
+        tip_invalid: 'Cannot use here',
+        celeb_title: 'Courtyard Harvest!',
+        celeb_desc: 'All farm goals complete! Your courtyard is thriving and your Sprouts are still happily at work.',
+        celeb_stats: 'Harvested: {harvested}  ·  Sold: {sold}  ·  Plots: {plots}  ·  Sprouts: {fellas}',
+        keep_playing: 'Keep Playing',
+        restart_now: 'Restart',
+        coin_unit: 'g'
+      }
+    };
+
+    let currentLang = (localStorage.getItem('lang') === 'en') ? 'en' : 'zh';
+    function t(key, vars) {
+      let s = (I18N[currentLang] && I18N[currentLang][key]) || I18N.zh[key] || key;
+      if (vars) {
+        for (const k in vars) {
+          s = s.replace('{' + k + '}', vars[k]);
+        }
+      }
+      return s;
+    }
+
+    // =========================================================================
+    // 2. GAME CONSTANTS & DEFINITIONS
+    // =========================================================================
+    const TILE = 16;
+    const MAP_W = 32;
+    const MAP_H = 22;
+
+    const T_FOREST = 0;
+    const T_COBBLE = 1;
+    const T_SOIL = 2;
+    const T_BIRCH = 3; // top birch & terrace rail
+
+    const CROP_ORDER = ['radish', 'wheat', 'cabbage', 'carrot', 'pumpkin'];
+    const CROPS = {
+      radish:  { key: 'radish',  growTime: 12, price: 3,  color: '#d9386a' },
+      wheat:   { key: 'wheat',   growTime: 18, price: 5,  color: '#ecc248' },
+      cabbage: { key: 'cabbage', growTime: 22, price: 8,  color: '#67c75b' },
+      carrot:  { key: 'carrot',  growTime: 25, price: 10, color: '#ef7b24' },
+      pumpkin: { key: 'pumpkin', growTime: 35, price: 20, color: '#e66c1c' }
+    };
+
+    const GOALS = [
+      { crop: 'radish',  need: 6, unlock: 'wheat',   extra: null },
+      { crop: 'wheat',   need: 8, unlock: 'cabbage', extra: 'crafter' },
+      { crop: 'cabbage', need: 6, unlock: 'carrot',  extra: 'decor' },
+      { crop: 'carrot',  need: 8, unlock: 'pumpkin', extra: null },
+      { crop: 'pumpkin', need: 4, unlock: null,      extra: 'celebrate' }
+    ];
+
+    const DECOR_ORDER = ['lantern', 'bench', 'beehive', 'campfire'];
+    const DECORS = {
+      lantern:  { key: 'lantern',  cost: 10 },
+      bench:    { key: 'bench',    cost: 12 },
+      beehive:  { key: 'beehive',  cost: 15 },
+      campfire: { key: 'campfire', cost: 25 }
+    };
+
+    const COST_HOE = 5;
+    const COST_AXE = 15;
+    const COST_CRAFT_COINS = 30;
+    const COST_CRAFT_CROPS = 5;
+
+    // Courtyard fixed structures (in tile coords)
+    const WAREHOUSE_TILE = { tx: 16, ty: 6 };
+    const CRAFTER_TILES = [{ tx: 12, ty: 6 }, { tx: 13, ty: 6 }, { tx: 14, ty: 6 }];
+
+    const SPROUT_PALETTES = [
+      { body: '#f3e5ba', shade: '#cbb684', leaf: '#5bbd48' }, // cream
+      { body: '#cf9e6e', shade: '#9e6f45', leaf: '#62c44d' }, // tan
+      { body: '#eef2f5', shade: '#c1cbd4', leaf: '#57ba47' }, // cloud white
+      { body: '#f2c6c6', shade: '#cc9595', leaf: '#67c954' }, // soft pink
+      { body: '#cde8d0', shade: '#99bd9e', leaf: '#4da83e' }  // mint
+    ];
+
+    // =========================================================================
+    // 3. WEBAUDIO ORIGINAL PROCEDURAL SYNTHESIZER
+    // =========================================================================
+    const SFX = {
+      ctx: null,
+      enabled: true,
+      rainNode: null,
+      rainGain: null,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      noiseBuffer(dur) {
+        const sr = this.ctx.sampleRate;
+        const buf = this.ctx.createBuffer(1, Math.floor(sr * dur), sr);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        return buf;
+      },
+      playPlant() {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer(0.07);
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'lowpass'; flt.frequency.setValueAtTime(520, now);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.16, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        src.connect(flt).connect(g).connect(this.ctx.destination);
+        src.start(now);
+      },
+      playWater() {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer(0.14);
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'highpass'; flt.frequency.setValueAtTime(1600, now);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.07, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        src.connect(flt).connect(g).connect(this.ctx.destination);
+        src.start(now);
+      },
+      playWeed() {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer(0.08);
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'bandpass'; flt.frequency.setValueAtTime(1200, now); flt.Q.value = 1.8;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.12, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+        src.connect(flt).connect(g).connect(this.ctx.destination);
+        src.start(now);
+      },
+      playHarvest() {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(680, now + 0.09);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.13, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.connect(g).connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.12);
+      },
+      playSell() {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [587.3, 784.0, 1046.5, 1174.7].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.055);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.11, now + i * 0.055);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.18);
+          osc.connect(g).connect(this.ctx.destination);
+          osc.start(now + i * 0.055);
+          osc.stop(now + i * 0.055 + 0.19);
+        });
+      },
+      playChop() {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [0, 0.09].forEach((dt, idx) => {
+          const osc = this.ctx.createOscillator();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(idx === 0 ? 180 : 120, now + dt);
+          osc.frequency.exponentialRampToValueAtTime(55, now + dt + 0.08);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.14, now + dt);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dt + 0.09);
+          osc.connect(g).connect(this.ctx.destination);
+          osc.start(now + dt); osc.stop(now + dt + 0.1);
+        });
+      },
+      playPoke() {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(620, now);
+        osc.frequency.exponentialRampToValueAtTime(980, now + 0.07);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.12, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(g).connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.1);
+      },
+      playGoal() {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const osc = this.ctx.createOscillator();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, now + i * 0.08);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.15, now + i * 0.08);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.32);
+          osc.connect(g).connect(this.ctx.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 0.34);
+        });
+      },
+      playCraft() {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [330, 440, 660].forEach((f, i) => {
+          const osc = this.ctx.createOscillator();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(f, now + i * 0.07);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.08, now + i * 0.07);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.18);
+          osc.connect(g).connect(this.ctx.destination);
+          osc.start(now + i * 0.07);
+          osc.stop(now + i * 0.07 + 0.2);
+        });
+      },
+      playDecor() {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.06);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.11, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(g).connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.09);
+      },
+      playBird() {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1650 + Math.random() * 400, now);
+        osc.frequency.exponentialRampToValueAtTime(2200 + Math.random() * 300, now + 0.06);
+        osc.frequency.exponentialRampToValueAtTime(1500, now + 0.12);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.025, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.connect(g).connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.14);
+      },
+      setRain(active) {
+        if (!this.ctx || !this.enabled) {
+          if (this.rainGain && this.ctx) {
+            this.rainGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.2);
+          }
+          return;
+        }
+        if (active && !this.rainNode) {
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer(2.0);
+          src.loop = true;
+          const flt = this.ctx.createBiquadFilter();
+          flt.type = 'lowpass'; flt.frequency.value = 900;
+          const g = this.ctx.createGain();
+          g.gain.value = 0;
+          src.connect(flt).connect(g).connect(this.ctx.destination);
+          src.start();
+          this.rainNode = src;
+          this.rainGain = g;
+        }
+        if (this.rainGain) {
+          this.rainGain.gain.setTargetAtTime(active ? 0.045 : 0, this.ctx.currentTime, 0.25);
+        }
+      }
+    };
+
+    // =========================================================================
+    // 4. ORIGINAL PROCEDURAL PIXEL SPRITE GENERATOR & CACHE
+    // =========================================================================
+    const SPRITES = {};
+
+    function mkCanvas(w, h, drawFn) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      drawFn(g, w, h);
+      return c;
+    }
+
+    function px(g, x, y, col, w = 1, h = 1) {
+      g.fillStyle = col;
+      g.fillRect(x, y, w, h);
+    }
+
+    function buildSprites() {
+      // Deterministic tiny PRNG for sprite textures
+      function sRand(seed) {
+        let s = seed >>> 0;
+        return () => {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          return s / 4294967296;
+        };
+      }
+
+      // Cobblestone variants (8 variants, 16x16) with subtle moss, cracks & tone variation
+      SPRITES.cobble = [0, 1, 2, 3, 4, 5, 6, 7].map((v) => mkCanvas(16, 16, (g) => {
+        const bases = ['#959995', '#919692', '#989b96', '#929693', '#949894', '#8f9490', '#979a96', '#939792'];
+        px(g, 0, 0, bases[v], 16, 16);
+        // Subtle per-slab tone variation
+        if (v % 2 === 0) px(g, 1, 1, '#9ca09c', 7, 7);
+        if (v % 3 === 1) px(g, 5, 9, '#8c918e', 7, 7);
+        if (v === 5) px(g, 9, 1, '#9b9e99', 7, 7);
+        // Mortar lines
+        px(g, 0, 0, '#757b78', 16, 1);
+        px(g, 0, 0, '#757b78', 1, 16);
+        px(g, 0, 8, '#7a807d', 16, 1);
+        px(g, 8, 0, '#7a807d', 1, 8);
+        px(g, 4, 8, '#7a807d', 1, 8);
+        px(g, 12, 8, '#7a807d', 1, 8);
+        // Subtle bevel highlights
+        px(g, 1, 1, '#a7aba6', 7, 1);
+        px(g, 9, 1, '#a3a7a3', 7, 1);
+        px(g, 1, 9, '#a4a8a3', 3, 1);
+        px(g, 5, 9, '#a6aaa5', 7, 1);
+        px(g, 13, 9, '#a2a6a1', 3, 1);
+        // Variant details: carved cross, hairline cracks, tiny moss tufts
+        if (v === 1) {
+          px(g, 4, 3, '#7f8581', 1, 3);
+          px(g, 3, 4, '#7f8581', 3, 1);
+        } else if (v === 2) {
+          px(g, 11, 11, '#7f8581', 1, 3);
+          px(g, 10, 12, '#7f8581', 3, 1);
+        } else if (v === 3) {
+          // Subtle hairline crack
+          px(g, 10, 2, '#6f7572', 1, 2);
+          px(g, 11, 4, '#6f7572', 2, 1);
+          px(g, 12, 5, '#7c827f', 1, 2);
+        } else if (v === 4) {
+          // Tiny moss in mortar joint
+          px(g, 7, 7, '#587d44', 2, 2);
+          px(g, 8, 8, '#729e54', 1, 1);
+          px(g, 0, 9, '#557841', 2, 1);
+        } else if (v === 5) {
+          // Corner moss + pebble speck
+          px(g, 12, 8, '#5a8046', 2, 2);
+          px(g, 13, 8, '#77a359', 1, 1);
+          px(g, 3, 5, '#818683', 2, 1);
+        } else if (v === 6) {
+          // Small diagonal crack on lower slab
+          px(g, 6, 11, '#707572', 2, 1);
+          px(g, 8, 12, '#707572', 2, 1);
+          px(g, 9, 13, '#7d827f', 1, 1);
+        } else if (v === 7) {
+          // Faint moss edge + light highlight speck
+          px(g, 3, 8, '#5f8549', 2, 1);
+          px(g, 4, 7, '#759e58', 1, 1);
+          px(g, 11, 3, '#adb0aa', 2, 1);
+        }
+      }));
+
+      // Soil dry (6 variants, 16x16): noticeably lighter earth densely dotted with clods, pebbles & dry grass roots
+      SPRITES.soilDry = [0, 1, 2, 3, 4, 5].map((v) => mkCanvas(16, 16, (g) => {
+        const rnd = sRand(101 + v * 97);
+        px(g, 0, 0, '#7d5b3d', 16, 16);
+        // Subtle earthy mottling
+        for (let i = 0; i < 6; i++) {
+          const mx = Math.floor(rnd() * 13);
+          const my = Math.floor(rnd() * 13);
+          px(g, mx, my, rnd() < 0.5 ? '#886545' : '#705034', 3, 2);
+        }
+        // Dense little light-tan soil clods with tiny bottom shadow (signature textured look)
+        const clodCount = 5 + (v % 3);
+        for (let i = 0; i < clodCount; i++) {
+          const cx = 1 + Math.floor(rnd() * 13);
+          const cy = 1 + Math.floor(rnd() * 13);
+          const w = rnd() < 0.5 ? 2 : 1;
+          px(g, cx, cy + 1, '#593d26', w + 1, 1); // tiny clod shadow
+          px(g, cx, cy, rnd() < 0.5 ? '#b38e64' : '#a37f57', w, 1);
+          if (w === 2 && rnd() < 0.5) px(g, cx, cy - 1, '#c4a074', 1, 1);
+        }
+        // Tiny pebbles & dry straw/root flecks
+        for (let i = 0; i < 4; i++) {
+          const rx = Math.floor(rnd() * 15);
+          const ry = Math.floor(rnd() * 15);
+          px(g, rx, ry, i % 2 === 0 ? '#c9aa80' : '#9c7c52', 1, 1);
+        }
+      }));
+
+      // Soil wet (6 variants, 16x16): noticeably darker rich moist umber with damp clods
+      SPRITES.soilWet = [0, 1, 2, 3, 4, 5].map((v) => mkCanvas(16, 16, (g) => {
+        const rnd = sRand(307 + v * 89);
+        px(g, 0, 0, '#3a2213', 16, 16);
+        // Deep damp mottling
+        for (let i = 0; i < 6; i++) {
+          const mx = Math.floor(rnd() * 13);
+          const my = Math.floor(rnd() * 13);
+          px(g, mx, my, rnd() < 0.5 ? '#311b0e' : '#472b19', 3, 2);
+        }
+        // Dark moist soil clods
+        const clodCount = 5 + (v % 3);
+        for (let i = 0; i < clodCount; i++) {
+          const cx = 1 + Math.floor(rnd() * 13);
+          const cy = 1 + Math.floor(rnd() * 13);
+          const w = rnd() < 0.5 ? 2 : 1;
+          px(g, cx, cy + 1, '#241309', w + 1, 1);
+          px(g, cx, cy, rnd() < 0.5 ? '#5c3a23' : '#50311c', w, 1);
+        }
+        // Damp sheen specks
+        for (let i = 0; i < 3; i++) {
+          const rx = Math.floor(rnd() * 15);
+          const ry = Math.floor(rnd() * 15);
+          px(g, rx, ry, '#6b462d', 1, 1);
+        }
+      }));
+
+      // Helper to draw organic jagged conifer tree with 4 green shades + exposed reddish-brown trunk
+      function makePineSprite(w, h, pal, seed) {
+        return mkCanvas(w, h, (g) => {
+          const rnd = sRand(seed);
+          const cx = Math.floor(w / 2);
+          // Ground shadow
+          px(g, 3, h - 5, 'rgba(12, 26, 14, 0.55)', w - 6, 4);
+          // Reddish-brown trunk peeking out between lower boughs
+          const tw = w >= 24 ? 4 : 3;
+          px(g, cx - Math.floor(tw / 2), h - 10, '#4f2713', tw, 8);
+          px(g, cx - Math.floor(tw / 2) + 1, h - 10, '#783e1f', Math.max(1, tw - 2), 7);
+          px(g, cx - Math.floor(tw / 2) + 1, h - 8, '#914d28', 1, 3);
+
+          // Layered organic conifer boughs (bottom to top)
+          const tiers = w >= 26 ? 5 : w >= 22 ? 4 : 3;
+          for (let t = 0; t < tiers; t++) {
+            const frac = t / (tiers - 1);
+            const ty = Math.round((h - 11) - frac * (h - 15));
+            const halfW = Math.max(2, Math.round((w * 0.48) * (1 - frac * 0.72)));
+            const th = t === 0 ? 6 : 5;
+            const skew = Math.round((rnd() - 0.5) * 2);
+
+            // Deep dark outline / underside shadow
+            px(g, cx - halfW + skew - 1, ty + 1, pal.outline, halfW * 2 + 2, th);
+            // Dark base foliage
+            px(g, cx - halfW + skew, ty, pal.dark, halfW * 2, th);
+            // Jagged side branch tips
+            px(g, cx - halfW + skew - 1, ty + 2, pal.dark, 2, 2);
+            px(g, cx + halfW + skew - 1, ty + 2, pal.dark, 2, 2);
+            // Mid green cluster
+            px(g, cx - halfW + skew + 1, ty, pal.mid, Math.max(2, halfW * 2 - 2), Math.max(2, th - 1));
+            // Sunlit upper-left & needle cluster highlights
+            const litW = Math.max(2, Math.round(halfW * 1.25));
+            px(g, cx - Math.floor(litW * 0.65) + skew, ty - 1, pal.lit, litW, Math.max(2, th - 2));
+            // Bright needle tip speckles
+            for (let s = 0; s < 3; s++) {
+              const sx = cx - halfW + 1 + Math.floor(rnd() * Math.max(1, halfW * 2 - 2));
+              const sy = ty + Math.floor(rnd() * 2);
+              px(g, sx, sy, s === 0 ? pal.tip : pal.lit, 2, 1);
+            }
+          }
+          // Crown spire tip
+          px(g, cx - 1, 1, pal.lit, 3, 3);
+          px(g, cx, 0, pal.tip, 2, 2);
+        });
+      }
+
+      const coniferPals = [
+        { outline: '#112b15', dark: '#1c4720', mid: '#2f6e2d', lit: '#539c3b', tip: '#7fc750' },
+        { outline: '#153017', dark: '#235224', mid: '#3a7d33', lit: '#63b043', tip: '#94db5e' },
+        { outline: '#0f2614', dark: '#183d1d', mid: '#285e28', lit: '#468a35', tip: '#6eb546' },
+        { outline: '#173318', dark: '#285926', mid: '#428738', lit: '#6eb849', tip: '#9de364' }
+      ];
+
+      SPRITES.pineLarge = [
+        makePineSprite(28, 30, coniferPals[0], 11),
+        makePineSprite(28, 30, coniferPals[1], 23),
+        makePineSprite(28, 30, coniferPals[2], 37)
+      ];
+      SPRITES.pineMed = [
+        makePineSprite(24, 26, coniferPals[1], 53),
+        makePineSprite(24, 26, coniferPals[3], 67),
+        makePineSprite(24, 26, coniferPals[0], 79)
+      ];
+      SPRITES.pineSmall = [
+        makePineSprite(18, 20, coniferPals[3], 91),
+        makePineSprite(18, 20, coniferPals[2], 103)
+      ];
+
+      // Broadleaf deciduous trees (rounded billowy crowns, 24x26)
+      SPRITES.broadleaf = [0, 1].map((v) => mkCanvas(24, 26, (g) => {
+        const pal = v === 0
+          ? { out: '#183317', dark: '#2a5926', mid: '#468736', lit: '#6fb547', tip: '#9ed962' }
+          : { out: '#1c3315', dark: '#355c24', mid: '#568a32', lit: '#81b842', tip: '#b1de5d' };
+        px(g, 4, 21, 'rgba(12, 26, 14, 0.5)', 16, 4);
+        // Sturdy brown trunk
+        px(g, 10, 16, '#522c16', 4, 8);
+        px(g, 11, 16, '#7a4525', 2, 7);
+        // Rounded billowy leaf lobes
+        px(g, 3, 7, pal.out, 18, 11);
+        px(g, 5, 4, pal.out, 14, 15);
+        px(g, 4, 7, pal.dark, 16, 10);
+        px(g, 6, 4, pal.dark, 12, 13);
+        px(g, 5, 6, pal.mid, 14, 9);
+        px(g, 7, 3, pal.mid, 10, 10);
+        // Sunlit leaf clusters
+        px(g, 6, 4, pal.lit, 8, 5);
+        px(g, 12, 7, pal.lit, 6, 4);
+        px(g, 5, 10, pal.lit, 5, 3);
+        px(g, 7, 4, pal.tip, 4, 2);
+        px(g, 13, 6, pal.tip, 3, 2);
+        px(g, 9, 8, pal.tip, 2, 2);
+      }));
+
+      // Forest birch trees (22x26) for occasional mix inside forest
+      SPRITES.forestBirch = [0, 1].map((v) => mkCanvas(22, 26, (g) => {
+        px(g, 4, 21, 'rgba(12, 26, 14, 0.45)', 14, 4);
+        // White birch trunk with dark horizontal flecks
+        px(g, 9, 13, '#d6d2c7', 4, 11);
+        px(g, 10, 13, '#efece4', 2, 11);
+        px(g, 9, 15, '#3b3935', 2, 1);
+        px(g, 11, 18, '#3b3935', 2, 1);
+        px(g, 9, 21, '#3b3935', 2, 1);
+        // Airy bright-green birch crown
+        px(g, 3, 4, '#214d20', 16, 11);
+        px(g, 5, 2, '#2f6b2c', 12, 12);
+        px(g, 4, 5, '#4b943c', 14, 8);
+        px(g, 6 + v, 2, '#73bf4e', 9, 7);
+        px(g, 7, 3, '#a4e06c', 5, 3);
+        px(g, 13, 6, '#a4e06c', 3, 2);
+      }));
+
+      // Top Birch tree + terrace wooden border (3 organic variants, 16x24)
+      SPRITES.birch = [0, 1, 2].map((v) => mkCanvas(16, 24, (g) => {
+        // Wooden terrace wall at bottom with wood grain
+        px(g, 0, 17, '#59381d', 16, 7);
+        px(g, 0, 17, '#825732', 16, 2);
+        px(g, 0, 19, '#6e4726', 16, 3);
+        px(g, 0, 22, '#382210', 16, 2);
+        px(g, 3 + v * 3, 19, '#4c2e16', 1, 3); // plank seam
+        // White birch trunk with dark bark flecks (slightly varied offset)
+        const tx = 5 + (v === 1 ? 2 : v === 2 ? -1 : 0);
+        px(g, tx, 8, '#ebe7de', 4, 11);
+        px(g, tx, 8, '#ccc8bc', 1, 11);
+        px(g, tx + 1, 10, '#3a3834', 2, 1);
+        px(g, tx + 2, 13, '#3a3834', 2, 1);
+        px(g, tx, 16, '#3a3834', 2, 1);
+        // Lush leafy canopy above
+        px(g, 0, 1, '#1e4a1f', 16, 9);
+        px(g, 1, 1, '#367530', 14, 7);
+        px(g, 2 + (v % 2), 0, '#58a13f', 11, 5);
+        px(g, 4, 2, '#82cc56', 5, 2);
+        px(g, 10, 4, '#76bf4d', 3, 2);
+      }));
+
+      // Warehouse Shed (22x26)
+      SPRITES.warehouse = mkCanvas(22, 26, (g) => {
+        // Shadow
+        px(g, 2, 23, 'rgba(0,0,0,0.32)', 18, 3);
+        // Timber body
+        px(g, 3, 10, '#57361a', 16, 14);
+        px(g, 4, 11, '#855830', 14, 12);
+        px(g, 4, 11, '#9c6b3d', 14, 2);
+        // Dark storage opening
+        px(g, 6, 14, '#29180c', 10, 8);
+        px(g, 7, 19, '#633f20', 8, 3); // wooden shelf
+        px(g, 7, 19, '#855930', 8, 1);
+        // Pitched slate roof
+        px(g, 1, 9, '#2f363c', 20, 3);
+        px(g, 3, 7, '#414a52', 16, 3);
+        px(g, 5, 5, '#525d66', 12, 3);
+        px(g, 7, 3, '#63707a', 8, 2);
+        px(g, 9, 1, '#778691', 4, 2);
+        // Little sign bar
+        px(g, 8, 11, '#e3be76', 6, 2);
+      });
+
+      // Sprout Crafter Machine (48x24) - locked & unlocked
+      SPRITES.crafter = (unlocked) => mkCanvas(48, 24, (g) => {
+        // Shadow
+        px(g, 2, 21, 'rgba(0,0,0,0.32)', 44, 3);
+        // Left bench/slot
+        px(g, 2, 12, '#34393f', 14, 9);
+        px(g, 3, 13, '#4f555e', 12, 6);
+        px(g, 4, 14, '#292d32', 10, 4);
+        // Right bench/slot
+        px(g, 32, 12, '#34393f', 14, 9);
+        px(g, 33, 13, '#4f555e', 12, 6);
+        px(g, 34, 14, '#292d32', 10, 4);
+        // Central tower
+        px(g, 16, 3, '#282c31', 16, 19);
+        px(g, 17, 4, '#434950', 14, 16);
+        px(g, 18, 5, '#5b636d', 12, 5);
+        // Hopper window / status light
+        px(g, 20, 12, '#1a1d20', 8, 6);
+        px(g, 22, 7, unlocked ? '#5be675' : '#c98a36', 4, 2);
+        if (unlocked) {
+          px(g, 21, 13, '#72e88a', 6, 1);
+          px(g, 21, 15, '#3fa355', 6, 1);
+        } else {
+          // Small lock bar across hopper
+          px(g, 21, 14, '#8a7358', 6, 2);
+        }
+      });
+      SPRITES.crafterLocked = SPRITES.crafter(false);
+      SPRITES.crafterReady = SPRITES.crafter(true);
+
+      // Weeds (18x18) - distinct spiky wild grass clump + tiny yellow-green buds
+      SPRITES.weed = mkCanvas(18, 18, (g) => {
+        // Dark base shadow so weeds pop clearly on both dry and wet soil
+        px(g, 2, 14, 'rgba(10, 20, 8, 0.55)', 14, 3);
+        // Left blades
+        px(g, 3, 9, '#1f4718', 3, 6);
+        px(g, 2, 6, '#397a29', 2, 5);
+        px(g, 4, 8, '#55a63c', 2, 5);
+        // Center tall jagged tuft
+        px(g, 7, 5, '#1d4216', 4, 10);
+        px(g, 8, 3, '#4e9c36', 2, 11);
+        px(g, 7, 6, '#75c953', 2, 5);
+        px(g, 9, 4, '#9be36b', 1, 3);
+        // Right blades
+        px(g, 12, 8, '#1f4718', 3, 7);
+        px(g, 13, 6, '#3d822c', 2, 6);
+        px(g, 14, 5, '#68ba49', 2, 3);
+        // Tiny wildflower/burr highlights
+        px(g, 3, 5, '#d9d457', 2, 2);
+        px(g, 13, 4, '#d9d457', 2, 1);
+      });
+
+      // Crops (18x20 canvases: ~1.1 tiles mature size, lush foliage, natural proportions)
+      // Drawn at (tx * TILE - 1, ty * TILE - 3)
+      SPRITES.crops = {};
+      SPRITES.cropIcons = {};
+      SPRITES.wheatSway = [];
+
+      function makeWheatMature(lean) {
+        return mkCanvas(18, 20, (g) => {
+          px(g, 2, 16, 'rgba(0,0,0,0.26)', 14, 2);
+          // 6 slender golden stalks rooted at y=17, tips gently leaning by `lean` (-1, 0, +1)
+          const stalks = [
+            { bx: 2,  topY: 5, bend: -1 },
+            { bx: 5,  topY: 3, bend: 0 },
+            { bx: 7,  topY: 2, bend: 0 },
+            { bx: 10, topY: 3, bend: 0 },
+            { bx: 12, topY: 4, bend: 0 },
+            { bx: 15, topY: 5, bend: 1 }
+          ];
+          for (let i = 0; i < stalks.length; i++) {
+            const s = stalks[i];
+            const midX = s.bx + Math.round((lean + s.bend) * 0.5);
+            const tipX = Math.max(0, Math.min(16, s.bx + lean + s.bend));
+            // Lower slender stem (anchored in soil)
+            px(g, s.bx, 13, '#7d5f1d', 1, 5);
+            px(g, midX, 10, '#a68129', 1, 4);
+            // Slender golden ear with textured kernel notches
+            px(g, tipX, s.topY + 4, '#c79628', 2, 3);
+            px(g, tipX, s.topY + 2, '#e6b83a', 2, 3);
+            px(g, tipX, s.topY + 1, '#f7d860', 1, 2);
+            px(g, tipX + (i % 2), s.topY, '#fff2a6', 1, 2);
+            // Subtle sunlit kernel highlight
+            px(g, tipX + ((i + 1) % 2), s.topY + 3, '#fae178', 1, 1);
+          }
+          // Fine base leaves & cross-blades for lush clump density
+          px(g, 3, 14, '#8f7426', 12, 2);
+          px(g, 1, 12, '#b08c2e', 2, 3);
+          px(g, 15, 12, '#b08c2e', 2, 3);
+        });
+      }
+      SPRITES.wheatSway = [makeWheatMature(-1), makeWheatMature(0), makeWheatMature(1)];
+
+      for (const key of CROP_ORDER) {
+        const stages = [];
+        // Stage 0: Seeds (plump seeds nestled in tiny soil mounds)
+        stages.push(mkCanvas(18, 20, (g) => {
+          const sc = key === 'wheat' ? '#ebd075' : key === 'pumpkin' ? '#f5e8c4' : '#e0c294';
+          px(g, 4, 12, '#4d301a', 3, 2);
+          px(g, 5, 11, sc, 2, 2);
+          px(g, 11, 11, '#4d301a', 3, 2);
+          px(g, 12, 10, sc, 2, 2);
+          px(g, 7, 16, '#4d301a', 3, 2);
+          px(g, 8, 15, sc, 2, 2);
+          px(g, 12, 15, sc, 2, 1);
+        }));
+        // Stage 1: Sprout (distinct young shoots per crop)
+        stages.push(mkCanvas(18, 20, (g) => {
+          px(g, 6, 16, 'rgba(0,0,0,0.24)', 6, 2);
+          if (key === 'wheat') {
+            px(g, 5, 12, '#3c852d', 1, 5);
+            px(g, 5, 11, '#79d457', 1, 2);
+            px(g, 8, 10, '#327526', 2, 7);
+            px(g, 8, 9, '#8ee667', 1, 3);
+            px(g, 12, 12, '#3c852d', 1, 5);
+            px(g, 12, 11, '#79d457', 1, 2);
+          } else if (key === 'cabbage') {
+            px(g, 6, 12, '#2d6e24', 6, 5);
+            px(g, 5, 11, '#4fa33e', 8, 4);
+            px(g, 7, 11, '#8be06e', 4, 3);
+          } else if (key === 'pumpkin') {
+            px(g, 8, 13, '#2d6b22', 2, 4);
+            px(g, 4, 11, '#39802c', 4, 3);
+            px(g, 10, 11, '#39802c', 4, 3);
+            px(g, 5, 10, '#6bc950', 3, 2);
+            px(g, 10, 10, '#6bc950', 3, 2);
+          } else {
+            px(g, 8, 12, '#2b6b22', 2, 5);
+            px(g, 5, 10, '#3c8c2e', 3, 3);
+            px(g, 10, 10, '#3c8c2e', 3, 3);
+            px(g, 6, 9, '#6fd152', 2, 2);
+            px(g, 10, 9, '#62bf47', 2, 2);
+            px(g, 8, 9, '#95eb71', 2, 2);
+          }
+        }));
+        // Stage 2: Growing/Leafy (~0.85 tile, smooth bridge to mature form)
+        stages.push(mkCanvas(18, 20, (g) => {
+          px(g, 4, 16, 'rgba(0,0,0,0.26)', 10, 2);
+          if (key === 'wheat') {
+            const xs = [3, 6, 8, 11, 14];
+            for (let i = 0; i < xs.length; i++) {
+              const bx = xs[i];
+              const hOff = (i % 2) * 2;
+              px(g, bx, 10 + hOff, '#3c7d29', 1, 7 - hOff);
+              px(g, bx, 7 + hOff, '#6cb843', 2, 4);
+              px(g, bx, 6 + hOff, '#b6d959', 1, 2);
+            }
+          } else if (key === 'cabbage') {
+            px(g, 3, 9, '#22591e', 12, 8);
+            px(g, 4, 8, '#3d8f35', 10, 8);
+            px(g, 5, 8, '#6bc959', 8, 6);
+            px(g, 7, 9, '#a6eb8a', 4, 4);
+          } else if (key === 'carrot') {
+            // Growing feathery fern shoots
+            px(g, 3, 9, '#21571c', 12, 7);
+            px(g, 2, 7, '#38852c', 4, 5);
+            px(g, 7, 6, '#38852c', 4, 8);
+            px(g, 12, 7, '#38852c', 4, 5);
+            px(g, 3, 6, '#62bf49', 3, 3);
+            px(g, 8, 5, '#7de05e', 2, 4);
+            px(g, 12, 6, '#62bf49', 3, 3);
+          } else if (key === 'pumpkin') {
+            // Spreading vine leaves + tiny developing green-orange bud
+            px(g, 2, 9, '#1f521a', 14, 8);
+            px(g, 3, 8, '#39802c', 12, 7);
+            px(g, 2, 11, '#58ad42', 4, 3);
+            px(g, 12, 11, '#58ad42', 4, 3);
+            px(g, 7, 12, '#7d9e2e', 4, 4);
+            px(g, 8, 12, '#c7a436', 2, 2);
+          } else {
+            // Radish growing leaf rosette + tiny hint of crown
+            px(g, 3, 8, '#21571c', 12, 8);
+            px(g, 2, 9, '#39852d', 14, 6);
+            px(g, 5, 6, '#5bb846', 8, 6);
+            px(g, 7, 5, '#86de66', 4, 3);
+            px(g, 7, 14, '#7d1b3f', 4, 2);
+          }
+        }));
+        // Stage 3: Mature (~1.1 tile, lush organic foliage + natural root proportions)
+        if (key === 'wheat') {
+          stages.push(SPRITES.wheatSway[1]);
+        } else {
+          stages.push(mkCanvas(18, 20, (g) => {
+            px(g, 3, 16, 'rgba(0,0,0,0.28)', 12, 2);
+            if (key === 'radish') {
+              // Lush radiating cluster of green radish leaves
+              px(g, 2, 6, '#1c4d18', 14, 7);
+              px(g, 1, 7, '#327a29', 5, 5);
+              px(g, 12, 7, '#327a29', 5, 5);
+              px(g, 5, 3, '#2d7025', 8, 9);
+              px(g, 2, 6, '#52ad40', 4, 4);
+              px(g, 12, 6, '#52ad40', 4, 4);
+              px(g, 6, 3, '#5ec248', 6, 7);
+              px(g, 3, 5, '#7ed962', 2, 2);
+              px(g, 13, 5, '#7ed962', 2, 2);
+              px(g, 7, 2, '#91e872', 4, 3);
+              // Crown stem tuck
+              px(g, 7, 11, '#245c1e', 4, 2);
+              // Half-exposed round purplish-red radish root peeking out of soil
+              px(g, 5, 13, '#570e29', 8, 4);
+              px(g, 6, 12, '#8f1946', 6, 5);
+              px(g, 5, 14, '#9e1e4d', 8, 3);
+              px(g, 6, 13, '#c72c62', 6, 3);
+              px(g, 7, 13, '#eb6594', 2, 2);
+              px(g, 7, 13, '#ff9ec0', 1, 1);
+              // Tiny soil crumbs hugging the buried lower half
+              px(g, 5, 16, '#634329', 2, 1);
+              px(g, 11, 16, '#634329', 2, 1);
+            } else if (key === 'cabbage') {
+              // Outer dark-green cradling leaves
+              px(g, 2, 7, '#1d4f1a', 14, 10);
+              px(g, 1, 9, '#2e7528', 16, 7);
+              px(g, 3, 6, '#388730', 12, 10);
+              // Middle pale-green wrapped leaf layers
+              px(g, 3, 8, '#58b349', 12, 8);
+              px(g, 4, 6, '#75cf61', 10, 9);
+              // Layered leaf-wrap crease lines (gives clear concentric wrap look)
+              px(g, 4, 10, '#2e7528', 2, 3);
+              px(g, 12, 10, '#2e7528', 2, 3);
+              px(g, 6, 14, '#347d2d', 6, 1);
+              // Inner tightly curled pale mint-green heart
+              px(g, 5, 7, '#a2e685', 8, 6);
+              px(g, 6, 8, '#c7f5ad', 6, 4);
+              px(g, 7, 8, '#e8ffd6', 3, 2);
+              px(g, 9, 10, '#72c95d', 2, 1); // inner swirl fold
+            } else if (key === 'carrot') {
+              // Feathery fern-like green carrot fronds (airy, notched tufts)
+              px(g, 2, 5, '#1d521a', 4, 7);
+              px(g, 12, 5, '#1d521a', 4, 7);
+              px(g, 6, 3, '#1d521a', 6, 10);
+              // Left feathery plume
+              px(g, 1, 6, '#38872d', 4, 4);
+              px(g, 2, 4, '#5bbd46', 3, 3);
+              px(g, 1, 5, '#86e068', 2, 1);
+              // Right feathery plume
+              px(g, 13, 6, '#38872d', 4, 4);
+              px(g, 13, 4, '#5bbd46', 3, 3);
+              px(g, 15, 5, '#86e068', 2, 1);
+              // Center tall feathery plumes
+              px(g, 6, 3, '#3c8f30', 6, 8);
+              px(g, 5, 4, '#5ec248', 2, 3);
+              px(g, 11, 4, '#5ec248', 2, 3);
+              px(g, 7, 2, '#69cf51', 4, 5);
+              px(g, 8, 1, '#94eb75', 2, 3);
+              px(g, 6, 9, '#266120', 6, 4);
+              // Peeking orange carrot root crown emerging from soil
+              px(g, 6, 13, '#8c3509', 6, 4);
+              px(g, 6, 13, '#de6414', 6, 3);
+              px(g, 7, 13, '#ff9433', 3, 2);
+              px(g, 7, 13, '#ffc46b', 2, 1);
+              px(g, 8, 15, '#b84b0d', 3, 1);
+              // Soil crumbs hugging root top
+              px(g, 5, 16, '#634329', 2, 1);
+              px(g, 11, 16, '#634329', 2, 1);
+            } else if (key === 'pumpkin') {
+              // Spreading pumpkin vine leaves & curling tendrils
+              px(g, 1, 6, '#1c4d19', 5, 6);
+              px(g, 12, 6, '#1c4d19', 5, 6);
+              px(g, 0, 7, '#347d2a', 5, 4);
+              px(g, 13, 7, '#347d2a', 5, 4);
+              px(g, 1, 6, '#59b044', 3, 2);
+              px(g, 14, 6, '#59b044', 3, 2);
+              px(g, 1, 13, '#2d6e24', 3, 3);
+              px(g, 14, 13, '#2d6e24', 3, 3);
+              px(g, 0, 11, '#4c9e39', 2, 1); // curling tendril
+              px(g, 16, 11, '#4c9e39', 2, 1);
+              // Curled green stem
+              px(g, 8, 6, '#3b6622', 2, 4);
+              px(g, 9, 5, '#629c3a', 2, 2);
+              // Oblate (flattened-round) ribbed orange pumpkin
+              px(g, 3, 10, '#732b08', 12, 7);
+              px(g, 4, 9, '#bd4e11', 10, 8);
+              px(g, 3, 11, '#d95f14', 12, 5);
+              px(g, 5, 10, '#f28024', 8, 6);
+              px(g, 7, 10, '#ffa947', 4, 5);
+              px(g, 7, 10, '#ffd080', 2, 2);
+              // Vertical pumpkin rib grooves
+              px(g, 6, 10, '#9e3e0c', 1, 6);
+              px(g, 11, 10, '#9e3e0c', 1, 6);
+            }
+          }));
+        }
+
+        // 16x16 crisp icon for UI & carried overhead
+        const icon = mkCanvas(16, 16, (g) => {
+          if (key === 'radish') {
+            // Crisp carried/UI radish: green leaf tuft + round purplish-red bulb + white tip
+            px(g, 4, 1, '#2c6e24', 8, 5);
+            px(g, 3, 2, '#4ea83d', 10, 3);
+            px(g, 6, 1, '#82de66', 4, 2);
+            px(g, 4, 6, '#6b1233', 8, 7);
+            px(g, 5, 5, '#b82559', 6, 8);
+            px(g, 4, 7, '#cf326a', 8, 5);
+            px(g, 6, 7, '#f57aa6', 2, 2);
+            px(g, 7, 13, '#f2dde5', 2, 2);
+          } else if (key === 'carrot') {
+            // Crisp carried/UI carrot: feathery green top + tapered orange root
+            px(g, 4, 1, '#2b6e24', 8, 4);
+            px(g, 3, 2, '#54b342', 10, 2);
+            px(g, 6, 1, '#88e36b', 4, 2);
+            px(g, 5, 5, '#9e3e0a', 6, 5);
+            px(g, 6, 5, '#eb6e17', 4, 7);
+            px(g, 6, 6, '#ff9c3b', 2, 4);
+            px(g, 7, 12, '#cf5810', 2, 3);
+          } else {
+            g.drawImage(stages[3], -1, -2);
+          }
+        });
+        SPRITES.crops[key] = stages;
+        SPRITES.cropIcons[key] = icon;
+      }
+
+      // Decorations (16x16)
+      SPRITES.decor = {
+        lantern: mkCanvas(16, 16, (g) => {
+          px(g, 4, 13, 'rgba(0,0,0,0.34)', 8, 2);
+          px(g, 5, 2, '#23272b', 6, 2);
+          px(g, 6, 1, '#444c54', 4, 1);
+          px(g, 3, 4, '#1e2126', 10, 9);
+          px(g, 4, 5, '#333840', 8, 7);
+          px(g, 5, 5, '#ff941f', 6, 6);
+          px(g, 6, 6, '#ffdf6b', 4, 4);
+          px(g, 7, 7, '#fff9c4', 2, 2);
+          px(g, 3, 12, '#2d3238', 10, 2);
+        }),
+        bench: mkCanvas(16, 16, (g) => {
+          px(g, 2, 12, 'rgba(0,0,0,0.28)', 12, 2);
+          px(g, 2, 6, '#6e4726', 12, 5);
+          px(g, 2, 6, '#8f6036', 12, 2);
+          px(g, 2, 9, '#a16e40', 12, 1);
+          px(g, 3, 11, '#4a2e16', 2, 3);
+          px(g, 11, 11, '#4a2e16', 2, 3);
+        }),
+        beehive: mkCanvas(16, 16, (g) => {
+          px(g, 2, 13, 'rgba(0,0,0,0.32)', 12, 2);
+          px(g, 4, 2, '#a87c22', 8, 3);
+          px(g, 3, 4, '#d9ab3e', 10, 9);
+          px(g, 2, 6, '#e8be4f', 12, 7);
+          px(g, 5, 3, '#fae184', 6, 1);
+          px(g, 3, 5, '#f5d269', 10, 1);
+          px(g, 2, 8, '#b58424', 12, 1);
+          px(g, 2, 11, '#b58424', 12, 1);
+          px(g, 6, 9, '#331d0b', 4, 4); // entrance
+        }),
+        campfire: [0, 1, 2].map((f) => mkCanvas(16, 16, (g) => {
+          px(g, 2, 11, 'rgba(0,0,0,0.32)', 12, 3);
+          // Stone ring
+          px(g, 2, 10, '#585d63', 12, 4);
+          px(g, 4, 9, '#7a8087', 8, 5);
+          px(g, 4, 10, '#59361a', 8, 3); // crossed logs
+          px(g, 5, 11, '#784822', 6, 2);
+          // Flickering multi-frame flames
+          const shift = f === 1 ? -1 : f === 2 ? 1 : 0;
+          px(g, 4 + shift, 5 - (f % 2), '#e04216', 7, 6 + (f % 2));
+          px(g, 5, 4 + (f === 2 ? 1 : 0), '#ff921f', 5, 6);
+          px(g, 6 + (f === 1 ? 1 : 0), 6, '#fff078', 3, 3);
+          px(g, 7, 3 - (f === 1 ? 1 : 0), '#ffb84d', 1, 2); // rising spark
+        }))
+      };
+
+      // Sprout (小芽人) frames per palette: 14x16 low-res pixel art!
+      // Rounded head, two little arms, green sprout leaf, clear outline
+      SPRITES.sprouts = SPROUT_PALETTES.map((pal) => {
+        const make = (mode) => mkCanvas(14, 16, (g) => {
+          // Ground shadow
+          if (mode !== 'drag') px(g, 3, 14, 'rgba(0,0,0,0.32)', 8, 2);
+
+          // Tiny sprout leaf on head!
+          px(g, 6, 0, pal.leaf, 2, 3);
+          px(g, 4, 0, '#8ae66e', 2, 2);
+          px(g, 8, 1, pal.leaf, 2, 1);
+
+          // Rounded head (with subtle dark outline on top/sides)
+          px(g, 4, 2, '#3d3024', 6, 1);
+          px(g, 3, 3, '#3d3024', 8, 4);
+          px(g, 4, 3, pal.body, 6, 4);
+          px(g, 5, 2, pal.body, 4, 1);
+          // Expressive eyes + tiny rosy cheek
+          px(g, 5, 5, '#241c16', 1, 1);
+          px(g, 8, 5, '#241c16', 1, 1);
+          px(g, 4, 6, '#e89999', 1, 1);
+          px(g, 9, 6, '#e89999', 1, 1);
+
+          // Torso
+          px(g, 3, 7, '#3d3024', 8, 5);
+          px(g, 4, 7, pal.body, 6, 4);
+          px(g, 4, 10, pal.shade, 6, 1);
+
+          // Two little arms (2px wide)
+          if (mode === 'carry') {
+            px(g, 2, 3, pal.body, 2, 5);
+            px(g, 10, 3, pal.body, 2, 5);
+            px(g, 2, 3, pal.shade, 1, 2);
+            px(g, 11, 3, pal.shade, 1, 2);
+          } else if (mode === 'water') {
+            px(g, 2, 7, pal.shade, 2, 4);
+            px(g, 10, 7, pal.body, 2, 3);
+            // Cute blue watering can
+            px(g, 11, 8, '#3b8cd4', 3, 3);
+            px(g, 12, 8, '#80caff', 1, 1);
+          } else if (mode === 'walkA') {
+            px(g, 2, 6, pal.body, 2, 4);
+            px(g, 10, 8, pal.shade, 2, 4);
+          } else if (mode === 'walkB') {
+            px(g, 2, 8, pal.shade, 2, 4);
+            px(g, 10, 6, pal.body, 2, 4);
+          } else {
+            px(g, 2, 7, pal.body, 2, 4);
+            px(g, 10, 7, pal.body, 2, 4);
+            px(g, 2, 10, pal.shade, 2, 1);
+            px(g, 10, 10, pal.shade, 2, 1);
+          }
+
+          // Legs
+          if (mode === 'walkA') {
+            px(g, 4, 11, pal.shade, 2, 4);
+            px(g, 8, 11, pal.shade, 2, 2);
+          } else if (mode === 'walkB') {
+            px(g, 4, 11, pal.shade, 2, 2);
+            px(g, 8, 11, pal.shade, 2, 4);
+          } else if (mode === 'drag') {
+            px(g, 2, 11, pal.shade, 2, 4);
+            px(g, 10, 11, pal.shade, 2, 4);
+          } else {
+            px(g, 4, 11, pal.shade, 2, 4);
+            px(g, 8, 11, pal.shade, 2, 4);
+          }
+        });
+        return {
+          idle: make('idle'),
+          walkA: make('walkA'),
+          walkB: make('walkB'),
+          carry: make('carry'),
+          water: make('water'),
+          drag: make('drag')
+        };
+      });
+
+      // Overhead speech/work bubble (12x13)
+      SPRITES.workBubble = mkCanvas(12, 13, (g) => {
+        px(g, 1, 0, '#2c241d', 10, 11);
+        px(g, 0, 1, '#2c241d', 12, 9);
+        px(g, 1, 1, '#fff9eb', 10, 9);
+        px(g, 2, 9, '#ebe0c7', 8, 1);
+        // Pointer tail
+        px(g, 5, 11, '#2c241d', 3, 1);
+        px(g, 6, 11, '#fff9eb', 1, 1);
+        px(g, 6, 12, '#2c241d', 1, 1);
+      });
+
+      // Tiny overhead work icons (8x8) drawn inside workBubble
+      SPRITES.workDrop = mkCanvas(8, 8, (g) => {
+        px(g, 3, 1, '#58b8ff', 2, 2);
+        px(g, 2, 3, '#2d8ee0', 4, 3);
+        px(g, 3, 6, '#2d8ee0', 2, 1);
+        px(g, 3, 3, '#b8e4ff', 1, 2);
+      });
+      SPRITES.workWeed = mkCanvas(8, 8, (g) => {
+        px(g, 1, 4, '#368a29', 2, 3);
+        px(g, 3, 1, '#5ec44b', 2, 6);
+        px(g, 5, 4, '#368a29', 2, 3);
+      });
+      SPRITES.workBasket = mkCanvas(8, 8, (g) => {
+        px(g, 2, 1, '#8c5e1f', 4, 2);
+        px(g, 1, 3, '#d99e3b', 6, 4);
+        px(g, 2, 4, '#f0be59', 4, 2);
+        px(g, 2, 5, '#a87222', 4, 1);
+      });
+      SPRITES.heart = mkCanvas(8, 8, (g) => {
+        px(g, 1, 2, '#e8384a', 2, 2);
+        px(g, 5, 2, '#e8384a', 2, 2);
+        px(g, 2, 3, '#ff6373', 4, 2);
+        px(g, 3, 5, '#e8384a', 2, 2);
+      });
+
+      // UI Icons (16x16)
+      SPRITES.uiCoin = mkCanvas(16, 16, (g) => {
+        px(g, 5, 2, '#c4861d', 6, 12);
+        px(g, 3, 4, '#c4861d', 10, 8);
+        px(g, 5, 3, '#f7c948', 6, 10);
+        px(g, 4, 4, '#f7c948', 8, 8);
+        px(g, 6, 4, '#fff099', 2, 5);
+        px(g, 8, 5, '#d69724', 2, 6);
+      });
+      SPRITES.uiCrate = mkCanvas(16, 16, (g) => {
+        px(g, 2, 3, '#5c3b1e', 12, 11);
+        px(g, 3, 4, '#8f6034', 10, 9);
+        px(g, 3, 7, '#6b4523', 10, 1);
+        px(g, 3, 10, '#6b4523', 10, 1);
+        px(g, 4, 4, '#b37d46', 2, 9);
+        px(g, 10, 4, '#b37d46', 2, 9);
+      });
+      SPRITES.uiSeedBag = mkCanvas(16, 16, (g) => {
+        px(g, 6, 2, '#8c6a3e', 4, 2);
+        px(g, 5, 4, '#c49d64', 6, 2);
+        px(g, 3, 6, '#d9b57c', 10, 8);
+        px(g, 4, 7, '#edd09d', 8, 6);
+        px(g, 6, 8, '#5ab846', 4, 3);
+        px(g, 7, 11, '#3e8a32', 2, 2);
+      });
+      SPRITES.uiHoe = mkCanvas(16, 16, (g) => {
+        for (let i = 0; i < 9; i++) px(g, 3 + i, 12 - i, '#8c5a2b', 2, 2);
+        px(g, 8, 2, '#9aa3ad', 5, 2);
+        px(g, 11, 4, '#737b85', 2, 4);
+      });
+      SPRITES.uiAxe = mkCanvas(16, 16, (g) => {
+        for (let i = 0; i < 9; i++) px(g, 3 + i, 12 - i, '#8c5a2b', 2, 2);
+        px(g, 8, 2, '#aeb8c2', 5, 5);
+        px(g, 11, 3, '#dce4ec', 2, 4);
+      });
+      SPRITES.uiDecor = SPRITES.decor.lantern;
+      SPRITES.uiSell = SPRITES.uiCoin;
+      SPRITES.uiCraft = SPRITES.sprouts[0].idle;
+    }
+
+    function paintIconCanvas(canvas, sprite) {
+      if (!canvas || !sprite) return;
+      const g = canvas.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      g.clearRect(0, 0, canvas.width, canvas.height);
+      const ox = Math.floor((canvas.width - sprite.width) / 2);
+      const oy = Math.floor((canvas.height - sprite.height) / 2);
+      g.drawImage(sprite, ox, oy);
+    }
+
+    // =========================================================================
+    // 5. WORLD STATE & SIMULATION
+    // =========================================================================
+    const FOREST_PAD_X = 24;
+    const worldCache = document.createElement('canvas');
+    worldCache.width = (MAP_W + FOREST_PAD_X * 2) * TILE;
+    worldCache.height = MAP_H * TILE;
+    const worldCacheCtx = worldCache.getContext('2d');
+    worldCacheCtx.imageSmoothingEnabled = false;
+    let worldDirty = true;
+
+    const G = {
+      tiles: [],        // MAP_H x MAP_W: T_FOREST | T_COBBLE | T_SOIL | T_BIRCH
+      tileVar: [],      // deterministic visual variant per tile
+      crops: {},        // "tx,ty" -> { type, stage, progress, watered, hasWeed, bounce }
+      decors: {},       // "tx,ty" -> { type }
+      sprouts: [],      // array of Sprout agents
+      butterflies: [],
+      bees: [],
+      crow: null,
+      particles: [],
+      flyingCoins: [],
+      floatTexts: [],
+
+      coins: 50,
+      displayCoins: 50,
+      storage: { radish: 0, wheat: 0, cabbage: 0, carrot: 0, pumpkin: 0 },
+      harvested: 0,
+      sold: 0,
+      treesCut: 0,
+      goalIndex: 0,
+      unlocked: ['radish'],
+      crafterUnlocked: false,
+      decorUnlocked: false,
+      allGoalsDone: false,
+
+      tool: 'seed',
+      selectedSeed: 'radish',
+      selectedDecor: 'lantern',
+
+      speed: 1,
+      view: 'full', // 'full' | 'bar'
+      weather: 'clear', // 'clear' | 'rain'
+      weatherTimer: 48,
+      crowTimer: 22,
+      birdTimer: 10,
+      time: 0,
+
+      // Camera (in logical world pixels)
+      camX: 16 * TILE,
+      camY: 10.5 * TILE,
+      scale: 3,
+      followIndex: -1,
+
+      // Input state
+      hoverTile: null,
+      dragHoeStart: null,
+      dragHoeEnd: null,
+      isPlantDragging: false,
+      isPanning: false,
+      panLast: null,
+      dragSprout: null,
+      lastClickTime: 0,
+      lastClickSprout: -1
+    };
+
+    function keyOf(tx, ty) { return tx + ',' + ty; }
+    function inBounds(tx, ty) { return tx >= 0 && ty >= 0 && tx < MAP_W && ty < MAP_H; }
+
+    function isStructureTile(tx, ty) {
+      if (tx === WAREHOUSE_TILE.tx && ty === WAREHOUSE_TILE.ty) return true;
+      for (const c of CRAFTER_TILES) {
+        if (c.tx === tx && c.ty === ty) return true;
+      }
+      return false;
+    }
+
+    function isCuttableTree(tx, ty) {
+      if (!inBounds(tx, ty) || G.tiles[ty][tx] !== T_FOREST) return false;
+      // Keep outer 1-tile map border always forested
+      if (tx <= 1 || ty <= 1 || tx >= MAP_W - 2 || ty >= MAP_H - 2) return false;
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      for (const [dx, dy] of dirs) {
+        const nx = tx + dx, ny = ty + dy;
+        if (inBounds(nx, ny) && (G.tiles[ny][nx] === T_COBBLE || G.tiles[ny][nx] === T_SOIL)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function canHoe(tx, ty) {
+      if (!inBounds(tx, ty)) return false;
+      if (G.tiles[ty][tx] !== T_COBBLE) return false;
+      if (isStructureTile(tx, ty)) return false;
+      if (G.decors[keyOf(tx, ty)]) return false;
+      return true;
+    }
+
+    function canPlaceDecor(tx, ty) {
+      return canHoe(tx, ty);
+    }
+
+    function canPlant(tx, ty) {
+      if (!inBounds(tx, ty)) return false;
+      if (G.tiles[ty][tx] !== T_SOIL) return false;
+      if (G.crops[keyOf(tx, ty)]) return false;
+      return true;
+    }
+
+    function countPlots() {
+      let n = 0;
+      for (let y = 0; y < MAP_H; y++) {
+        for (let x = 0; x < MAP_W; x++) {
+          if (G.tiles[y][x] === T_SOIL) n++;
+        }
+      }
+      return n;
+    }
+
+    function storedTotal() {
+      let s = 0;
+      for (const k of CROP_ORDER) s += (G.storage[k] || 0);
+      return s;
+    }
+
+    function makeSprout(wx, wy, idx, paletteIdx) {
+      return {
+        id: idx,
+        palette: (typeof paletteIdx === 'number') ? paletteIdx : (idx % SPROUT_PALETTES.length),
+        x: wx,
+        y: wy,
+        vx: 0,
+        vy: 0,
+        state: 'idle', // 'idle' | 'walk' | 'water' | 'weed' | 'harvest' | 'carry' | 'drag'
+        targetTile: null,
+        workTimer: 0,
+        carrying: null,
+        idleTimer: 0.4 + Math.random() * 0.8,
+        wanderX: wx,
+        wanderY: wy,
+        jumpZ: 0,
+        jumpVz: 0,
+        heartTimer: 0,
+        animTime: Math.random() * 10
+      };
+    }
+
+    function addDecorInternal(tx, ty, decorKey) {
+      G.decors[keyOf(tx, ty)] = { type: decorKey };
+      if (decorKey === 'beehive') {
+        for (let i = 0; i < 3; i++) {
+          G.bees.push({
+            homeX: (tx + 0.5) * TILE,
+            homeY: (ty + 0.5) * TILE,
+            angle: (i / 3) * Math.PI * 2 + Math.random(),
+            radius: 7 + Math.random() * 7,
+            speed: 2.1 + Math.random() * 1.3
+          });
+        }
+      }
+    }
+
+    function resetGame() {
+      G.tiles = [];
+      G.tileVar = [];
+      for (let y = 0; y < MAP_H; y++) {
+        const row = [];
+        const vrow = [];
+        for (let x = 0; x < MAP_W; x++) {
+          // Courtyard: tx 10..21, ty 5..15
+          let tile = T_FOREST;
+          if (x >= 10 && x <= 21 && y === 4) {
+            tile = T_BIRCH;
+          } else if (x >= 10 && x <= 21 && y >= 5 && y <= 15) {
+            tile = T_COBBLE;
+          }
+          // Initial 6x4 soil bed: tx 13..18 (6 cols), ty 9..12 (4 rows)
+          if (x >= 13 && x <= 18 && y >= 9 && y <= 12) {
+            tile = T_SOIL;
+          }
+          row.push(tile);
+          vrow.push(((x * 37 + y * 73 + x * y * 13) ^ (x * 11)) & 0xff);
+        }
+        G.tiles.push(row);
+        G.tileVar.push(vrow);
+      }
+
+      G.crops = {};
+      G.decors = {};
+      G.particles = [];
+      G.flyingCoins = [];
+      G.floatTexts = [];
+      G.bees = [];
+      G.crow = null;
+
+      // Initial cozy courtyard decorations (near warehouse & framing the yard)
+      addDecorInternal(18, 6, 'beehive');   // Straw beehive beside warehouse shed
+      addDecorInternal(11, 7, 'lantern');   // Warm black-framed lantern (upper-left)
+      addDecorInternal(20, 8, 'lantern');   // Warm black-framed lantern (upper-right)
+      addDecorInternal(11, 13, 'campfire'); // Flickering small campfire (lower-left)
+
+      G.coins = 50;
+      G.displayCoins = 50;
+      G.storage = { radish: 0, wheat: 0, cabbage: 0, carrot: 0, pumpkin: 0 };
+      G.harvested = 0;
+      G.sold = 0;
+      G.treesCut = 0;
+      G.goalIndex = 0;
+      G.unlocked = ['radish'];
+      G.crafterUnlocked = false;
+      G.decorUnlocked = false;
+      G.allGoalsDone = false;
+
+      G.tool = 'seed';
+      G.selectedSeed = 'radish';
+      G.selectedDecor = 'lantern';
+      G.weather = 'clear';
+      G.weatherTimer = 50;
+      G.crowTimer = 25;
+      G.followIndex = -1;
+      G.dragHoeStart = null;
+      G.dragHoeEnd = null;
+      G.dragSprout = null;
+
+      // 2 starting Sprouts near the 6x4 soil bed
+      G.sprouts = [
+        makeSprout(12.2 * TILE, 10.4 * TILE, 0, 0),
+        makeSprout(19.5 * TILE, 11.2 * TILE, 1, 1)
+      ];
+
+      // Ambient butterflies
+      G.butterflies = [];
+      const bfColors = ['#ff55a3', '#52f0ff', '#7cff57', '#ffd652'];
+      for (let i = 0; i < 4; i++) {
+        G.butterflies.push({
+          x: (12 + Math.random() * 8) * TILE,
+          y: (8 + Math.random() * 6) * TILE,
+          angle: Math.random() * Math.PI * 2,
+          color: bfColors[i % bfColors.length],
+          phase: Math.random() * 6
+        });
+      }
+
+      // Center camera on courtyard
+      G.camX = 16 * TILE;
+      G.camY = 10.2 * TILE;
+      G.scale = 3;
+
+      worldDirty = true;
+      SFX.setRain(false);
+      document.getElementById('celebration-modal').classList.remove('open');
+      syncAllUI();
+    }
+
+    // =========================================================================
+    // 6. WORLD STATIC CACHE RENDERER (COBBLE, SOIL + WOOD BORDER, FOREST, BIRCH)
+    // =========================================================================
+    function rebuildWorldCache() {
+      const g = worldCacheCtx;
+      g.clearRect(0, 0, worldCache.width, worldCache.height);
+      g.save();
+      g.translate(FOREST_PAD_X * TILE, 0);
+
+      // Deterministic hash helper for organic forest distribution
+      function hash2(x, y, salt) {
+        let h = (x * 374761393 + y * 668265263 + salt * 1442695041) | 0;
+        h = ((h ^ (h >> 13)) * 1274126177) | 0;
+        return ((h ^ (h >> 16)) >>> 0) / 4294967296;
+      }
+
+      // Pass 1: Ground base (forest floor moss extending seamlessly across wings, cobble, dry/wet soil)
+      for (let y = 0; y < MAP_H; y++) {
+        for (let x = -FOREST_PAD_X; x < MAP_W + FOREST_PAD_X; x++) {
+          const inMap = x >= 0 && x < MAP_W;
+          const tType = inMap ? G.tiles[y][x] : T_FOREST;
+          const v = inMap ? G.tileVar[y][x] : Math.floor(hash2(x, y, 9) * 255);
+          const pxX = x * TILE;
+          const pxY = y * TILE;
+          if (tType === T_COBBLE) {
+            g.drawImage(SPRITES.cobble[v % SPRITES.cobble.length], pxX, pxY);
+          } else if (tType === T_SOIL) {
+            const crop = G.crops[keyOf(x, y)];
+            const wet = crop && crop.watered;
+            const arr = wet ? SPRITES.soilWet : SPRITES.soilDry;
+            g.drawImage(arr[v % arr.length], pxX, pxY);
+          } else {
+            // Varied mossy forest floor
+            g.fillStyle = (v % 3 === 0) ? '#1f4220' : (v % 3 === 1) ? '#1a391c' : '#244a22';
+            g.fillRect(pxX, pxY, TILE, TILE);
+            if (v % 5 === 0) px(g, pxX + (v % 12), pxY + ((v >> 2) % 12), '#2c5928', 3, 2);
+          }
+        }
+      }
+
+      // Pass 2: Auto-tiled thick double-toned wooden frame around soil beds (with wood grain & corner nails!)
+      for (let y = 0; y < MAP_H; y++) {
+        for (let x = 0; x < MAP_W; x++) {
+          if (G.tiles[y][x] !== T_SOIL) continue;
+          const pxX = x * TILE;
+          const pxY = y * TILE;
+          const nN = y > 0 && G.tiles[y - 1][x] === T_SOIL;
+          const nS = y < MAP_H - 1 && G.tiles[y + 1][x] === T_SOIL;
+          const nW = x > 0 && G.tiles[y][x - 1] === T_SOIL;
+          const nE = x < MAP_W - 1 && G.tiles[y][x + 1] === T_SOIL;
+
+          // Thick double-toned wooden border (4px thick) + inner recess shadow + outer cobble shadow
+          if (!nN) {
+            px(g, pxX, pxY - 4, '#3d2410', TILE, 1);        // outer dark edge
+            px(g, pxX, pxY - 3, '#9a6b3d', TILE, 1);        // sunlit top bevel
+            px(g, pxX, pxY - 2, '#734a26', TILE, 2);        // main timber body
+            px(g, pxX, pxY, '#2e1a0b', TILE, 1);            // inner shadow onto soil
+            // Wood grain flecks
+            px(g, pxX + 4, pxY - 2, '#5c391b', 4, 1);
+            px(g, pxX + 11, pxY - 1, '#855830', 3, 1);
+          }
+          if (!nS) {
+            px(g, pxX, pxY + TILE - 1, '#9c6e40', TILE, 1); // sunlit inner rim
+            px(g, pxX, pxY + TILE, '#734a26', TILE, 2);     // main timber body
+            px(g, pxX, pxY + TILE + 2, '#452912', TILE, 1); // dark outer lip
+            px(g, pxX, pxY + TILE + 3, 'rgba(0,0,0,0.34)', TILE, 2); // cast shadow on cobble
+            // Wood grain flecks
+            px(g, pxX + 2, pxY + TILE, '#5c391b', 5, 1);
+            px(g, pxX + 10, pxY + TILE + 1, '#8a5d32', 4, 1);
+          }
+          if (!nW) {
+            px(g, pxX - 4, pxY - 3, '#3d2410', 1, TILE + 6);
+            px(g, pxX - 3, pxY - 3, '#96683b', 1, TILE + 5);
+            px(g, pxX - 2, pxY - 2, '#6e4724', 2, TILE + 4);
+            px(g, pxX, pxY, '#2e1a0b', 1, TILE);
+            px(g, pxX - 2, pxY + 5, '#543418', 1, 4);
+          }
+          if (!nE) {
+            px(g, pxX + TILE - 1, pxY - 2, '#8c5f34', 1, TILE + 4);
+            px(g, pxX + TILE, pxY - 2, '#694321', 2, TILE + 4);
+            px(g, pxX + TILE + 2, pxY - 3, '#3d2410', 1, TILE + 6);
+            px(g, pxX + TILE + 3, pxY - 1, 'rgba(0,0,0,0.26)', 1, TILE + 4);
+            px(g, pxX + TILE, pxY + 6, '#523217', 1, 4);
+          }
+
+          // Outer corner wood caps & dark iron nail pixels!
+          if (!nN && !nW) {
+            px(g, pxX - 4, pxY - 4, '#3d2410', 5, 5);
+            px(g, pxX - 3, pxY - 3, '#9a6b3d', 3, 3);
+            px(g, pxX - 2, pxY - 2, '#24170d', 2, 2); // corner nail
+            px(g, pxX - 2, pxY - 2, '#5e5852', 1, 1); // metallic glint
+          }
+          if (!nN && !nE) {
+            px(g, pxX + TILE - 1, pxY - 4, '#3d2410', 5, 5);
+            px(g, pxX + TILE, pxY - 3, '#8f6135', 3, 3);
+            px(g, pxX + TILE, pxY - 2, '#24170d', 2, 2);
+            px(g, pxX + TILE, pxY - 2, '#5e5852', 1, 1);
+          }
+          if (!nS && !nW) {
+            px(g, pxX - 4, pxY + TILE - 1, '#3d2410', 5, 5);
+            px(g, pxX - 3, pxY + TILE, '#8f6135', 3, 3);
+            px(g, pxX - 2, pxY + TILE, '#24170d', 2, 2);
+            px(g, pxX - 2, pxY + TILE, '#5e5852', 1, 1);
+          }
+          if (!nS && !nE) {
+            px(g, pxX + TILE - 1, pxY + TILE - 1, '#3d2410', 5, 5);
+            px(g, pxX + TILE, pxY + TILE, '#7a5029', 3, 3);
+            px(g, pxX + TILE, pxY + TILE, '#24170d', 2, 2);
+            px(g, pxX + TILE, pxY + TILE, '#5e5852', 1, 1);
+          }
+        }
+      }
+
+      // Pass 2.5: Soft irregular forest edge shadow cast onto courtyard cobble/soil
+      for (let y = 0; y < MAP_H; y++) {
+        for (let x = 0; x < MAP_W; x++) {
+          if (G.tiles[y][x] !== T_COBBLE && G.tiles[y][x] !== T_SOIL) continue;
+          const pxX = x * TILE, pxY = y * TILE;
+          const fW = x > 0 && G.tiles[y][x - 1] === T_FOREST;
+          const fE = x < MAP_W - 1 && G.tiles[y][x + 1] === T_FOREST;
+          const fN = y > 0 && (G.tiles[y - 1][x] === T_FOREST || G.tiles[y - 1][x] === T_BIRCH);
+          const fS = y < MAP_H - 1 && G.tiles[y + 1][x] === T_FOREST;
+          const j = Math.floor(hash2(x, y, 7) * 3);
+          if (fW) {
+            px(g, pxX, pxY, 'rgba(14, 28, 16, 0.24)', 5 + j, TILE);
+            px(g, pxX + 5 + j, pxY + 2, 'rgba(14, 28, 16, 0.12)', 3, TILE - 4);
+          }
+          if (fE) {
+            px(g, pxX + TILE - 5 - j, pxY, 'rgba(14, 28, 16, 0.24)', 5 + j, TILE);
+            px(g, pxX + TILE - 8 - j, pxY + 2, 'rgba(14, 28, 16, 0.12)', 3, TILE - 4);
+          }
+          if (fN) {
+            px(g, pxX, pxY, 'rgba(14, 28, 16, 0.22)', TILE, 4 + j);
+          }
+          if (fS) {
+            px(g, pxX, pxY + TILE - 4 - j, 'rgba(14, 28, 16, 0.18)', TILE, 4 + j);
+          }
+        }
+      }
+
+      // Pass 3: Organic, varied, overlapping Y-sorted forest & top birch terrace (including wide side wings)
+      const treeDraws = [];
+      for (let y = 0; y < MAP_H; y++) {
+        for (let x = -FOREST_PAD_X; x < MAP_W + FOREST_PAD_X; x++) {
+          const inMap = x >= 0 && x < MAP_W;
+          const tType = inMap ? G.tiles[y][x] : T_FOREST;
+          if (tType === T_BIRCH) {
+            const spr = SPRITES.birch[G.tileVar[y][x] % SPRITES.birch.length];
+            treeDraws.push({
+              spr,
+              dx: x * TILE,
+              dy: y * TILE - 8,
+              sortY: y * TILE + 12
+            });
+          } else if (tType === T_FOREST) {
+            // Check if adjacent to courtyard (slightly irregular overhang!)
+            const adjLeft = inMap && x < MAP_W - 1 && (G.tiles[y][x + 1] === T_COBBLE || G.tiles[y][x + 1] === T_SOIL);
+            const adjRight = inMap && x > 0 && (G.tiles[y][x - 1] === T_COBBLE || G.tiles[y][x - 1] === T_SOIL);
+            const adjTop = inMap && y < MAP_H - 1 && (G.tiles[y + 1][x] === T_COBBLE || G.tiles[y + 1][x] === T_SOIL);
+
+            const r1 = hash2(x, y, 1);
+            const r2 = hash2(x, y, 2);
+            const r3 = hash2(x, y, 3);
+            const rType = hash2(x, y, 4);
+
+            // Pick diverse tree species & sizes (mostly conifers, occasional broadleaf & birch)
+            let spr;
+            if (rType < 0.09) {
+              spr = SPRITES.forestBirch[Math.floor(r1 * SPRITES.forestBirch.length)];
+            } else if (rType < 0.22) {
+              spr = SPRITES.broadleaf[Math.floor(r1 * SPRITES.broadleaf.length)];
+            } else if (rType < 0.54) {
+              spr = SPRITES.pineLarge[Math.floor(r1 * SPRITES.pineLarge.length)];
+            } else if (rType < 0.84) {
+              spr = SPRITES.pineMed[Math.floor(r1 * SPRITES.pineMed.length)];
+            } else {
+              spr = SPRITES.pineSmall[Math.floor(r1 * SPRITES.pineSmall.length)];
+            }
+
+            let jx = Math.round((r2 - 0.5) * 10);
+            let jy = Math.round((r3 - 0.5) * 9);
+            // Irregular forest edge protruding slightly into courtyard
+            if (adjLeft) jx += Math.round(r1 * 4) - 1;
+            if (adjRight) jx -= Math.round(r1 * 4) - 1;
+            if (adjTop) jy += Math.round(r2 * 3);
+
+            const baseX = x * TILE + 8 + jx;
+            const baseY = y * TILE + 12 + jy;
+            treeDraws.push({
+              spr,
+              dx: Math.round(baseX - spr.width / 2),
+              dy: Math.round(baseY - spr.height + 3),
+              sortY: baseY
+            });
+
+            // Occasional secondary understory pine for dense overlapping canopy
+            const rSub = hash2(x, y, 5);
+            if (rSub < 0.42) {
+              const subSpr = rSub < 0.26
+                ? SPRITES.pineSmall[Math.floor(r2 * SPRITES.pineSmall.length)]
+                : SPRITES.pineMed[Math.floor(r3 * SPRITES.pineMed.length)];
+              const sx = x * TILE + 8 + Math.round((hash2(x, y, 6) - 0.5) * 12);
+              const sy = y * TILE + 12 + Math.round((hash2(x, y, 8) - 0.5) * 10);
+              treeDraws.push({
+                spr: subSpr,
+                dx: Math.round(sx - subSpr.width / 2),
+                dy: Math.round(sy - subSpr.height + 3),
+                sortY: sy
+              });
+            }
+          }
+        }
+      }
+
+      treeDraws.sort((a, b) => a.sortY - b.sortY);
+      for (const td of treeDraws) {
+        g.drawImage(td.spr, td.dx, td.dy);
+      }
+
+      g.restore();
+      worldDirty = false;
+    }
+
+    // =========================================================================
+    // 7. GAMEPLAY ACTIONS (PLANT, HOE, AXE, DECOR, HAND-IN, SELL, CRAFT)
+    // =========================================================================
+    function showToast(key, vars) {
+      const wrap = document.getElementById('toast-wrap');
+      const el = document.createElement('div');
+      el.className = 'toast-item';
+      el._i18n = { key, vars };
+      el.textContent = resolveToastText(el._i18n);
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.transition = 'opacity 0.25s ease';
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 260);
+      }, 2200);
+    }
+
+    function resolveToastText(info) {
+      if (!info) return '';
+      const resolvedVars = {};
+      if (info.vars) {
+        for (const k in info.vars) {
+          const val = info.vars[k];
+          resolvedVars[k] = (typeof val === 'string' && val.startsWith('i18n:'))
+            ? t(val.slice(5))
+            : val;
+        }
+      }
+      return t(info.key, resolvedVars);
+    }
+
+    function addFloatText(wx, wy, textOrFn, color = '#fff5cc') {
+      G.floatTexts.push({ x: wx, y: wy, textOrFn, color, life: 1.1, maxLife: 1.1 });
+    }
+
+    function spawnParticles(wx, wy, color, count = 6, spread = 26) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 8 + Math.random() * spread;
+        G.particles.push({
+          x: wx, y: wy,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd - 14,
+          color,
+          size: Math.random() < 0.5 ? 1 : 2,
+          life: 0.35 + Math.random() * 0.35,
+          maxLife: 0.7
+        });
+      }
+    }
+
+    function plantAt(tx, ty, cropKey = G.selectedSeed, silent = false) {
+      if (!canPlant(tx, ty)) return false;
+      if (!G.unlocked.includes(cropKey)) return false;
+      G.crops[keyOf(tx, ty)] = {
+        type: cropKey,
+        stage: 0,
+        progress: 0,
+        watered: G.weather === 'rain',
+        hasWeed: false,
+        bounce: 1.0,
+        claimedBy: null
+      };
+      worldDirty = true;
+      spawnParticles((tx + 0.5) * TILE, (ty + 0.5) * TILE, '#8a6544', 5, 18);
+      if (!silent) SFX.playPlant();
+      return true;
+    }
+
+    function hoeRect(x0, y0, x1, y1) {
+      const minX = Math.max(0, Math.min(x0, x1));
+      const maxX = Math.min(MAP_W - 1, Math.max(x0, x1));
+      const minY = Math.max(0, Math.min(y0, y1));
+      const maxY = Math.min(MAP_H - 1, Math.max(y0, y1));
+      let count = 0;
+      for (let ty = minY; ty <= maxY; ty++) {
+        for (let tx = minX; tx <= maxX; tx++) {
+          if (canHoe(tx, ty)) {
+            if (G.coins >= COST_HOE) {
+              G.coins -= COST_HOE;
+              G.tiles[ty][tx] = T_SOIL;
+              count++;
+              spawnParticles((tx + 0.5) * TILE, (ty + 0.5) * TILE, '#7a5435', 6, 20);
+            }
+          }
+        }
+      }
+      if (count > 0) {
+        worldDirty = true;
+        SFX.playPlant();
+        updateHUD();
+        return true;
+      }
+      return false;
+    }
+
+    function chopTreeAt(tx, ty) {
+      if (!isCuttableTree(tx, ty)) return false;
+      if (G.coins < COST_AXE) {
+        showToast('need_coins');
+        return false;
+      }
+      G.coins -= COST_AXE;
+      G.tiles[ty][tx] = T_COBBLE;
+      G.treesCut++;
+      worldDirty = true;
+      spawnParticles((tx + 0.5) * TILE, (ty + 0.5) * TILE, '#6e3f20', 10, 34);
+      spawnParticles((tx + 0.5) * TILE, (ty + 0.5) * TILE, '#4d9438', 10, 38);
+      SFX.playChop();
+      updateHUD();
+      return true;
+    }
+
+    function placeDecorAt(tx, ty, decorKey = G.selectedDecor) {
+      if (!G.decorUnlocked) {
+        showToast('need_decor_unlock');
+        return false;
+      }
+      if (!canPlaceDecor(tx, ty)) return false;
+      const def = DECORS[decorKey];
+      if (!def) return false;
+      if (G.coins < def.cost) {
+        showToast('need_coins');
+        return false;
+      }
+      G.coins -= def.cost;
+      addDecorInternal(tx, ty, decorKey);
+      spawnParticles((tx + 0.5) * TILE, (ty + 0.5) * TILE, '#f5d26b', 7, 22);
+      SFX.playDecor();
+      updateHUD();
+      return true;
+    }
+
+    function sellAll() {
+      let totalEarned = 0;
+      let totalCount = 0;
+      for (const k of CROP_ORDER) {
+        const cnt = G.storage[k] || 0;
+        if (cnt > 0) {
+          totalEarned += cnt * CROPS[k].price;
+          totalCount += cnt;
+          G.storage[k] = 0;
+        }
+      }
+      if (totalCount === 0) {
+        showToast('nothing_to_sell');
+        return false;
+      }
+      G.coins += totalEarned;
+      G.sold += totalCount;
+      // Spawn flying coins from warehouse to top-left HUD
+      const whScreen = tileToScreen(WAREHOUSE_TILE.tx, WAREHOUSE_TILE.ty);
+      const coinCount = Math.min(12, Math.max(3, Math.ceil(totalEarned / 4)));
+      for (let i = 0; i < coinCount; i++) {
+        G.flyingCoins.push({
+          sx: whScreen.x + (Math.random() - 0.5) * 18,
+          sy: whScreen.y + (Math.random() - 0.5) * 12,
+          tx: 36,
+          ty: G.view === 'bar' ? window.innerHeight - 188 : 26,
+          t: -i * 0.045,
+          dur: 0.55
+        });
+      }
+      addFloatText((WAREHOUSE_TILE.tx + 0.5) * TILE, (WAREHOUSE_TILE.ty) * TILE, () => '+' + totalEarned + t('coin_unit'), '#ffe066');
+      SFX.playSell();
+      updateHUD();
+      return true;
+    }
+
+    function handInGoal() {
+      if (G.allGoalsDone || G.goalIndex >= GOALS.length) return false;
+      const goal = GOALS[G.goalIndex];
+      const have = G.storage[goal.crop] || 0;
+      if (have < goal.need) return false;
+
+      G.storage[goal.crop] -= goal.need;
+      G.goalIndex++;
+      SFX.playGoal();
+
+      if (goal.unlock && !G.unlocked.includes(goal.unlock)) {
+        G.unlocked.push(goal.unlock);
+        // Auto-select newly unlocked seed for smooth flow
+        G.selectedSeed = goal.unlock;
+      }
+
+      if (goal.extra === 'crafter') {
+        G.crafterUnlocked = true;
+        showToast('unlock_crafter', { crop: 'i18n:crop_' + goal.unlock });
+      } else if (goal.extra === 'decor') {
+        G.decorUnlocked = true;
+        showToast('unlock_decor', { crop: 'i18n:crop_' + goal.unlock });
+      } else if (goal.extra === 'celebrate') {
+        G.allGoalsDone = true;
+        showToast('goal_all_done');
+        openCelebration();
+      } else if (goal.unlock) {
+        showToast('unlock_crop', { crop: 'i18n:crop_' + goal.unlock });
+      }
+
+      syncAllUI();
+      return true;
+    }
+
+    function craftSprout() {
+      const cx = (CRAFTER_TILES[1].tx + 0.5) * TILE;
+      const cy = CRAFTER_TILES[1].ty * TILE;
+      if (!G.crafterUnlocked) {
+        showToast('need_crafter_unlock');
+        addFloatText(cx, cy - 4, () => t('need_crafter_unlock'), '#ffd480');
+        return false;
+      }
+      const haveCrops = storedTotal();
+      const lackCrops = haveCrops < COST_CRAFT_CROPS;
+      const lackCoins = G.coins < COST_CRAFT_COINS;
+      if (lackCrops && lackCoins) {
+        showToast('need_crops_craft');
+        addFloatText(cx, cy - 4, () => t('need_crops_craft'), '#ff9e96');
+        return false;
+      }
+      if (lackCrops) {
+        showToast('need_crops_only', { have: haveCrops });
+        addFloatText(cx, cy - 4, () => t('need_crops_only', { have: haveCrops }), '#ff9e96');
+        return false;
+      }
+      if (lackCoins) {
+        showToast('need_coins_craft');
+        addFloatText(cx, cy - 4, () => t('need_coins_craft'), '#ff9e96');
+        return false;
+      }
+      // Deduct any 5 crops from storage (prefer non-goal crops first to preserve goal progress)
+      let remaining = COST_CRAFT_CROPS;
+      const curGoal = GOALS[Math.min(G.goalIndex, GOALS.length - 1)];
+      const order = [...CROP_ORDER.filter(c => c !== curGoal.crop), curGoal.crop];
+      for (const c of order) {
+        if (remaining <= 0) break;
+        const take = Math.min(G.storage[c] || 0, remaining);
+        G.storage[c] -= take;
+        remaining -= take;
+      }
+      G.coins -= COST_CRAFT_COINS;
+
+      const spawnX = (CRAFTER_TILES[1].tx + 0.5) * TILE;
+      const spawnY = (CRAFTER_TILES[1].ty + 1.3) * TILE;
+      const randPal = Math.floor(Math.random() * SPROUT_PALETTES.length);
+      const sp = makeSprout(spawnX, spawnY, G.sprouts.length, randPal);
+      sp.jumpVz = 95;
+      sp.heartTimer = 1.8;
+      G.sprouts.push(sp);
+
+      spawnParticles(spawnX, spawnY - 8, '#7cf288', 14, 38);
+      spawnParticles(spawnX, spawnY - 8, '#ffe478', 8, 28);
+      SFX.playCraft();
+      showToast('crafted_sprout');
+      addFloatText(spawnX, spawnY - 14, () => t('crafted_sprout'), '#a8ff96');
+      updateHUD();
+      return true;
+    }
+
+    function openCelebration() {
+      document.getElementById('celeb-title').textContent = t('celeb_title');
+      document.getElementById('celeb-desc').textContent = t('celeb_desc');
+      document.getElementById('celebration-stats').textContent = t('celeb_stats', {
+        harvested: G.harvested,
+        sold: G.sold,
+        plots: countPlots(),
+        fellas: G.sprouts.length
+      });
+      document.getElementById('celebration-modal').classList.add('open');
+    }
+
+    // =========================================================================
+    // 8. SPROUT AI, CROPS, WEATHER & AMBIENT SIMULATION
+    // =========================================================================
+    function findTaskForSprout(sp) {
+      let best = null;
+      let bestScore = Infinity;
+
+      for (const k in G.crops) {
+        const c = G.crops[k];
+        if (c.claimedBy !== null && c.claimedBy !== sp.id) continue;
+        let task = null;
+        let prio = 0;
+        if (c.stage >= 3) {
+          task = 'harvest'; prio = 0;
+        } else if (c.hasWeed) {
+          task = 'weed'; prio = 1;
+        } else if (!c.watered) {
+          task = 'water'; prio = 2;
+        }
+        if (!task) continue;
+        const [tx, ty] = k.split(',').map(Number);
+        const dx = (tx + 0.5) * TILE - sp.x;
+        const dy = (ty + 0.5) * TILE - sp.y;
+        const dist = Math.hypot(dx, dy);
+        const score = prio * 120 + dist;
+        if (score < bestScore) {
+          bestScore = score;
+          best = { tx, ty, key: k, task };
+        }
+      }
+      return best;
+    }
+
+    function releaseClaim(sp) {
+      if (sp.targetTile) {
+        const c = G.crops[sp.targetTile.key];
+        if (c && c.claimedBy === sp.id) c.claimedBy = null;
+        sp.targetTile = null;
+      }
+    }
+
+    function stepSimulation(rawDt) {
+      const dt = Math.min(rawDt, 0.05) * G.speed;
+      G.time += dt;
+
+      // Rolling coin display
+      if (G.displayCoins !== G.coins) {
+        const diff = G.coins - G.displayCoins;
+        const step = Math.sign(diff) * Math.max(1, Math.ceil(Math.abs(diff) * 0.22));
+        G.displayCoins = Math.abs(diff) <= 1 ? G.coins : G.displayCoins + step;
+        document.getElementById('val-coins').textContent = G.displayCoins;
+      }
+
+      // Weather cycle (every ~60s rain for 10s)
+      G.weatherTimer -= dt;
+      if (G.weatherTimer <= 0) {
+        if (G.weather === 'clear') {
+          G.weather = 'rain';
+          G.weatherTimer = 10;
+          SFX.setRain(true);
+          // Rain waters all planted crops!
+          let wateredAny = false;
+          for (const k in G.crops) {
+            if (!G.crops[k].watered) {
+              G.crops[k].watered = true;
+              wateredAny = true;
+            }
+          }
+          if (wateredAny) worldDirty = true;
+          updateHUD();
+        } else {
+          G.weather = 'clear';
+          G.weatherTimer = 55;
+          SFX.setRain(false);
+          updateHUD();
+        }
+      }
+
+      // Subtle ambient bird chirp
+      if (G.weather === 'clear') {
+        G.birdTimer -= rawDt;
+        if (G.birdTimer <= 0) {
+          G.birdTimer = 12 + Math.random() * 14;
+          SFX.playBird();
+        }
+      }
+
+      // Crow flyover every ~30s
+      G.crowTimer -= dt;
+      if (G.crowTimer <= 0 && !G.crow) {
+        G.crowTimer = 30;
+        const empty = findTile('emptySoil');
+        const targetY = empty ? (empty.ty + 0.5) * TILE : 11 * TILE;
+        G.crow = {
+          x: 6 * TILE,
+          y: targetY,
+          vx: 46,
+          dropTile: empty,
+          dropped: false,
+          phase: 0
+        };
+      }
+      if (G.crow) {
+        G.crow.x += G.crow.vx * dt;
+        G.crow.phase += dt * 14;
+        if (!G.crow.dropped && G.crow.dropTile) {
+          const dropX = (G.crow.dropTile.tx + 0.5) * TILE;
+          if (G.crow.x >= dropX) {
+            G.crow.dropped = true;
+            const randCrop = G.unlocked[Math.floor(Math.random() * G.unlocked.length)];
+            if (plantAt(G.crow.dropTile.tx, G.crow.dropTile.ty, randCrop, true)) {
+              addFloatText(dropX, G.crow.y - 6, () => t('crow_drop'), '#e6e0ff');
+            }
+          }
+        }
+        if (G.crow.x > 26 * TILE) G.crow = null;
+      }
+
+      // Crop growth
+      let soilChanged = false;
+      for (const k in G.crops) {
+        const c = G.crops[k];
+        if (c.bounce > 0) c.bounce = Math.max(0, c.bounce - dt * 3.5);
+        if (c.stageTrans > 0) c.stageTrans = Math.max(0, c.stageTrans - dt * 2.5);
+        if (G.weather === 'rain' && !c.watered) {
+          c.watered = true;
+          soilChanged = true;
+        }
+        if (c.stage < 3 && c.watered && !c.hasWeed) {
+          const def = CROPS[c.type];
+          const stageTime = def.growTime / 3;
+          c.progress += dt;
+          if (c.progress >= stageTime) {
+            c.progress -= stageTime;
+            c.stage++;
+            c.bounce = 0.85;
+            c.stageTrans = 1.0;
+            // 25% chance to sprout a weed on stages 1 & 2
+            if (c.stage < 3 && Math.random() < 0.25) {
+              c.hasWeed = true;
+            }
+          }
+        }
+      }
+      if (soilChanged) worldDirty = true;
+
+      // Sprout AI
+      const MOVE_SPEED = 36;
+      const whDropX = (WAREHOUSE_TILE.tx + 0.5) * TILE;
+      const whDropY = (WAREHOUSE_TILE.ty + 1.2) * TILE;
+
+      for (const sp of G.sprouts) {
+        sp.animTime += dt;
+        if (sp.heartTimer > 0) sp.heartTimer = Math.max(0, sp.heartTimer - rawDt);
+        // Jump physics
+        if (sp.jumpZ > 0 || sp.jumpVz !== 0) {
+          sp.jumpZ += sp.jumpVz * rawDt;
+          sp.jumpVz -= 260 * rawDt;
+          if (sp.jumpZ <= 0) {
+            sp.jumpZ = 0;
+            sp.jumpVz = 0;
+          }
+        }
+
+        if (sp.state === 'drag') continue;
+
+        if (sp.state === 'carry') {
+          const dx = whDropX - sp.x;
+          const dy = whDropY - sp.y;
+          const d = Math.hypot(dx, dy);
+          const step = MOVE_SPEED * dt;
+          if (d <= Math.max(4, step)) {
+            // Deposit into warehouse!
+            const deliveredCrop = sp.carrying;
+            G.storage[deliveredCrop] = (G.storage[deliveredCrop] || 0) + 1;
+            G.harvested++;
+            addFloatText(whDropX, whDropY - 12, () => '+1 ' + t('crop_' + deliveredCrop), '#a8ff96');
+            sp.carrying = null;
+            sp.state = 'idle';
+            sp.idleTimer = 0.15;
+            updateHUD();
+          } else {
+            sp.x += (dx / d) * step;
+            sp.y += (dy / d) * step;
+          }
+          continue;
+        }
+
+        if (sp.state === 'water' || sp.state === 'weed' || sp.state === 'harvest') {
+          const c = sp.targetTile ? G.crops[sp.targetTile.key] : null;
+          if (!c) {
+            releaseClaim(sp);
+            sp.state = 'idle';
+            continue;
+          }
+          sp.workTimer -= dt;
+          if (sp.state === 'water' && Math.random() < dt * 10) {
+            spawnParticles(sp.x + 4, sp.y - 2, '#5cbaff', 1, 14);
+          }
+          if (sp.workTimer <= 0) {
+            const tx = sp.targetTile.tx, ty = sp.targetTile.ty;
+            if (sp.state === 'water') {
+              c.watered = true;
+              worldDirty = true;
+              SFX.playWater();
+              spawnParticles((tx + 0.5) * TILE, (ty + 0.5) * TILE, '#5cbaff', 6, 18);
+              releaseClaim(sp);
+              sp.state = 'idle';
+            } else if (sp.state === 'weed') {
+              c.hasWeed = false;
+              SFX.playWeed();
+              spawnParticles((tx + 0.5) * TILE, (ty + 0.5) * TILE, '#59a842', 7, 22);
+              releaseClaim(sp);
+              sp.state = 'idle';
+            } else if (sp.state === 'harvest') {
+              const cropType = c.type;
+              delete G.crops[sp.targetTile.key];
+              worldDirty = true;
+              SFX.playHarvest();
+              spawnParticles((tx + 0.5) * TILE, (ty + 0.5) * TILE, CROPS[cropType].color, 7, 24);
+              sp.targetTile = null;
+              sp.carrying = cropType;
+              sp.state = 'carry';
+            }
+          }
+          continue;
+        }
+
+        if (sp.state === 'walk') {
+          if (!sp.targetTile) { sp.state = 'idle'; continue; }
+          const c = G.crops[sp.targetTile.key];
+          // Check if task still valid
+          const stillValid = c && (
+            (sp.targetTile.task === 'harvest' && c.stage >= 3) ||
+            (sp.targetTile.task === 'weed' && c.hasWeed) ||
+            (sp.targetTile.task === 'water' && !c.watered)
+          );
+          if (!stillValid) {
+            releaseClaim(sp);
+            sp.state = 'idle';
+            continue;
+          }
+          const gx = (sp.targetTile.tx + 0.5) * TILE;
+          const gy = (sp.targetTile.ty + 0.5) * TILE;
+          const dx = gx - sp.x, dy = gy - sp.y;
+          const d = Math.hypot(dx, dy);
+          const step = MOVE_SPEED * dt;
+          if (d <= Math.max(4, step)) {
+            sp.x = gx;
+            sp.y = gy;
+            sp.state = sp.targetTile.task;
+            sp.workTimer = sp.state === 'harvest' ? 0.45 : 0.65;
+          } else {
+            sp.x += (dx / d) * step;
+            sp.y += (dy / d) * step;
+          }
+          continue;
+        }
+
+        // Idle: look for work first!
+        const task = findTaskForSprout(sp);
+        if (task) {
+          G.crops[task.key].claimedBy = sp.id;
+          sp.targetTile = task;
+          sp.state = 'walk';
+        } else {
+          // Gentle courtyard wander
+          sp.idleTimer -= dt;
+          const dx = sp.wanderX - sp.x;
+          const dy = sp.wanderY - sp.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 2) {
+            sp.x += (dx / d) * (MOVE_SPEED * 0.45) * dt;
+            sp.y += (dy / d) * (MOVE_SPEED * 0.45) * dt;
+          } else if (sp.idleTimer <= 0) {
+            sp.idleTimer = 1.5 + Math.random() * 2.2;
+            sp.wanderX = (11.5 + Math.random() * 9) * TILE;
+            sp.wanderY = (7.5 + Math.random() * 7) * TILE;
+          }
+        }
+      }
+
+      // Butterflies
+      for (const b of G.butterflies) {
+        b.phase += rawDt * 12;
+        b.angle += (Math.random() - 0.5) * rawDt * 2.5;
+        b.x += Math.cos(b.angle) * 14 * rawDt;
+        b.y += Math.sin(b.angle) * 14 * rawDt;
+        if (b.x < 10.5 * TILE) b.angle = 0;
+        if (b.x > 21.5 * TILE) b.angle = Math.PI;
+        if (b.y < 6.5 * TILE) b.angle = Math.PI / 2;
+        if (b.y > 15.5 * TILE) b.angle = -Math.PI / 2;
+      }
+
+      // Bees
+      for (const bee of G.bees) {
+        bee.angle += bee.speed * rawDt;
+      }
+
+      // Subtle campfire sparks
+      if (Math.random() < rawDt * 4.5) {
+        for (const k in G.decors) {
+          if (G.decors[k].type === 'campfire') {
+            const [tx, ty] = k.split(',').map(Number);
+            G.particles.push({
+              x: (tx + 0.5) * TILE + (Math.random() - 0.5) * 4,
+              y: (ty + 0.35) * TILE,
+              vx: (Math.random() - 0.5) * 8,
+              vy: -16 - Math.random() * 10,
+              color: Math.random() < 0.5 ? '#ffae33' : '#fff08a',
+              size: 1,
+              life: 0.4 + Math.random() * 0.35,
+              maxLife: 0.75
+            });
+          }
+        }
+      }
+
+      // Particles
+      for (let i = G.particles.length - 1; i >= 0; i--) {
+        const p = G.particles[i];
+        p.life -= rawDt;
+        p.x += p.vx * rawDt;
+        p.y += p.vy * rawDt;
+        p.vy += 65 * rawDt;
+        if (p.life <= 0) G.particles.splice(i, 1);
+      }
+
+      // Float texts
+      for (let i = G.floatTexts.length - 1; i >= 0; i--) {
+        const f = G.floatTexts[i];
+        f.life -= rawDt;
+        f.y -= 14 * rawDt;
+        if (f.life <= 0) G.floatTexts.splice(i, 1);
+      }
+
+      // Flying coins (screen space)
+      for (let i = G.flyingCoins.length - 1; i >= 0; i--) {
+        const fc = G.flyingCoins[i];
+        fc.t += rawDt;
+        if (fc.t >= fc.dur) G.flyingCoins.splice(i, 1);
+      }
+
+      // Camera follow Sprout
+      if (G.followIndex >= 0 && G.followIndex < G.sprouts.length) {
+        const target = G.sprouts[G.followIndex];
+        G.camX += (target.x - G.camX) * Math.min(1, rawDt * 8);
+        G.camY += (target.y - G.camY) * Math.min(1, rawDt * 8);
+      }
+      clampCamera();
+    }
+
+    function clampCamera() {
+      const minX = 6 * TILE, maxX = (MAP_W - 6) * TILE;
+      const minY = 5 * TILE, maxY = (MAP_H - 5) * TILE;
+      G.camX = Math.max(minX, Math.min(maxX, G.camX));
+      G.camY = Math.max(minY, Math.min(maxY, G.camY));
+    }
+
+    // =========================================================================
+    // 9. PIXEL-CRISP CANVAS RENDERER
+    // =========================================================================
+    const mainCanvas = document.getElementById('game-canvas');
+    const mainCtx = mainCanvas.getContext('2d');
+    const bufCanvas = document.createElement('canvas');
+    const bufCtx = bufCanvas.getContext('2d');
+
+    function resizeCanvas() {
+      const shell = document.getElementById('viewport-shell');
+      const w = shell.clientWidth || window.innerWidth;
+      const h = shell.clientHeight || window.innerHeight;
+      mainCanvas.width = w;
+      mainCanvas.height = h;
+      mainCtx.imageSmoothingEnabled = false;
+    }
+
+    function screenToWorld(sx, sy) {
+      const rect = mainCanvas.getBoundingClientRect();
+      const cx = sx - rect.left;
+      const cy = sy - rect.top;
+      const wx = G.camX + (cx - mainCanvas.width / 2) / G.scale;
+      const wy = G.camY + (cy - mainCanvas.height / 2) / G.scale;
+      return { wx, wy, tx: Math.floor(wx / TILE), ty: Math.floor(wy / TILE) };
+    }
+
+    function worldToScreen(wx, wy) {
+      const rect = mainCanvas.getBoundingClientRect();
+      return {
+        x: rect.left + mainCanvas.width / 2 + (wx - G.camX) * G.scale,
+        y: rect.top + mainCanvas.height / 2 + (wy - G.camY) * G.scale
+      };
+    }
+
+    function tileToScreen(tx, ty) {
+      return worldToScreen((tx + 0.5) * TILE, (ty + 0.5) * TILE);
+    }
+
+    function render() {
+      if (worldDirty) rebuildWorldCache();
+
+      const scale = G.scale;
+      const bw = Math.ceil(mainCanvas.width / scale) + 2;
+      const bh = Math.ceil(mainCanvas.height / scale) + 2;
+      if (bufCanvas.width !== bw || bufCanvas.height !== bh) {
+        bufCanvas.width = bw;
+        bufCanvas.height = bh;
+        bufCtx.imageSmoothingEnabled = false;
+      }
+
+      const g = bufCtx;
+      g.imageSmoothingEnabled = false;
+      g.fillStyle = '#1b381b';
+      g.fillRect(0, 0, bw, bh);
+
+      const camLeft = Math.round(G.camX - bw / 2);
+      const camTop = Math.round(G.camY - bh / 2);
+
+      g.save();
+      g.translate(-camLeft, -camTop);
+
+      // 1. Static cached world (ground, soil + wooden frames, birch, wide pine forest)
+      g.drawImage(worldCache, -FOREST_PAD_X * TILE, 0);
+
+      // 2. Fixed courtyard structures (Warehouse & Sprout Crafter)
+      g.drawImage(
+        SPRITES.warehouse,
+        WAREHOUSE_TILE.tx * TILE - 3,
+        WAREHOUSE_TILE.ty * TILE - 10
+      );
+      g.drawImage(
+        G.crafterUnlocked ? SPRITES.crafterReady : SPRITES.crafterLocked,
+        CRAFTER_TILES[0].tx * TILE,
+        CRAFTER_TILES[0].ty * TILE - 8
+      );
+
+      // 3. Crops & Weeds (Y-sorted so foliage overlaps cleanly, smooth stage transitions & wheat sway!)
+      const cropEntries = Object.keys(G.crops).map((k) => {
+        const [tx, ty] = k.split(',').map(Number);
+        return { k, tx, ty, c: G.crops[k] };
+      });
+      cropEntries.sort((a, b) => a.ty - b.ty || a.tx - b.tx);
+      for (const { tx, ty, c } of cropEntries) {
+        let sprite = SPRITES.crops[c.type][c.stage];
+        // Gentle multi-stalk sway for mature wheat (roots stay anchored in soil!)
+        if (c.type === 'wheat' && c.stage >= 3) {
+          const sVal = Math.sin(G.time * 2.5 + tx * 1.4 + ty * 2.1);
+          sprite = sVal < -0.35 ? SPRITES.wheatSway[0] : sVal > 0.35 ? SPRITES.wheatSway[2] : SPRITES.wheatSway[1];
+        }
+        const lift = c.bounce > 0 ? Math.round(Math.sin(c.bounce * Math.PI) * 2) : 0;
+        const dx = tx * TILE - 1;
+        const dy = ty * TILE - 3 - lift;
+
+        // Smooth crossfade when transitioning between growth stages
+        if (c.stageTrans > 0 && c.stage > 0) {
+          const prevSprite = SPRITES.crops[c.type][c.stage - 1];
+          g.save();
+          g.globalAlpha = c.stageTrans;
+          g.drawImage(prevSprite, dx, dy);
+          g.globalAlpha = 1 - c.stageTrans * 0.65;
+          g.drawImage(sprite, dx, dy);
+          g.restore();
+        } else {
+          g.drawImage(sprite, dx, dy);
+          // Subtle pre-fade into next stage during final 25% of growth
+          if (c.stage < 3 && c.watered && !c.hasWeed) {
+            const stageTime = CROPS[c.type].growTime / 3;
+            const frac = c.progress / stageTime;
+            if (frac > 0.75) {
+              const nextAlpha = ((frac - 0.75) / 0.25) * 0.3;
+              g.save();
+              g.globalAlpha = nextAlpha;
+              g.drawImage(SPRITES.crops[c.type][c.stage + 1], dx, dy);
+              g.restore();
+            }
+          }
+        }
+        if (c.hasWeed) {
+          g.drawImage(SPRITES.weed, tx * TILE - 1, ty * TILE - 2);
+        }
+        // Subtle water-needed indicator dot on dry planted seeds
+        if (!c.watered && c.stage < 3 && Math.floor(G.time * 2.5) % 2 === 0) {
+          px(g, tx * TILE + 12, ty * TILE + 1, '#62c4ff', 2, 2);
+        }
+      }
+
+      // 4. Decorations (with soft pixelated octagonal glow for lantern & campfire)
+      const fireFrame = Math.abs(Math.floor(G.time * 7)) % SPRITES.decor.campfire.length;
+      function drawPixelGlow(cx, cy, rOuter, rInner, colOuter, colInner) {
+        g.fillStyle = colOuter;
+        g.fillRect(cx - rOuter + 2, cy - rOuter, (rOuter - 2) * 2, rOuter * 2);
+        g.fillRect(cx - rOuter, cy - rOuter + 2, rOuter * 2, (rOuter - 2) * 2);
+        g.fillStyle = colInner;
+        g.fillRect(cx - rInner + 1, cy - rInner, (rInner - 1) * 2, rInner * 2);
+        g.fillRect(cx - rInner, cy - rInner + 1, rInner * 2, (rInner - 1) * 2);
+      }
+      for (const k in G.decors) {
+        const d = G.decors[k];
+        const [tx, ty] = k.split(',').map(Number);
+        const pxX = tx * TILE, pxY = ty * TILE;
+        if (d.type === 'campfire') {
+          drawPixelGlow(pxX + 8, pxY + 8, 13, 8, 'rgba(255, 145, 40, 0.11)', 'rgba(255, 200, 75, 0.14)');
+          g.drawImage(SPRITES.decor.campfire[fireFrame], pxX, pxY);
+        } else {
+          if (d.type === 'lantern') {
+            drawPixelGlow(pxX + 8, pxY + 8, 12, 7, 'rgba(255, 190, 70, 0.10)', 'rgba(255, 224, 110, 0.13)');
+          }
+          g.drawImage(SPRITES.decor[d.type], pxX, pxY);
+        }
+      }
+
+      // 5. Tool hover / drag preview highlight
+      if (G.hoverTile && inBounds(G.hoverTile.tx, G.hoverTile.ty)) {
+        if (G.tool === 'hoe' && G.dragHoeStart && G.dragHoeEnd) {
+          const minX = Math.min(G.dragHoeStart.tx, G.dragHoeEnd.tx);
+          const maxX = Math.max(G.dragHoeStart.tx, G.dragHoeEnd.tx);
+          const minY = Math.min(G.dragHoeStart.ty, G.dragHoeEnd.ty);
+          const maxY = Math.max(G.dragHoeStart.ty, G.dragHoeEnd.ty);
+          let runningCost = 0;
+          for (let ty = minY; ty <= maxY; ty++) {
+            for (let tx = minX; tx <= maxX; tx++) {
+              const ok = canHoe(tx, ty) && (runningCost + COST_HOE <= G.coins);
+              if (ok) runningCost += COST_HOE;
+              g.fillStyle = ok ? 'rgba(105, 230, 95, 0.35)' : 'rgba(235, 80, 75, 0.35)';
+              g.fillRect(tx * TILE, ty * TILE, TILE, TILE);
+              g.strokeStyle = ok ? '#8ef582' : '#ff7c75';
+              g.lineWidth = 1;
+              g.strokeRect(tx * TILE + 0.5, ty * TILE + 0.5, TILE - 1, TILE - 1);
+            }
+          }
+        } else if (G.tool === 'seed' || G.tool === 'hoe' || G.tool === 'axe' || G.tool === 'decor') {
+          const { tx, ty } = G.hoverTile;
+          let ok = false;
+          if (G.tool === 'seed') ok = canPlant(tx, ty);
+          else if (G.tool === 'hoe') ok = canHoe(tx, ty) && G.coins >= COST_HOE;
+          else if (G.tool === 'axe') ok = isCuttableTree(tx, ty) && G.coins >= COST_AXE;
+          else if (G.tool === 'decor') {
+            const def = DECORS[G.selectedDecor];
+            ok = G.decorUnlocked && canPlaceDecor(tx, ty) && def && G.coins >= def.cost;
+          }
+          g.fillStyle = ok ? 'rgba(105, 230, 95, 0.32)' : 'rgba(235, 80, 75, 0.28)';
+          g.fillRect(tx * TILE, ty * TILE, TILE, TILE);
+          g.strokeStyle = ok ? '#96ff8a' : '#ff847d';
+          g.lineWidth = 1;
+          g.strokeRect(tx * TILE + 0.5, ty * TILE + 0.5, TILE - 1, TILE - 1);
+        }
+      }
+
+      // 6. Sprouts (14x16, Y-sorted, bobbing + swaying when walking, work icons in overhead bubble)
+      const sortedSprouts = [...G.sprouts].sort((a, b) => a.y - b.y);
+      for (const sp of sortedSprouts) {
+        const palSet = SPRITES.sprouts[sp.palette];
+        const isWandering = sp.state === 'idle' && Math.hypot(sp.wanderX - sp.x, sp.wanderY - sp.y) > 2;
+        const isMoving = sp.state === 'walk' || sp.state === 'carry' || isWandering;
+
+        let spr = palSet.idle;
+        if (sp.state === 'drag') {
+          spr = palSet.drag;
+        } else if (sp.carrying) {
+          spr = palSet.carry;
+        } else if (sp.state === 'water') {
+          spr = palSet.water;
+        } else if (isMoving) {
+          spr = Math.floor(sp.animTime * 8) % 2 === 0 ? palSet.walkA : palSet.walkB;
+        }
+
+        // Bob up-and-down + sway side-to-side while walking!
+        const bobY = isMoving ? Math.abs(Math.sin(sp.animTime * 11)) * 1.8 : 0;
+        const swayX = isMoving ? Math.sin(sp.animTime * 11) * 0.9 : 0;
+
+        const sx = Math.round(sp.x - 7 + swayX);
+        const sy = Math.round(sp.y - 13 - sp.jumpZ - bobY);
+        g.drawImage(spr, sx, sy);
+
+        // Carried crop held high overhead
+        if (sp.carrying) {
+          g.drawImage(SPRITES.cropIcons[sp.carrying], sx - 1, sy - 11);
+        } else {
+          // Work icon or heart drawn inside an overhead pixel bubble!
+          let bubbleIcon = null;
+          if (sp.heartTimer > 0) bubbleIcon = SPRITES.heart;
+          else if (sp.state === 'water') bubbleIcon = SPRITES.workDrop;
+          else if (sp.state === 'weed') bubbleIcon = SPRITES.workWeed;
+          else if (sp.state === 'harvest') bubbleIcon = SPRITES.workBasket;
+
+          if (bubbleIcon) {
+            const bx = sx + 1;
+            const by = sy - 14;
+            g.drawImage(SPRITES.workBubble, bx, by);
+            g.drawImage(bubbleIcon, bx + 2, by + 1);
+          }
+        }
+      }
+
+      // 7. Butterflies, Bees & Crow
+      for (const b of G.butterflies) {
+        const flap = Math.floor(b.phase) % 2 === 0;
+        const bx = Math.round(b.x), by = Math.round(b.y);
+        px(g, bx, by + 4, 'rgba(0,0,0,0.2)', 2, 1);
+        px(g, bx, by, '#241c18', 1, 2);
+        if (flap) {
+          px(g, bx - 2, by - 1, b.color, 2, 2);
+          px(g, bx + 1, by - 1, b.color, 2, 2);
+        } else {
+          px(g, bx - 1, by, b.color, 1, 2);
+          px(g, bx + 1, by, b.color, 1, 2);
+        }
+      }
+
+      for (const bee of G.bees) {
+        const bx = Math.round(bee.homeX + Math.cos(bee.angle) * bee.radius);
+        const by = Math.round(bee.homeY + Math.sin(bee.angle * 1.3) * (bee.radius * 0.65) - 4);
+        px(g, bx, by, '#ffd83b', 2, 2);
+        px(g, bx + 1, by, '#241f1a', 1, 2);
+      }
+
+      if (G.crow) {
+        const cx = Math.round(G.crow.x), cy = Math.round(G.crow.y - 16);
+        const wingUp = Math.floor(G.crow.phase) % 2 === 0;
+        px(g, cx, cy + 16, 'rgba(0,0,0,0.2)', 6, 2); // ground shadow
+        px(g, cx, cy, '#23262e', 6, 3);
+        px(g, cx + 6, cy + 1, '#e8b84a', 2, 1); // beak
+        if (wingUp) {
+          px(g, cx + 1, cy - 3, '#1a1c22', 3, 3);
+        } else {
+          px(g, cx + 1, cy + 3, '#1a1c22', 3, 2);
+        }
+      }
+
+      // 8. Particles
+      for (const p of G.particles) {
+        px(g, Math.round(p.x), Math.round(p.y), p.color, p.size, p.size);
+      }
+
+      g.restore();
+
+      // 9. Rain overlay (in logical buffer space for crisp pixel raindrops)
+      if (G.weather === 'rain') {
+        g.fillStyle = 'rgba(24, 46, 78, 0.22)';
+        g.fillRect(0, 0, bw, bh);
+        g.fillStyle = 'rgba(170, 218, 255, 0.65)';
+        const tDrop = Math.floor(G.time * 90);
+        for (let i = 0; i < 60; i++) {
+          const rx = (i * 47 + tDrop) % bw;
+          const ry = (i * 29 + tDrop * 2) % bh;
+          g.fillRect(rx, ry, 1, 4);
+        }
+      }
+
+      // Blit logical buffer to main canvas at exact integer pixel scale
+      mainCtx.imageSmoothingEnabled = false;
+      mainCtx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
+      const offX = Math.floor((mainCanvas.width - bw * scale) / 2);
+      const offY = Math.floor((mainCanvas.height - bh * scale) / 2);
+      mainCtx.drawImage(bufCanvas, 0, 0, bw, bh, offX, offY, bw * scale, bh * scale);
+
+      // 10. Crisp screen-space floating texts & flying coins
+      for (const f of G.floatTexts) {
+        const sc = worldToScreen(f.x, f.y);
+        const rect = mainCanvas.getBoundingClientRect();
+        const alpha = Math.min(1, f.life / 0.35);
+        const label = typeof f.textOrFn === 'function' ? f.textOrFn() : f.textOrFn;
+        mainCtx.save();
+        mainCtx.globalAlpha = alpha;
+        mainCtx.font = 'bold 13px monospace';
+        mainCtx.textAlign = 'center';
+        mainCtx.fillStyle = '#1b1410';
+        mainCtx.fillText(label, sc.x - rect.left + 1, sc.y - rect.top + 1);
+        mainCtx.fillStyle = f.color;
+        mainCtx.fillText(label, sc.x - rect.left, sc.y - rect.top);
+        mainCtx.restore();
+      }
+
+      for (const fc of G.flyingCoins) {
+        if (fc.t < 0) continue;
+        const p = Math.min(1, fc.t / fc.dur);
+        const ease = 1 - Math.pow(1 - p, 3);
+        const rect = mainCanvas.getBoundingClientRect();
+        const x = fc.sx + (fc.tx - fc.sx) * ease - rect.left;
+        const y = fc.sy + (fc.ty - fc.sy) * ease - Math.sin(p * Math.PI) * 45 - rect.top;
+        mainCtx.drawImage(SPRITES.uiCoin, Math.round(x - 8), Math.round(y - 8), 18, 18);
+      }
+    }
+
+    // =========================================================================
+    // 10. UI SYNCHRONIZATION & TOOL CONTROLS
+    // =========================================================================
+    function updateHUD() {
+      document.getElementById('val-coins').textContent = G.displayCoins;
+      document.getElementById('val-storage').textContent = storedTotal();
+      document.getElementById('val-sprouts').textContent = G.sprouts.length;
+
+      // Storage hover tooltip
+      const stTip = document.getElementById('storage-tooltip');
+      const total = storedTotal();
+      if (total === 0) {
+        stTip.innerHTML = `<div style="color:var(--px-muted)">${t('storage_empty')}</div>`;
+      } else {
+        let html = `<div style="margin-bottom:4px;color:var(--px-accent)">${t('storage_title')}</div>`;
+        for (const k of CROP_ORDER) {
+          if (G.storage[k] > 0) {
+            html += `<div class="st-row"><span>${t('crop_' + k)}</span><span>${G.storage[k]}</span></div>`;
+          }
+        }
+        stTip.innerHTML = html;
+      }
+
+      // Weather badge
+      const wb = document.getElementById('weather-badge');
+      wb.classList.toggle('active', G.weather === 'rain');
+      document.getElementById('weather-text').textContent = t('weather_rain');
+
+      // Follow badge
+      const fb = document.getElementById('follow-badge');
+      fb.classList.toggle('active', G.followIndex >= 0);
+      fb.textContent = t('follow_hint');
+
+      // Goal Card
+      const btnHandIn = document.getElementById('btn-handin');
+      const goalIcon = document.getElementById('goal-icon');
+      const goalLabel = document.getElementById('goal-label');
+      const goalCount = document.getElementById('goal-count');
+      const goalFill = document.getElementById('goal-progress-fill');
+
+      if (G.allGoalsDone || G.goalIndex >= GOALS.length) {
+        paintIconCanvas(goalIcon, SPRITES.cropIcons.pumpkin);
+        goalLabel.textContent = t('goal_all_done');
+        goalCount.textContent = `${GOALS.length}/${GOALS.length}`;
+        goalFill.style.width = '100%';
+        btnHandIn.textContent = t('done_badge');
+        btnHandIn.classList.remove('ready');
+      } else {
+        const goal = GOALS[G.goalIndex];
+        const have = G.storage[goal.crop] || 0;
+        const pct = Math.min(100, Math.round((have / goal.need) * 100));
+        paintIconCanvas(goalIcon, SPRITES.cropIcons[goal.crop]);
+        goalLabel.textContent = t('goal_handin', { crop: t('crop_' + goal.crop) });
+        goalCount.textContent = `${have}/${goal.need}`;
+        goalFill.style.width = pct + '%';
+        btnHandIn.textContent = t('handin');
+        btnHandIn.classList.toggle('ready', have >= goal.need);
+      }
+
+      // Toolbar lock & active states + bilingual tooltips
+      document.querySelectorAll('.tool-btn').forEach((btn) => {
+        const name = btn.dataset.tool;
+        btn.classList.toggle('active', G.tool === name);
+        if (name === 'decor') {
+          btn.classList.toggle('locked', !G.decorUnlocked);
+          btn.title = G.decorUnlocked ? t('tt_decor') : t('tt_decor_locked');
+        } else if (name === 'craft') {
+          btn.classList.toggle('locked', !G.crafterUnlocked);
+          btn.title = G.crafterUnlocked ? t('tt_craft') : t('tt_craft_locked');
+        } else if (name === 'seed') {
+          btn.title = t('tt_seed');
+        } else if (name === 'hoe') {
+          btn.title = t('tt_hoe');
+        } else if (name === 'axe') {
+          btn.title = t('tt_axe');
+        } else if (name === 'sell') {
+          btn.title = t('tt_sell');
+        }
+      });
+
+      // Update seed tool icon to currently selected seed
+      const seedCanvas = document.querySelector('#tool-seed canvas');
+      paintIconCanvas(seedCanvas, SPRITES.cropIcons[G.selectedSeed] || SPRITES.uiSeedBag);
+    }
+
+    function renderSubPicker() {
+      const picker = document.getElementById('sub-picker');
+      picker.innerHTML = '';
+      if (G.tool === 'seed') {
+        picker.classList.add('open');
+        for (const k of CROP_ORDER) {
+          const unlocked = G.unlocked.includes(k);
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'sub-item' + (G.selectedSeed === k ? ' selected' : '') + (!unlocked ? ' locked' : '');
+          const cv = document.createElement('canvas');
+          cv.width = 16; cv.height = 16;
+          paintIconCanvas(cv, SPRITES.cropIcons[k]);
+          item.appendChild(cv);
+          const lbl = document.createElement('span');
+          lbl.textContent = t('crop_' + k);
+          item.appendChild(lbl);
+          const pr = document.createElement('span');
+          pr.className = 'sub-price';
+          pr.textContent = CROPS[k].price + t('coin_unit');
+          item.appendChild(pr);
+          item.addEventListener('click', () => {
+            if (!unlocked) return;
+            G.selectedSeed = k;
+            renderSubPicker();
+            updateHUD();
+          });
+          picker.appendChild(item);
+        }
+      } else if (G.tool === 'decor' && G.decorUnlocked) {
+        picker.classList.add('open');
+        for (const k of DECOR_ORDER) {
+          const def = DECORS[k];
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'sub-item' + (G.selectedDecor === k ? ' selected' : '');
+          const cv = document.createElement('canvas');
+          cv.width = 16; cv.height = 16;
+          paintIconCanvas(cv, k === 'campfire' ? SPRITES.decor.campfire[0] : SPRITES.decor[k]);
+          item.appendChild(cv);
+          const lbl = document.createElement('span');
+          lbl.textContent = t('decor_' + k);
+          item.appendChild(lbl);
+          const pr = document.createElement('span');
+          pr.className = 'sub-price';
+          pr.textContent = def.cost + t('coin_unit');
+          item.appendChild(pr);
+          item.addEventListener('click', () => {
+            G.selectedDecor = k;
+            renderSubPicker();
+          });
+          picker.appendChild(item);
+        }
+      } else {
+        picker.classList.remove('open');
+      }
+    }
+
+    function selectTool(name, fromClick = false) {
+      if (name === 'sell') {
+        if (fromClick) sellAll();
+        else G.tool = 'sell';
+        updateHUD();
+        renderSubPicker();
+        return;
+      }
+      if (name === 'craft') {
+        if (fromClick) craftSprout();
+        else G.tool = 'craft';
+        updateHUD();
+        renderSubPicker();
+        return;
+      }
+      if (name === 'decor' && !G.decorUnlocked && fromClick) {
+        showToast('need_decor_unlock');
+        return;
+      }
+      if (fromClick && G.tool === name) {
+        G.tool = null;
+      } else {
+        G.tool = name;
+      }
+      updateHUD();
+      renderSubPicker();
+    }
+
+    function syncAllUI() {
+      document.documentElement.lang = currentLang === 'en' ? 'en' : 'zh-CN';
+      document.title = t('title');
+
+      // Lang toggle highlight & bilingual aria-label / title
+      const langBtn = document.getElementById('lang-toggle');
+      langBtn.setAttribute('aria-label', t('lang_toggle_label'));
+      langBtn.setAttribute('title', t('lang_toggle_label'));
+      document.querySelectorAll('#lang-toggle .lang-opt').forEach((el) => {
+        el.classList.toggle('active', el.dataset.lang === currentLang);
+      });
+
+      // Data-i18n labels
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        el.textContent = t(el.dataset.i18n);
+      });
+
+      const btnView = document.getElementById('btn-view');
+      btnView.querySelector('.util-icon').textContent = G.view === 'bar' ? '⛶' : '▬';
+      btnView.querySelector('.util-text').textContent = G.view === 'bar' ? t('view_full') : t('view_bar');
+      btnView.classList.toggle('active', G.view === 'bar');
+      btnView.title = t('tt_view');
+
+      document.getElementById('btn-speed').title = t('tt_speed');
+
+      const btnSound = document.getElementById('btn-sound');
+      btnSound.querySelector('.util-icon').textContent = SFX.enabled ? '🔊' : '🔇';
+      btnSound.querySelector('.util-text').textContent = SFX.enabled ? t('sound_on') : t('sound_off');
+      btnSound.title = t('tt_sound');
+
+      const btnRestart = document.getElementById('btn-restart');
+      btnRestart.querySelector('.util-icon').textContent = '↻';
+      btnRestart.querySelector('.util-text').textContent = t('restart');
+      btnRestart.title = t('tt_restart');
+
+      document.getElementById('btn-handin').title = t('tt_handin');
+      document.getElementById('bar-desktop-hint').textContent = t('bar_hint');
+      document.getElementById('btn-keep-playing').textContent = t('keep_playing');
+      document.getElementById('btn-celeb-restart').textContent = t('restart_now');
+
+      // Re-translate any active toasts immediately
+      document.querySelectorAll('#toast-wrap .toast-item').forEach((el) => {
+        if (el._i18n) el.textContent = resolveToastText(el._i18n);
+      });
+
+      if (document.getElementById('celebration-modal').classList.contains('open')) {
+        openCelebration();
+      }
+
+      updateHUD();
+      renderSubPicker();
+    }
+
+    function setLang(lang) {
+      currentLang = (lang === 'en') ? 'en' : 'zh';
+      localStorage.setItem('lang', currentLang);
+      syncAllUI();
+    }
+
+    function setView(mode) {
+      G.view = (mode === 'bar') ? 'bar' : 'full';
+      document.body.classList.toggle('bar-mode', G.view === 'bar');
+      if (G.view === 'bar') {
+        // Collapse sub-picker & stop follow so courtyard stays centered in the 240px strip
+        G.tool = null;
+        G.followIndex = -1;
+        G.camX = 16 * TILE;
+        G.camY = 10.3 * TILE;
+        G.scale = 2;
+      } else {
+        G.camX = 16 * TILE;
+        G.camY = 10.2 * TILE;
+        G.scale = 3;
+      }
+      resizeCanvas();
+      setTimeout(() => {
+        resizeCanvas();
+      }, 240);
+      syncAllUI();
+    }
+
+    // =========================================================================
+    // 11. INPUT HANDLING (MOUSE, DRAG, WHEEL, KEYBOARD)
+    // =========================================================================
+    function findSproutAtWorld(wx, wy) {
+      for (let i = G.sprouts.length - 1; i >= 0; i--) {
+        const sp = G.sprouts[i];
+        if (Math.abs(wx - sp.x) <= 9 && Math.abs(wy - (sp.y - 5)) <= 10) {
+          return i;
+        }
+      }
+      return -1;
+    }
+
+    function updateCursorTip(clientX, clientY) {
+      const tip = document.getElementById('cursor-tip');
+      if (!G.hoverTile || !inBounds(G.hoverTile.tx, G.hoverTile.ty)) {
+        tip.style.display = 'none';
+        return;
+      }
+      const { tx, ty } = G.hoverTile;
+      let text = '';
+      let valid = true;
+      if (G.tool === 'seed') {
+        valid = canPlant(tx, ty);
+        text = valid ? t('tip_plant', { crop: t('crop_' + G.selectedSeed) }) : '';
+      } else if (G.tool === 'hoe') {
+        if (G.dragHoeStart && G.dragHoeEnd) {
+          let n = 0;
+          const minX = Math.min(G.dragHoeStart.tx, G.dragHoeEnd.tx);
+          const maxX = Math.max(G.dragHoeStart.tx, G.dragHoeEnd.tx);
+          const minY = Math.min(G.dragHoeStart.ty, G.dragHoeEnd.ty);
+          const maxY = Math.max(G.dragHoeStart.ty, G.dragHoeEnd.ty);
+          for (let y = minY; y <= maxY; y++) {
+            for (let x = minX; x <= maxX; x++) {
+              if (canHoe(x, y)) n++;
+            }
+          }
+          valid = n > 0 && n * COST_HOE <= G.coins;
+          text = t('tip_hoe', { n, cost: n * COST_HOE });
+        } else if (canHoe(tx, ty)) {
+          valid = G.coins >= COST_HOE;
+          text = t('tip_hoe', { n: 1, cost: COST_HOE });
+        }
+      } else if (G.tool === 'axe') {
+        if (isCuttableTree(tx, ty)) {
+          valid = G.coins >= COST_AXE;
+          text = t('tip_axe');
+        }
+      } else if (G.tool === 'decor' && G.decorUnlocked) {
+        if (canPlaceDecor(tx, ty)) {
+          const def = DECORS[G.selectedDecor];
+          valid = G.coins >= def.cost;
+          text = t('tip_decor', { name: t('decor_' + G.selectedDecor), cost: def.cost });
+        }
+      }
+
+      if (!text) {
+        tip.style.display = 'none';
+        return;
+      }
+      tip.textContent = text;
+      tip.classList.toggle('invalid', !valid);
+      tip.style.display = 'block';
+      tip.style.left = (clientX + 14) + 'px';
+      tip.style.top = (clientY - 12) + 'px';
+    }
+
+    mainCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    mainCanvas.addEventListener('mousedown', (e) => {
+      SFX.init();
+      const pos = screenToWorld(e.clientX, e.clientY);
+
+      // Right or middle click: pan camera
+      if (e.button === 1 || e.button === 2) {
+        G.isPanning = true;
+        G.panLast = { x: e.clientX, y: e.clientY };
+        G.followIndex = -1;
+        updateHUD();
+        return;
+      }
+
+      if (e.button !== 0) return;
+
+      // Check if clicking directly on a Sprout when tool wouldn't act on this tile
+      const spIdx = findSproutAtWorld(pos.wx, pos.wy);
+      const toolCanActHere =
+        (G.tool === 'seed' && canPlant(pos.tx, pos.ty)) ||
+        (G.tool === 'hoe' && canHoe(pos.tx, pos.ty)) ||
+        (G.tool === 'axe' && isCuttableTree(pos.tx, pos.ty)) ||
+        (G.tool === 'decor' && G.decorUnlocked && canPlaceDecor(pos.tx, pos.ty));
+
+      if (spIdx >= 0 && !toolCanActHere) {
+        const now = performance.now();
+        if (G.lastClickSprout === spIdx && now - G.lastClickTime < 360) {
+          // Double-click -> follow Sprout
+          G.followIndex = spIdx;
+          G.lastClickSprout = -1;
+          updateHUD();
+          SFX.playPoke();
+          return;
+        }
+        G.lastClickSprout = spIdx;
+        G.lastClickTime = now;
+
+        // Poke & start drag
+        const sp = G.sprouts[spIdx];
+        releaseClaim(sp);
+        sp.jumpVz = 72;
+        sp.heartTimer = 1.4;
+        sp.state = 'drag';
+        G.dragSprout = sp;
+        SFX.playPoke();
+        return;
+      }
+
+      // Ground tool actions
+      if (G.tool === 'seed') {
+        G.isPlantDragging = true;
+        plantAt(pos.tx, pos.ty);
+      } else if (G.tool === 'hoe') {
+        G.dragHoeStart = { tx: pos.tx, ty: pos.ty };
+        G.dragHoeEnd = { tx: pos.tx, ty: pos.ty };
+        updateCursorTip(e.clientX, e.clientY);
+      } else if (G.tool === 'axe') {
+        chopTreeAt(pos.tx, pos.ty);
+      } else if (G.tool === 'decor') {
+        placeDecorAt(pos.tx, pos.ty);
+      } else {
+        // Free-hand pan & cancel follow
+        G.followIndex = -1;
+        G.isPanning = true;
+        G.panLast = { x: e.clientX, y: e.clientY };
+        updateHUD();
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      const pos = screenToWorld(e.clientX, e.clientY);
+      G.hoverTile = { tx: pos.tx, ty: pos.ty };
+
+      if (G.isPanning && G.panLast) {
+        const dx = (e.clientX - G.panLast.x) / G.scale;
+        const dy = (e.clientY - G.panLast.y) / G.scale;
+        G.camX -= dx;
+        G.camY -= dy;
+        clampCamera();
+        G.panLast = { x: e.clientX, y: e.clientY };
+        return;
+      }
+
+      if (G.dragSprout) {
+        G.dragSprout.x = pos.wx;
+        G.dragSprout.y = pos.wy + 6;
+        return;
+      }
+
+      if (G.isPlantDragging && G.tool === 'seed') {
+        plantAt(pos.tx, pos.ty);
+      }
+
+      if (G.dragHoeStart && G.tool === 'hoe') {
+        G.dragHoeEnd = { tx: pos.tx, ty: pos.ty };
+      }
+
+      updateCursorTip(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (G.isPanning) {
+        G.isPanning = false;
+        G.panLast = null;
+      }
+      if (G.dragSprout) {
+        G.dragSprout.state = 'idle';
+        G.dragSprout.jumpVz = 45;
+        G.dragSprout = null;
+      }
+      if (G.isPlantDragging) {
+        G.isPlantDragging = false;
+      }
+      if (G.dragHoeStart && G.dragHoeEnd) {
+        hoeRect(G.dragHoeStart.tx, G.dragHoeStart.ty, G.dragHoeEnd.tx, G.dragHoeEnd.ty);
+        G.dragHoeStart = null;
+        G.dragHoeEnd = null;
+      }
+    });
+
+    mainCanvas.addEventListener('mouseleave', () => {
+      document.getElementById('cursor-tip').style.display = 'none';
+    });
+
+    mainCanvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const dir = e.deltaY < 0 ? 1 : -1;
+      G.scale = Math.max(2, Math.min(4, G.scale + dir));
+    }, { passive: false });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        G.followIndex = -1;
+        G.tool = null;
+        updateHUD();
+        renderSubPicker();
+      } else if (e.key === '1') selectTool('seed', true);
+      else if (e.key === '2') selectTool('hoe', true);
+      else if (e.key === '3') selectTool('axe', true);
+      else if (e.key === '4') selectTool('decor', true);
+      else if (e.key === '5') selectTool('sell', true);
+      else if (e.key === '6') selectTool('craft', true);
+    });
+
+    // =========================================================================
+    // 12. WIRE UP DOM BUTTONS
+    // =========================================================================
+    document.getElementById('lang-toggle').addEventListener('click', () => {
+      setLang(currentLang === 'zh' ? 'en' : 'zh');
+    });
+
+    document.getElementById('btn-handin').addEventListener('click', () => {
+      SFX.init();
+      handInGoal();
+    });
+
+    document.querySelectorAll('.tool-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        SFX.init();
+        selectTool(btn.dataset.tool, true);
+      });
+    });
+
+    document.getElementById('btn-view').addEventListener('click', () => {
+      SFX.init();
+      setView(G.view === 'full' ? 'bar' : 'full');
+    });
+
+    document.getElementById('btn-speed').addEventListener('click', () => {
+      SFX.init();
+      const speeds = [1, 2, 4];
+      const next = speeds[(speeds.indexOf(G.speed) + 1) % speeds.length] || 1;
+      G.speed = next;
+      document.getElementById('btn-speed').textContent = next + '×';
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      SFX.enabled = !SFX.enabled;
+      if (!SFX.enabled) SFX.setRain(false);
+      else if (G.weather === 'rain') SFX.setRain(true);
+      syncAllUI();
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      SFX.init();
+      resetGame();
+    });
+
+    document.getElementById('follow-badge').addEventListener('click', () => {
+      G.followIndex = -1;
+      updateHUD();
+    });
+
+    document.getElementById('btn-keep-playing').addEventListener('click', () => {
+      document.getElementById('celebration-modal').classList.remove('open');
+    });
+
+    document.getElementById('btn-celeb-restart').addEventListener('click', () => {
+      resetGame();
+    });
+
+    // =========================================================================
+    // 13. window.GAME TEST INTERFACE & HELPER QUERIES
+    // =========================================================================
+    function findTile(kind) {
+      const candidates = [];
+      for (let ty = 0; ty < MAP_H; ty++) {
+        for (let tx = 0; tx < MAP_W; tx++) {
+          let match = false;
+          if (kind === 'emptySoil') match = canPlant(tx, ty);
+          else if (kind === 'cobble') match = canHoe(tx, ty);
+          else if (kind === 'tree') match = isCuttableTree(tx, ty);
+          else if (kind === 'decorSpot') match = canPlaceDecor(tx, ty);
+          if (match) {
+            const sc = tileToScreen(tx, ty);
+            // Prefer tiles safely inside viewport away from top/bottom HUD
+            const inSafeView = sc.x > 100 && sc.x < window.innerWidth - 100 &&
+                               sc.y > 90 && sc.y < window.innerHeight - 110;
+            const distCenter = Math.hypot(tx - 16, ty - 11);
+            candidates.push({ tx, ty, inSafeView, distCenter });
+          }
+        }
+      }
+      if (candidates.length === 0) return null;
+      candidates.sort((a, b) => {
+        if (a.inSafeView !== b.inSafeView) return a.inSafeView ? -1 : 1;
+        return a.distCenter - b.distCenter;
+      });
+      return { tx: candidates[0].tx, ty: candidates[0].ty };
+    }
+
+    function elemCenter(id) {
+      const el = document.getElementById(id);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+    }
+
+    window.setLang = setLang;
+    window.getLang = () => currentLang;
+
+    window.GAME = {
+      state() {
+        const curGoal = GOALS[Math.min(G.goalIndex, GOALS.length - 1)];
+        return {
+          coins: G.coins,
+          storage: { ...G.storage },
+          storedTotal: storedTotal(),
+          plots: countPlots(),
+          fellas: G.sprouts.length,
+          harvested: G.harvested,
+          sold: G.sold,
+          goalIndex: G.goalIndex,
+          goalCount: GOALS.length,
+          goal: {
+            crop: curGoal.crop,
+            need: curGoal.need,
+            have: G.storage[curGoal.crop] || 0
+          },
+          unlocked: [...G.unlocked],
+          crafterUnlocked: G.crafterUnlocked,
+          decorUnlocked: G.decorUnlocked,
+          treesCut: G.treesCut,
+          weather: G.weather,
+          view: G.view,
+          allGoalsDone: G.allGoalsDone,
+          tool: G.tool
+        };
+      },
+      selectTool(name) {
+        selectTool(name, false);
+      },
+      setSeed(crop) {
+        if (G.unlocked.includes(crop)) {
+          G.selectedSeed = crop;
+          G.tool = 'seed';
+          updateHUD();
+          renderSubPicker();
+          return true;
+        }
+        return false;
+      },
+      toolPos(name) {
+        return elemCenter('tool-' + name);
+      },
+      uiPos(name) {
+        if (name === 'handin') return elemCenter('btn-handin');
+        if (name === 'view') return elemCenter('btn-view');
+        return null;
+      },
+      tileToScreen(tx, ty) {
+        const p = tileToScreen(tx, ty);
+        return { x: Math.round(p.x), y: Math.round(p.y) };
+      },
+      find(kind) {
+        return findTile(kind);
+      },
+      fellaPos(i) {
+        if (i < 0 || i >= G.sprouts.length) return null;
+        const sp = G.sprouts[i];
+        const p = worldToScreen(sp.x, sp.y - 5);
+        return { x: Math.round(p.x), y: Math.round(p.y) };
+      },
+      handIn() {
+        return handInGoal();
+      },
+      sellAll() {
+        return sellAll();
+      },
+      craft() {
+        return craftSprout();
+      },
+      setSpeed(k) {
+        G.speed = Math.max(1, Math.min(20, Number(k) || 1));
+        document.getElementById('btn-speed').textContent = G.speed + '×';
+      },
+      setView(mode) {
+        setView(mode);
+      },
+      restart() {
+        resetGame();
+      }
+    };
+
+    // =========================================================================
+    // 14. INITIALIZE & MAIN LOOP
+    // =========================================================================
+    buildSprites();
+    paintIconCanvas(document.getElementById('icon-coin'), SPRITES.uiCoin);
+    paintIconCanvas(document.getElementById('icon-crate'), SPRITES.uiCrate);
+    paintIconCanvas(document.getElementById('icon-sprout'), SPRITES.sprouts[0].idle);
+    paintIconCanvas(document.querySelector('#tool-seed canvas'), SPRITES.cropIcons.radish);
+    paintIconCanvas(document.querySelector('#tool-hoe canvas'), SPRITES.uiHoe);
+    paintIconCanvas(document.querySelector('#tool-axe canvas'), SPRITES.uiAxe);
+    paintIconCanvas(document.querySelector('#tool-decor canvas'), SPRITES.uiDecor);
+    paintIconCanvas(document.querySelector('#tool-sell canvas'), SPRITES.uiSell);
+    paintIconCanvas(document.querySelector('#tool-craft canvas'), SPRITES.uiCraft);
+
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+    resetGame();
+
+    let lastTs = performance.now();
+    function loop(ts) {
+      const rawDt = Math.max(0, Math.min(0.1, (ts - lastTs) / 1000));
+      lastTs = ts;
+      stepSimulation(rawDt);
+      render();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
