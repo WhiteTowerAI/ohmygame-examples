@@ -1,183 +1,983 @@
+import './fonts.css';
 import './style.css';
-import './hud.css';
-import './experience.css';
-import './english.css';
-import { motion, center } from './motion';
-import { cardInput } from './card-input';
+import { ART, ICONS, cardArt } from './art';
+import { GameAudio } from './audio';
+import { CARDS, canTemper, heatOf, needsTarget, type Card, type CardId } from './game/cards';
+import { ROUTE } from './game/foes';
+import { BLAZE_AT, Journey, MAX_HEAT, MAX_HP, MEND, MIN_DECK, newRun, type GameEvent, type Run } from './game/journey';
+import { loadSave, writeSave, type Save } from './game/save';
+import { CARD_NAMES, FOE_NAMES, cardLines, defaultLanguage, describeMove, isLanguage, text, type Language } from './i18n';
+import { Stage, type StageLayout, type StageView } from './stage';
+import { stageCover } from './cover';
 
-import { Engine, type Run, type Enemy } from './engine';
-import { CARDS, RELICS, ENEMIES, NODE_INFO, KEYWORDS, KIND_LABEL, RARITY_LABEL, cost, cardText, cardName, type Card } from './data';
-import { world, positions } from './world';
-const app=document.querySelector<HTMLDivElement>('#app')!;
-const scenario=import.meta.env.DEV&&new URLSearchParams(location.search).has('ohmygamePlaytest')?new URLSearchParams(location.search).get('scenario'):null;
-const SAVE=scenario?`ember-route-qa-${scenario}`:'ember-route-save-v1',SETTINGS='ember-route-settings-v1';
-let engine:Engine|undefined,selected:number|undefined,rewardSelected:string|undefined,target:number|undefined;
-let modal:string|undefined,busy=false,muted=false,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let actionEpoch=0;
-let displayed:{hp:number;gold:number;deck:number;energy:number;heat:number;block:number;phase:number}|undefined;
-try{const settings=JSON.parse(localStorage.getItem(SETTINGS)??'{}');muted=settings.muted??false;reduced=settings.reduced??reduced;}catch{}
-const art=(name:string)=>`${import.meta.env.BASE_URL}art/${name}.webp`;
-const esc=(v:unknown)=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
-const button=(label:string,action:string,classes='',disabled=false,extra='')=>`<button class="button ${classes}" data-action="${action}" ${disabled?'disabled':''} ${extra}>${label}</button>`;
-function loadSave():Run|undefined{try{const r=JSON.parse(localStorage.getItem(SAVE)??'null');if(r?.version===1&&Array.isArray(r.deck)&&Array.isArray(r.map))return r;}catch{}return undefined;}
-function save(){if(engine)try{localStorage.setItem(SAVE,JSON.stringify(engine.run));}catch{notify('Progress could not be saved in this browser.');}}
-function notify(s:string){const host=document.querySelector('#notifications')!;host.replaceChildren();const n=document.createElement('div');n.className='toast';n.setAttribute('role','status');const mark=document.createElement('span');mark.className='toast-mark';mark.textContent='◇';mark.setAttribute('aria-hidden','true');const text=document.createElement('span');text.className='toast-copy';text.textContent=s;n.append(mark,text);host.append(n);setTimeout(()=>{n.classList.add('toast-leaving');setTimeout(()=>n.remove(),180);},import.meta.env.DEV&&scenario==='cards'?15000:3200);}
-function tone(kind='card'){motion.sound(kind);}
-const icon=(name:string)=>`<img class="ui-icon" src="${art(`ui-${name}`)}" alt="" aria-hidden="true"/>`;
-const nodeIcon=(kind:string)=>icon(({battle:'hammer',elite:'skull',rest:'rest',shop:'coin',event:'event',chest:'chest',boss:'bell',start:'energy'} as Record<string,string>)[kind]??'event');
-function card(c:Card,action?:string,extra='',large=false){const d=CARDS[c.id];return `<button class="card ${d.kind==='攻击'?'attack':d.kind==='能力'?'power':'skill'} ${d.rarity==='稀有'?'rare':''} ${c.upgraded?'upgraded':''} ${extra} ${large?'large':''}" ${action?`data-action="${action}"`:''} data-uid="${c.uid}" aria-label="${esc(cardName(c))}, ${cost(c)===99?'Unplayable':`${cost(c)} Energy`}, ${esc(cardText(c))}" ${action?'':'type="button"'}>
- <span class="cost">${cost(c)===99?'—':cost(c)}</span><div class="card-art" style="background-image:url('${art(`card-${d.art}`)}')"></div><div class="card-name">${cardName(c)}</div><div class="card-type" title="${KIND_LABEL[d.kind]} · ${RARITY_LABEL[d.rarity]}">${icon(d.kind==='攻击'?'sword':d.kind==='能力'?'energy':'shield')}<span>${d.rarity==='稀有'?'◆◆◆':d.rarity==='精良'?'◆◆':'◆'}</span></div><div class="card-text"><span>${esc(cardText(c)).replace(/\d+/g,n=>`<b>${n}</b>`)}</span>${c.bonus?`<strong>Sigil bonus +${c.bonus}</strong>`:''}</div>${d.retain||c.keep?'<span class="retain-mark">Retain</span>':''}</button>`;}
-function relic(i:number,large=false){return `<div class="relic ${large?'large-relic':''}" title="${esc(RELICS[i].name+': '+RELICS[i].text)}"><img src="${art(`relic-${i}`)}" alt="${RELICS[i].name}"/>${large?`<h3>${RELICS[i].name}</h3><p>${RELICS[i].text}</p>`:''}</div>`;}
-function header(r:Run){return `<header class="hud"><div class="hud-left"><button class="brand" data-action="home" aria-label="Open run menu">${icon('energy')}</button><div class="hp-stat" title="Health">${icon('heart')}<b>${r.hp}</b><span> / ${r.maxHp}</span></div><div class="gold-stat" title="Gold">${icon('coin')}<b>${r.gold}</b></div></div><div class="hud-right"><button class="relic-bar" data-action="relics" aria-label="View relics">${r.relics.map(i=>relic(i)).join('')}</button><button class="icon-button" data-action="deck" title="View deck" aria-label="View deck">${icon('deck')}<span>${r.deck.length}</span></button><button class="icon-button" data-action="settings" aria-label="Settings">${icon('gear')}</button></div></header>`;}
-function menu(){const saved=loadSave(),canContinue=saved&&saved.screen!=='finish';return `<main class="main-menu"><div class="menu-copy"><h1 class="menu-title"><span>Ember</span><span>Route</span></h1><div class="menu-actions">${canContinue?button('Continue','continue','primary'):''}${button('New Journey',canContinue?'new-confirm':'new',canContinue?'quiet':'primary')}</div></div><img class="menu-hero" src="${art('hero')}" alt="Lan, the lantern smith"/><button class="menu-settings icon-button" data-action="settings" aria-label="Settings">${icon('gear')}</button></main>`;}
-function pageTitle(over:string,title:string,text:string){return `<div class="page-heading"><div class="eyebrow">${over}</div><h1>${title}</h1><p>${text}</p></div>`;}
-function forge(){return `<main class="choice-screen forge-screen">${pageTitle('THE LAST LANTERN','Choose your first sigil','Upgrade one starting card.')}<div class="choice-cards">${['C01','C02','C03'].map(id=>{const c={uid:0,id,upgraded:true};return `<div>${card(c,`forge:${id}`,'',true)}<p class="choice-caption">${id==='C01'?'Sharper strikes':id==='C02'?'Stronger defense':'More cards'}</p></div>`;}).join('')}</div><p class="subtle">68 HP · 80 gold · 10 cards · Old Furnace Core</p></main>`;}
-function map(r:Run){
- const available=engine!.available(),map=r.map;const gap=window.innerWidth<650?88:96;const height=gap*12+112;const width=520;
- const pos=(n:typeof map[number])=>({x:120+n.col*140,y:height-56-n.floor*gap});
- const lines=map.flatMap(n=>n.next.map(id=>{const next=map.find(v=>v.id===id)!,a=pos(n),b=pos(next),traveled=r.path.includes(n.id)&&r.path.includes(id);return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="${traveled?'walked-line':'future-line'}"/>`;})).join('');
- return `<main class="map-screen" aria-label="Route map"><div class="map-scroll" tabindex="0" role="region" aria-label="Route nodes"><div class="route-chart" style="height:${height}px"><svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${map.map(n=>{const p=pos(n),info=NODE_INFO[n.kind],done=r.path.includes(n.id),active=available.includes(n.id);return `<button class="route-node ${n.kind} ${done?'visited':''} ${active?'available':''} ${n.id===r.current?'current':''}" style="left:${p.x/width*100}%;top:${p.y}px" data-action="node:${n.id}" aria-label="Floor ${n.floor}, ${info.name}${active?', available':''}" aria-disabled="${!active}" title="Floor ${n.floor} · ${info.name}: ${info.hint}"><span>${done&&n.id!==r.current?'✓':nodeIcon(n.kind)}</span><small>${n.kind==='boss'?ENEMIES.boss.name:active?info.name:''}</small></button>`;}).join('')}</div></div><aside class="map-legend" aria-label="Node legend">${(['battle','elite','rest','shop','event','chest'] as const).map(kind=>`<div><span>${nodeIcon(kind)}</span><p>${NODE_INFO[kind].name}</p></div>`).join('')}</aside></main>`;
+type Dialog = 'settings' | 'help' | 'confirm' | 'pile' | null;
+type Pile = 'deck' | 'draw' | 'discard';
+
+const params = new URLSearchParams(location.search);
+const coverMode = params.has('cover');
+const save: Save = loadSave(defaultLanguage());
+const requested = params.get('lang');
+if (isLanguage(requested)) save.settings.language = requested;
+
+const audio = new GameAudio();
+audio.setMuted(save.settings.muted);
+
+const state = {
+  title: !coverMode,
+  journey: save.run ? new Journey(save.run) : null as Journey | null,
+  selected: null as number | null,
+  target: null as number | null,
+  busy: false,
+  foesActing: false,
+  dialog: null as Dialog,
+  pile: 'deck' as Pile,
+  layout: null as StageLayout | null,
+  storageWarned: false,
+};
+
+/** Numbers shown on screen. They follow events during animations, then the run. */
+const shown = {
+  hp: MAX_HP,
+  heat: 0,
+  steam: 0,
+  foes: new Map<number, { hp: number; guard: number; scorch: number; alive: boolean; fury: boolean }>(),
+};
+
+const language = (): Language => save.settings.language;
+const t = (key: Parameters<typeof text>[1], values?: Record<string, string | number>) => text(language(), key, values);
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, save.settings.motion ? ms : Math.min(ms, 140)));
+
+// ----- Shell -----
+
+const app = document.querySelector<HTMLDivElement>('#app')!;
+app.innerHTML = `
+  <div class="shell">
+    <div class="stage" id="stage"></div>
+    <div class="plates" id="plates"></div>
+    <header class="topbar">
+      <div class="hp plaque" id="hp"></div>
+      <div class="route" id="route"></div>
+      <div class="top-buttons">
+        <button class="round" id="sound-button"><img src="${ICONS.sound}" alt=""></button>
+        <button class="round" id="settings-button"><img src="${ICONS.settings}" alt=""></button>
+      </div>
+    </header>
+    <section class="console" id="console">
+      <div class="furnace" id="furnace">
+        <div class="furnace-fire"><i id="heat-fill"></i><i id="heat-ghost"></i></div>
+        <img class="furnace-ring" src="${ART.porthole}" alt="">
+        <div class="furnace-readout"><b id="heat-value">0</b><span id="heat-label"></span></div>
+      </div>
+      <button class="pile draw-pile" data-pile="draw"><img src="${ICONS.deck}" alt=""><b id="draw-count">0</b></button>
+      <div class="hand" id="hand"></div>
+      <button class="pile discard-pile" data-pile="discard"><img src="${ICONS.discard}" alt=""><b id="discard-count">0</b></button>
+      <div class="actions">
+        <button class="button steam-button" id="vent-button"><img src="${ICONS.steam}" alt=""><span id="vent-label"></span></button>
+        <button class="button ember-button" id="end-button"><span id="end-label"></span></button>
+      </div>
+    </section>
+    <div class="card-detail" id="card-detail" hidden></div>
+    <div class="banner" id="banner" hidden></div>
+    <div class="screen" id="screen" hidden></div>
+    <div class="modal" id="modal" hidden></div>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </div>`;
+
+const element = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const shell = app.querySelector<HTMLDivElement>('.shell')!;
+const stageHost = element('stage');
+const plates = element('plates');
+const hand = element('hand');
+const screen = element('screen');
+const modal = element('modal');
+
+// ----- Layout -----
+
+function viewFor(): StageView {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const narrow = width < 760;
+  const consoleHeight = narrow ? Math.round(Math.min(250, height * 0.34)) : Math.round(Math.min(250, Math.max(200, height * 0.3)));
+  const top = narrow ? 58 : 70;
+  shell.style.setProperty('--console-height', `${consoleHeight}px`);
+  shell.classList.toggle('narrow', narrow);
+  const floor = height - consoleHeight + (narrow ? 4 : -6);
+  return { width, height, floor, room: floor - top - (narrow ? 70 : 90), narrow };
 }
-function statuses(s:{block:number;burn:number;weak:number;vulnerable:number;strength:number}){return [s.block?`<span class="block" title="Block ${s.block}">${icon('shield')}${s.block}</span>`:'',s.burn?`<span class="burn" title="Burn ${s.burn}">${icon('energy')}${s.burn}</span>`:'',s.weak?`<span title="Weak ${s.weak}">${icon('sword')}↓${s.weak}</span>`:'',s.vulnerable?`<span title="Vulnerable ${s.vulnerable}">${icon('shield')}↓${s.vulnerable}</span>`:'',s.strength?`<span title="Strength +${s.strength}">${icon('sword')}+${s.strength}</span>`:''].join('');}
-function intentMarkup(e:Enemy){const a=engine!.action(e),parts:string[]=[];const badge=(name:string,value:string,title:string)=>`<span title="${title}">${icon(name)}<b>${value}</b></span>`;
- if(a.damage)parts.push(badge('sword',`${engine!.attackDamage(a.damage,e,engine!.b.player)}${(a.hits??1)>1?`×${a.hits}`:''}`,'Attack'));
- if(a.block||a.allBlock)parts.push(badge('shield',`${a.block??a.allBlock}`,a.allBlock?'Block for all enemies':'Block'));
- if(a.weak)parts.push(badge('sword',`↓${a.weak}`,'Apply Weak'));if(a.burn)parts.push(badge('energy',`${a.burn}`,'Apply Burn'));if(a.junk)parts.push(badge('deck',`+${a.junk}`,'Add Cinder'));if(a.heat)parts.push(badge('heat',`+${a.heat}`,'Gain Heat'));if(a.strength)parts.push(badge('sword',`+${a.strength}`,'Gain Strength'));return parts.join('');
+
+let stage: Stage;
+let stageReady = false;
+
+function layout(): void {
+  const view = viewFor();
+  stage?.resize(view);
 }
-function enemyPanel(e:Enemy,x:number,y:number,height:number,r:Run){if(e.hp<=0)return '';const selectedCard=r.battle!.hand.find(c=>c.uid===selected);return `<button class="enemy-target ${selectedCard&&CARDS[selectedCard.id].target?'targeting':''} ${target===e.uid?'chosen-target':''}" data-action="target:${e.uid}" data-testid="enemy-${e.uid}" style="left:${x}px;top:${y-height-43}px;height:${height+72}px" title="${ENEMIES[e.id].name} · ${engine!.intention(e)}" aria-label="${ENEMIES[e.id].name}, ${e.hp} HP, next: ${engine!.intention(e)}"><div class="intent">${intentMarkup(e)}</div><div class="target-space"></div><div class="actor-bar"><div class="health-track"><i style="width:${e.hp/e.maxHp*100}%"></i><span>${e.hp}</span></div><div class="actor-name">${e.phase===2?'Ⅱ':''}</div><div class="status-row">${statuses(e)}</div>${selectedCard&&CARDS[selectedCard.id].kind==='攻击'?`<div class="damage-preview" title="${engine!.preview(selectedCard,e)}">${engine!.preview(selectedCard,e).replace(' damage · ',' → −').replace(' HP lost','')}</div>`:''}</div></button>`;}
-function battle(r:Run){const b=r.battle!,p=positions(innerWidth,innerHeight,r),c=b.hand.find(c=>c.uid===selected);const reason=c?engine!.canPlay(c):undefined;
- return `<main class="battle-screen ${busy?'busy':''}"><div class="turn-label" title="${busy?'Resolving action':`Your turn ${b.turn}`}"><i></i>${busy?'…':String(b.turn).padStart(2,'0')}</div><button class="hero-target" data-action="self" aria-label="Use selected card on yourself" style="left:${p.hero.x}px;top:${p.hero.y-p.hero.height}px;width:${Math.max(70,p.hero.height*.75)}px;height:${p.hero.height+10}px"></button><div class="hero-bar" style="left:${p.hero.x}px;top:${p.hero.y+7}px"><div class="status-row">${statuses(b.player)}</div></div>${p.enemies.map(v=>enemyPanel(b.enemies.find(e=>e.uid===v.uid)!,v.x,Math.max(v.y,v.height+102),v.height,r)).join('')}
- ${c?`<div class="battle-hint">${reason??(CARDS[c.id].target?'Choose a target':'Confirm play')}</div>`:''}
- <section class="hand-area"><button class="pile draw-pile" data-action="draw" aria-label="View draw pile" title="Draw pile">${icon('deck')}<b>${b.draw.length}</b></button><div class="hand-scroll"><div class="hand">${b.hand.map(v=>card(v,`select:${v.uid}`,`${selected===v.uid?'selected':''} ${engine!.canPlay(v)?'unplayable':''}`)).join('')}${!b.hand.length?'<p class="empty-hand">—</p>':''}</div></div><button class="pile discard-pile" data-action="discard" aria-label="View discard pile" title="Discard pile">${icon('deck')}<b>${b.discard.length}</b></button></section>
- <footer class="combat-controls"><div class="energy" title="Energy ${b.energy} / 3">${icon('energy')}<b>${b.energy}</b><small>/ 3</small></div><button class="heat-control" data-action="heat-info" title="Heat ${b.heat} / 6; high heat at 4+; overheat at 6 when ending your turn"><div class="heat-title">${icon('heat')}<b>${b.heat}</b></div><div class="heat-gauge ${b.heat===6?'overheat':''}">${Array.from({length:6},(_,i)=>`<i class="${i<b.heat?'lit':''}"></i>`).join('')}</div>${b.heat===6?`<small class="heat-warning">${icon('heart')}−${engine!.has(7)&&!b.glove?1:4}</small>`:''}</button>${button(`${icon('vent')}Vent`,'vent','vent-button',b.vented||b.heat<2||!!r.pending,`title="${b.vented?'Already used this turn':`Spend 2 Heat, gain ${engine!.ventValue()} Block`}"`)}${c&&!CARDS[c.id].target?button('Play','play','play-button',!!reason):''}${button(`End${icon('end')}`,'end','primary end-button',!!r.pending,'aria-label="End turn" title="End turn · E"')}</footer>${b.powers.length?`<button class="power-badges" data-action="powers" aria-label="View active powers">${b.powers.map(c=>`<img src="${art(`card-${CARDS[c.id].art}`)}" title="${esc(cardName(c)+': '+cardText(c))}" alt="${cardName(c)}"/>`).join('')}</button>`:''}</main>`;
+
+// ----- Saving -----
+
+function persist(): void {
+  if (coverMode) return;
+  save.run = state.journey?.run ?? null;
+  if (save.run && save.run.phase !== 'lost' && save.run.phase !== 'won') save.best = Math.max(save.best, save.run.stop + 1);
+  if (!writeSave(save) && !state.storageWarned) {
+    state.storageWarned = true;
+    toast(t('storageError'));
+  }
 }
-function reward(r:Run){return `<main class="choice-screen reward-screen">${pageTitle('SPOILS OF THE FORGE','Choose a card',r.rewardGold?`Victory · ${r.rewardGold} gold${r.rewardRelic!==undefined?` · ${RELICS[r.rewardRelic].name}`:''}`:'Take one card, or keep your deck lean.')}<div class="choice-cards">${r.reward.map((id,i)=>card({id,uid:i,upgraded:false},`reward:${id}`,rewardSelected===id?'selected':'',true)).join('')}</div><div class="screen-actions">${button('View Deck','deck','quiet')}${button('Take Card','reward-confirm','primary',!rewardSelected)}${button('Skip','reward-skip','quiet')}</div></main>`;}
-function rest(r:Run){return `<main class="choice-screen rest-screen">${pageTitle('A MOMENT OF WARMTH','At the hearth','Rest your wounds or sharpen your deck.')}<div class="service-options"><button class="service" data-action="rest:heal"><span class="service-icon">${icon('rest')}</span><h2>Rest</h2><p>Heal <b>21</b> HP</p><small>${r.hp} → ${Math.min(r.maxHp,r.hp+21)} / ${r.maxHp}</small></button><button class="service" data-action="rest:upgrade" ${!r.deck.some(c=>!c.upgraded&&CARDS[c.id].kind!=='状态')?'disabled':''}><span class="service-icon">${icon('hammer')}</span><h2>Upgrade</h2><p>Upgrade one card for this run</p><small>Choose one service</small></button></div></main>`;}
-function shop(r:Run){const s=r.shop!;return `<main class="choice-screen shop-screen">${pageTitle('THE COPPER EXCHANGE','Copper Exchange','One of each item. Spend wisely.')}<div class="shop-content"><div class="shop-cards">${s.cards.map((id,i)=>`<div class="shop-item">${id?card({id,uid:i,upgraded:false}):'<div class="sold">Sold out</div>'}${id?button(`Buy · ${engine!.price(id)} ◉`,`buy:${i}`,'small-button',r.gold<engine!.price(id)):''}</div>`).join('')}</div><div class="shop-services">${s.relic!=null?`<div class="shop-relic">${relic(s.relic,true)}${button('Buy Relic · 150 ◉','buy-relic','small-button',r.gold<150)}</div>`:'<div class="sold">Relic sold out</div>'}<div class="delete-service"><h3>Refine your deck</h3><p>Permanently remove one card</p>${button(s.removed?'Used':`Remove · ${r.deleteCost} ◉`,'remove','small-button',s.removed||r.gold<r.deleteCost||r.deck.length<=1)}</div></div></div>${button('Leave Shop →','leave','primary')}</main>`;}
-const EVENTS=[
- {over:'LETTERS IN ASH',name:'Burning Mailbox',text:'A mailbox smolders at the end of the bridge. Inside, a forgotten sigil is still too hot to touch.',icon:'✉',choices:['Take the sigil · Pay 8 HP, choose an uncommon card']},
- {over:'AN OLD BARGAIN',name:'Furnace Bargain',text:'The furnace keeper asks for your coins, or a rusted memory. Nothing here comes without a price.',icon:'⚖',choices:['Pay 45 gold · Remove a card','Accept the gift · Gain 35 gold and add Rust']},
- {over:'LIGHT IN THE WIND',name:'Windward Beacon',text:'A faint light leads you to an abandoned beacon. Its warm hearth offers shelter; old sigils wait in a cabinet.',icon:'◈',choices:['Rest by the fire · Heal 10 HP','Browse the sigils · Pay 30 gold, choose a common card']},
- {over:'THE SILENT SMITH',name:'Silent Smith',text:'The smith taps your hammer without a word. A stronger sigil awaits, but your furnace will need time to settle.',icon:'⚒',choices:['Accept the upgrade · Next battle starts with 2 Energy']}
-];
-function event(r:Run){const e=EVENTS[r.event];return `<main class="event-screen"><div class="event-sigil">${e.icon}</div><div class="event-copy">${pageTitle(e.over,e.name,e.text)}<div class="event-options">${e.choices.map((label,i)=>button(`<span>${label}</span><b>›</b>`,`event:${i}`,'event-option',r.event===0?r.hp<=8:r.event===1&&i===0?r.gold<45:r.event===2&&i===1?r.gold<30:r.event===3?!r.deck.some(c=>!c.upgraded&&CARDS[c.id].kind!=='状态'):false)).join('')}${button('Leave','event:2','quiet')}</div></div></main>`;}
-function chest(r:Run){return `<main class="choice-screen chest-screen">${pageTitle('A RELIC OF THE OLD CITY','A gift from the old city','A surviving relic waits beneath the rusted lock.')}${r.rewardRelic!==undefined?relic(r.rewardRelic,true):'<p>You have collected every relic.</p>'}${button('Take Relic','chest','primary')}</main>`;}
-function finish(r:Run){return `<main class="choice-screen finish-screen"><div class="finish-sigil">${r.won?'◈':'◇'}</div>${pageTitle(r.won?'THE HARBOR BURNS AGAIN':'THE EMBER WILL RETURN',r.won?'Ash Harbor rekindled':'The flame rests',r.won?'The Iron Bell falls silent. Chapter I is complete.':'Every journey leaves a lesson. Light the furnace again.')}<div class="run-stats"><div><b>${r.map.find(n=>n.id===r.current)?.floor??0}<small>/12</small></b><span>Floor reached</span></div><div><b>${r.stats.battles}</b><span>Battles won</span></div><div><b>${r.stats.heat}</b><span>Peak Heat</span></div><div><b>${r.stats.overheat}</b><span>Overheats</span></div></div><div class="finish-relics">${r.relics.map(i=>relic(i)).join('')}</div><div class="screen-actions">${button('New Journey','new','primary')}${button('View Deck','deck','quiet')}${button('Same Seed','same-seed','quiet')}${button('Main Menu','title','quiet')}</div><p class="subtle">Seed ${r.seed} · ${r.deck.length} ${r.deck.length===1?'card':'cards'} · ${r.stats.turns} ${r.stats.turns===1?'turn':'turns'}</p></main>`;}
-function pendingView(r:Run){const p=r.pending!;const cards=p.type==='recover'?r.battle!.discard.filter(c=>c.id!=='C15'):p.type==='retain'?r.battle!.hand.filter(c=>!CARDS[c.id].retain&&!c.keep):r.deck.filter(c=>p.type==='remove'||!c.upgraded&&CARDS[c.id].kind!=='状态');const labels={recover:'Reforge · Return a card',retain:'Memory Sigil · Retain a card',upgrade:'Upgrade a card',remove:'Remove a card'};return `<div class="modal-backdrop mandatory"><section class="modal selection-modal" role="dialog" aria-modal="true" aria-label="${labels[p.type]}"><div class="modal-header"><h2>${labels[p.type]}</h2></div><p class="subtle">${p.type==='upgrade'?'Choose a card. Its upgraded effect is shown below.':p.type==='remove'?'Choose a card to remove from this run.':p.type==='retain'?'Keep a card, then let the enemies act.':'Return a card and continue your turn.'}</p><div class="card-grid">${cards.map(c=>`<div>${card(c,`pending:${c.uid}`)}${p.type==='upgrade'?`<div class="upgrade-preview">Upgraded: ${esc(cardText({...c,upgraded:true}))}${cost({...c,upgraded:true})!==cost(c)?` Cost ${cost({...c,upgraded:true})}`:''}</div>`:''}</div>`).join('')}</div>${p.type==='retain'?button('Skip Retain','pending-skip','quiet'):''}</section></div>`;}
-function modalView(){if(!modal)return '';const r=engine?.run;let content='',title='';
- if(modal==='settings'){title='Settings';content=`<div class="settings-row"><div><h3>Sound effects</h3><p>Card, forge and vent feedback</p></div>${button(muted?'Muted':'On','toggle-sound','small-button')}</div><div class="settings-row"><div><h3>Reduced motion</h3><p>Less movement, no screen shake</p></div>${button(reduced?'On':'Off','toggle-motion','small-button')}</div><p class="subtle">Progress saves after each complete action.</p><div class="screen-actions">${button('Guide','rules','quiet')}${r?.screen==='battle'?button('Battle Log','log','quiet'):''}</div>`;}
- else if(modal==='heat-info'){title='Heat';content=`<div class="rules-content"><p><b>4–5 · High heat.</b> Empowers marked cards.</p><p><b>6 · Overheat.</b> End your turn to lose ${r?.battle&&engine!.has(7)&&!engine!.b.glove?1:4} HP directly, then set Heat to 2.</p><p>Cool by 1 at turn start. Once per turn, Vent spends 2 Heat for ${r?.battle?engine!.ventValue():4} Block.</p></div>`;}
- else if(modal==='relics'){title='Relics';content=`<div class="relic-grid">${r?.relics.map(i=>relic(i,true)).join('')}</div>`;}
- else if(modal==='powers'){title='Active powers';content=`<div class="card-grid">${r?.battle?.powers.map(c=>card(c)).join('')}</div>`;}
- else if(modal==='rules'){title='Smith\'s Guide';content=`<div class="rules-content"><h3>Read the intent. Plan the turn.</h3><p>Start each turn with 3 Energy and draw 5 cards. Hand limit: 10. Enemies act when you end your turn. Your Block clears at your next turn start.</p><div class="rule-columns"><div><b>Heat → High heat</b><p>At Heat 4+, marked cards become stronger. Naturally cool by 1 at turn start.</p></div><div><b>Vent → Block</b><p>Once per turn, spend 2 Heat for 4 Block without using Energy. Old Furnace Core adds 2 on your first Vent each battle.</p></div><div><b>Heat 6 → Overheat</b><p>End at Heat 6 to lose 4 HP through Block, then set Heat to 2. Killing the last enemy ends the battle immediately.</p></div></div><h3>Keywords</h3><p>${KEYWORDS}</p><h3>Controls</h3><p>Click a card, then its target. Skills and powers can target yourself or use Play. Drag upward to play; swipe sideways to browse your hand. Keyboard: 1–0 select, ←/→ choose a target, Enter confirm, Esc cancel, E end turn. Space picks up a card; arrows move it and Enter releases it.</p><h3>Your journey</h3><p>Card rewards can be skipped. At a rest stop, choose healing or an upgrade. Shops offer cards, relics and card removal. Defeat the Iron Bell Overseer on floor 12 to complete Chapter I.</p></div>`;}
- else if(modal==='new-confirm'){title='Start a new journey?';content=`<p>This will replace your current run.</p><div class="screen-actions">${button('New Journey','new','primary')}${button('Keep Current Run','close','quiet')}</div>`;}
- else if(modal==='home'){title='Run menu';content=`<p class="subtle">Your progress is saved.</p><div class="menu-actions">${button('Resume','close','primary')}${button('Guide','rules','quiet')}${button('Main Menu','title','quiet')}${button('New Journey','new-confirm','quiet')}</div>`;}
- else if(r){
-  if(modal==='log'){title='Battle log';content=`<div class="battle-log">${r.battle?.log.slice().reverse().map(s=>`<p>${esc(s)}</p>`).join('')}</div>`;}
-  else {const cards=modal==='draw'?r.battle?.draw:modal==='discard'?r.battle?.discard:modal==='exhaust'?r.battle?.exhaust:r.deck;title=modal==='draw'?'Draw pile · Unordered':modal==='discard'?'Discard pile':modal==='exhaust'?'Exhaust pile':`Deck · ${r.deck.length} ${r.deck.length===1?'card':'cards'}`;
-   const sorted=[...(cards??[])].sort((a,b)=>a.id.localeCompare(b.id)||Number(b.upgraded)-Number(a.upgraded));content=`${modal==='discard'?button(`Exhaust pile · ${r.battle?.exhaust.length??0}`,'exhaust','quiet'):''}<div class="card-grid">${sorted.map(c=>card(c)).join('')||'<p class="subtle">No cards here.</p>'}</div>`;}
- }
- return `<div class="modal-backdrop"><section class="modal ${modal==='rules'?'rules-modal':''}" role="dialog" aria-modal="true" aria-label="${title}"><div class="modal-header"><h2>${title}</h2><button class="icon-button" data-action="close" aria-label="Close">×</button></div>${content}</section></div>`;
+
+// ----- Top bar -----
+
+function paintHp(): void {
+  const run = state.journey?.run;
+  const hp = run ? shown.hp : MAX_HP;
+  element('hp').innerHTML = `
+    <img src="${ICONS.heart}" alt="">
+    <div class="hp-bar"><i style="width:${(hp / MAX_HP) * 100}%"></i><b>${hp} / ${MAX_HP}</b></div>`;
+  element('hp').setAttribute('aria-label', t('hpLabel', { hp, max: MAX_HP }));
+  element('hp').hidden = !run || state.title;
 }
-function stats(){const r=engine?.run;return r?{hp:r.hp,gold:r.gold,deck:r.deck.length,energy:r.battle?.energy??0,heat:r.battle?.heat??0,block:r.battle?.player.block??0,phase:Math.max(1,...(r.battle?.enemies.map(e=>e.phase)??[]))}:undefined;}
-function refreshInput(){const blocked=busy||!!modal||!!engine?.run.pending;app.querySelectorAll<HTMLButtonElement>('.battle-screen button').forEach(b=>{b.disabled=b.dataset.ruleDisabled==='true'||blocked;});app.querySelector('.battle-screen')?.classList.toggle('busy',busy);const label=app.querySelector('.turn-label');if(label&&engine?.run.screen==='battle')label.innerHTML=`<i></i>${busy?'…':String(engine.b.turn).padStart(2,'0')}`;}
-function render(syncWorld=true){
- const before=motion.capture(),r=engine?.run;const previousScreen=document.body.dataset.screen;const previousMapNode=app.querySelector<HTMLElement>('.route-node.current')?.dataset.action,mapTop=app.querySelector<HTMLElement>('.map-scroll')?.scrollTop;const scrolls=new Map<string,number>();
- if(previousScreen===(r?.screen??'menu'))for(const cls of ['hand-scroll','choice-cards','shop-cards']){const el=app.querySelector<HTMLElement>(`.${cls}`);if(el)scrolls.set(cls,el.scrollLeft);}
- document.body.dataset.screen=r?.screen??'menu';document.body.classList.toggle('reduced',reduced);motion.reduced=reduced;motion.muted=muted;world.reduced(reduced);if(syncWorld)world.sync(r);
- const views={forge,map,battle,reward,rest,shop,event,chest,finish};app.innerHTML=(r?header(r)+views[r.screen](r):menu())+(r?.pending?pendingView(r):'')+modalView();
- for(const [cls,left]of scrolls){const el=app.querySelector<HTMLElement>(`.${cls}`);if(el)el.scrollLeft=left;}
- app.querySelector<HTMLElement>('.hand .card.selected')?.scrollIntoView({block:'nearest',inline:'nearest'});
- app.querySelectorAll<HTMLButtonElement>('.battle-screen button').forEach(b=>{b.dataset.ruleDisabled=String(b.disabled);});refreshInput();
- if(r?.screen==='map'){const cur=app.querySelector<HTMLElement>('.route-node.current'),scroll=app.querySelector<HTMLElement>('.map-scroll');if(cur&&scroll)scroll.scrollTop=previousScreen==='map'&&previousMapNode===`node:${r.current}`&&mapTop!==undefined?mapTop:cur.offsetTop-scroll.clientHeight*.5;}
- if(previousScreen!==(r?.screen??'menu'))motion.view(r?.screen??'menu');displayed=stats();return motion.hand(before,r?.battle?.turn??0,r?.screen??'menu');
+
+function paintRoute(): void {
+  const run = state.journey?.run;
+  const routeEl = element('route');
+  routeEl.hidden = !run || state.title;
+  if (!run) return;
+  const stops = ROUTE.map((stop, index) => {
+    const status = index < run.stop ? 'passed' : index === run.stop ? 'current' : 'ahead';
+    const icon = stop.kind === 'depot' ? ICONS.kettle : stop.kind === 'boss' ? ICONS.signal : null;
+    return `<span class="stop ${status} ${stop.kind}">${icon ? `<img src="${icon}" alt="">` : ''}</span>`;
+  }).join('<i class="rail"></i>');
+  const current = ROUTE[Math.min(run.stop, ROUTE.length - 1)];
+  const label = current.kind === 'depot' ? t('depot') : current.kind === 'boss' ? t('terminus') : t('stop', { stop: run.stop + 1, total: ROUTE.length });
+  routeEl.innerHTML = `<div class="stops">${stops}</div><span class="route-label">${label}</span>`;
 }
-function positiveFeedback(before:ReturnType<typeof stats>,after:ReturnType<typeof stats>){if(!before||!after)return;const bump=(selector:string,value:number,color?:string)=>{const el=app.querySelector<HTMLElement>(selector);if(el){const p=center(el.getBoundingClientRect());motion.pop(`+${value}`,{x:p.x,y:selector.includes('stat')?70:p.y-20},color);motion.pulse(selector,color);}};
- if(after.gold>before.gold){bump('.gold-stat',after.gold-before.gold,'#e7bc80');tone('reward');}if(after.hp>before.hp){bump('.hp-stat',after.hp-before.hp);tone('block');}if(after.hp<before.hp)motion.pulse('.hp-stat','#d66a50');if(after.deck>before.deck){bump('.hud-right [data-action="deck"]',after.deck-before.deck);tone('reward');}
- if(after.energy!==before.energy)motion.pulse('.energy');if(after.heat!==before.heat){motion.pulse('.heat-control',after.heat>before.heat?'#e7bc80':'#78d6b6');if(after.heat>=4&&before.heat<4){motion.pop('High heat',{x:innerWidth*.25,y:innerHeight-125},'#e7bc80');tone('heat');world.heat();}}
- if(after.block>before.block&&engine?.run.screen==='battle'){world.guard(after.block-before.block);tone('block');}if(after.phase>before.phase){motion.banner('Overseer enraged','danger');tone('heat');return 850;}return 0;
+
+function paintSound(): void {
+  const button = element('sound-button');
+  button.classList.toggle('muted', save.settings.muted);
+  button.setAttribute('aria-label', t('sound'));
+  button.setAttribute('aria-pressed', String(!save.settings.muted));
+  element('settings-button').setAttribute('aria-label', t('settings'));
 }
-async function changed(){if(!engine)return;const active=engine,epoch=actionEpoch,before=displayed,after=stats(),effects=engine.effects.splice(0),transition=document.body.dataset.screen==='battle'&&engine.run.screen!=='battle';save();busy=true;
- let duration=transition?0:render(document.body.dataset.screen!=='battle');duration=Math.max(duration,world.effects(effects,engine.run.battle?.enemies.filter(e=>e.hp<=0).map(e=>e.uid)??[]),positiveFeedback(before,after)??0);
- if(transition){duration=Math.max(duration,reduced?180:850);if(engine.run.screen==='reward'||engine.run.won){motion.banner(engine.run.won?'Harbor rekindled':'Victory');tone('win');}else motion.banner('Flame extinguished','danger');}
- if(duration)await motion.wait(duration);if(engine!==active||epoch!==actionEpoch)return;busy=false;if(transition)render();else{world.sync(engine.run);refreshInput();}
+
+// ----- Furnace and console -----
+
+function paintFurnace(ghost: number | null = null): void {
+  const heat = shown.heat;
+  const blazing = heat >= BLAZE_AT;
+  const furnace = element('furnace');
+  furnace.classList.toggle('blazing', blazing);
+  element('heat-fill').style.height = `${(heat / MAX_HEAT) * 100}%`;
+  const ghostEl = element('heat-ghost');
+  ghostEl.hidden = ghost === null;
+  if (ghost !== null) {
+    const clamped = Math.max(0, Math.min(MAX_HEAT, ghost));
+    ghostEl.style.height = `${(clamped / MAX_HEAT) * 100}%`;
+    ghostEl.classList.toggle('over', ghost > MAX_HEAT);
+  }
+  element('heat-value').textContent = String(ghost === null ? heat : Math.max(0, ghost));
+  element('heat-label').textContent = blazing ? t('blazing') : t('heat');
+  furnace.setAttribute('aria-label', `${t('heat')} ${heat} / ${MAX_HEAT}${blazing ? `, ${t('blazing')}` : ''}`);
+  stage?.scene.setBlazing(blazing && !!state.journey?.run.battle);
 }
-function start(seed?:number){actionEpoch++;input.cancel();motion.clear();displayed=undefined;engine=new Engine(seed??(Date.now()>>>0));selected=undefined;target=undefined;rewardSelected=undefined;modal=undefined;busy=false;tone('heat');void changed();}
-async function performEnd(){if(!engine||busy||modal||engine.run.pending||input.dragging)return;selected=undefined;target=undefined;
- if(engine.b.powers.some(c=>c.id==='C22')&&engine.b.hand.some(c=>!CARDS[c.id].retain)){engine.endTurn();void changed();return;}
- const active=engine,epoch=actionEpoch;busy=true;refreshInput();world.enemyMotion(engine.living().filter(e=>engine!.action(e).damage).map(e=>e.uid));tone('end');await motion.wait(reduced?30:200);if(engine!==active||epoch!==actionEpoch)return;engine.endTurn();await changed();
+
+function paintActions(): void {
+  const battle = state.journey?.run.battle;
+  const canAct = !!battle && !state.busy && state.journey?.run.phase === 'battle';
+  const vent = element<HTMLButtonElement>('vent-button');
+  vent.disabled = !canAct || !battle || battle.vented || battle.heat <= 0;
+  element('vent-label').textContent = battle && battle.heat > 0 && !battle.vented ? `${t('vent')} +${battle.heat}` : t('vent');
+  element<HTMLButtonElement>('end-button').disabled = !canAct;
+  element('end-label').textContent = t('endTurn');
+  element('draw-count').textContent = String(battle?.draw.length ?? 0);
+  element('discard-count').textContent = String(battle?.discard.length ?? 0);
+  for (const pile of document.querySelectorAll<HTMLButtonElement>('.pile')) {
+    const name = pile.dataset.pile === 'draw' ? t('drawPile') : t('discardPile');
+    const count = pile.dataset.pile === 'draw' ? battle?.draw.length ?? 0 : battle?.discard.length ?? 0;
+    pile.setAttribute('aria-label', `${name}, ${t('cardsCount', { count })}`);
+  }
 }
-async function playCard(cardUid:number,targetUid?:number,ghost?:HTMLElement){if(!engine||busy||modal||engine.run.pending||engine.run.screen!=='battle'){ghost?.remove();return;}const c=engine.b.hand.find(c=>c.uid===cardUid),el=app.querySelector<HTMLElement>(`.hand .card[data-uid="${cardUid}"]`);if(!c||!el){ghost?.remove();return;}const reason=engine.canPlay(c);if(reason||CARDS[c.id].target&&targetUid===undefined){ghost?.remove();notify(reason??'Choose an enemy.');tone('reject');return;}
- const active=engine,epoch=actionEpoch,p=positions(innerWidth,innerHeight,engine.run),enemy=p.enemies.find(e=>e.uid===targetUid),destination=enemy?{x:enemy.x,y:enemy.y-enemy.height*.55}:CARDS[c.id].kind==='攻击'?{x:p.enemies.reduce((sum,e)=>sum+e.x,0)/Math.max(1,p.enemies.length),y:p.hero.y-p.hero.height*.5}:{x:p.hero.x,y:p.hero.y-p.hero.height*.5};
- busy=true;refreshInput();if(CARDS[c.id].kind==='攻击')world.playerMotion();await motion.fly(el,destination,ghost);if(engine!==active||epoch!==actionEpoch)return;
- if(engine.play(cardUid,targetUid)){motion.consumed.add(cardUid);selected=undefined;target=undefined;if(CARDS[c.id].kind!=='攻击')motion.burst(destination,'#78d6b6');await changed();}else{busy=false;render();}
+
+// ----- Cards -----
+
+function cardHtml(card: Card, options: { playable?: boolean; selected?: boolean; blazing?: boolean; value?: number | null; tag?: string } = {}): string {
+  const def = CARDS[card.id];
+  const heat = heatOf(card);
+  const lines = cardLines(language(), card.id).map((line) => {
+    const lit = line.blaze && options.blazing;
+    return `<span class="${line.blaze ? `blaze${lit ? ' lit' : ''}` : ''}">${line.text}</span>`;
+  });
+  if (options.value !== undefined && options.value !== null && (def.special === 'backdraft' || def.special === 'discharge')) {
+    lines.push(`<span class="live">= ${options.value}</span>`);
+  }
+  const classes = ['card', card.id === 'ash' ? 'ash' : '', card.tempered ? 'tempered' : '', options.selected ? 'selected' : '', options.playable === false ? 'unplayable' : ''];
+  const label = t('cardLabel', { name: CARD_NAMES[language()][card.id], heat, text: cardLines(language(), card.id).map((line) => line.text).join(' ') });
+  return `
+    <button class="${classes.join(' ')}" data-uid="${card.uid}" aria-label="${label}" ${options.tag ?? ''}>
+      <img class="card-frame" src="${ART.cardFrame}" alt="">
+      <img class="card-art" src="${cardArt(card.id)}" alt="">
+      <span class="card-heat${heat < 0 ? ' cool' : ''}">${heat > 0 ? heat : heat < 0 ? `−${-heat}` : '0'}</span>
+      ${card.tempered ? `<img class="card-tempered" src="${ICONS.anvil}" alt="${t('tempered')}">` : ''}
+      <span class="card-body">
+        <span class="card-name">${CARD_NAMES[language()][card.id]}</span>
+        <span class="card-text">${lines.join('')}</span>
+      </span>
+    </button>`;
 }
-function playSelected(uid?:number){if(selected!==undefined)void playCard(selected,uid);}
-async function collectReward(){if(!engine||!rewardSelected||busy)return;const active=engine,epoch=actionEpoch,id=rewardSelected,el=app.querySelector<HTMLElement>('.choice-cards .card.selected'),deck=app.querySelector<HTMLElement>('.hud-right [data-action="deck"]');busy=true;refreshInput();if(el&&deck)await motion.fly(el,center(deck.getBoundingClientRect()));if(engine!==active||epoch!==actionEpoch)return;engine.chooseReward(id);rewardSelected=undefined;await changed();}
-function dispatch(action:string){
- const [name,arg]=action.split(':');const r=engine?.run;
- if(busy)return;
- if(r?.pending&&!['pending','pending-skip'].includes(name))return;
- switch(name){
-  case 'new':start();return;case 'same-seed':start(r?.seed);return;
-  case 'continue':{const saved=loadSave();if(saved){engine=new Engine(saved.seed,saved);selected=undefined;modal=undefined;render();}return;}
-  case 'title':save();engine=undefined;selected=undefined;modal=undefined;render();return;
-  case 'close':modal=undefined;render();return;
-  case 'toggle-sound':muted=!muted;break;case 'toggle-motion':reduced=!reduced;break;
-  case 'home':case 'settings':case 'rules':case 'relics':case 'heat-info':case 'powers':case 'deck':case 'draw':case 'discard':case 'exhaust':case 'log':case 'new-confirm':modal=name;render();return;
- }
- if(name==='toggle-sound'||name==='toggle-motion'){try{localStorage.setItem(SETTINGS,JSON.stringify({muted,reduced}));}catch{}render();return;}
- if(!engine||!r)return;
- switch(name){
-  case 'forge':engine.forge(arg);break;
-  case 'node':if(!engine.enter(arg)){const n=r.map.find(n=>n.id===arg);notify(n?`${NODE_INFO[n.kind].name} — ${NODE_INFO[n.kind].hint} Choose a glowing node.`:'Choose a connected node.');return;}break;
-  case 'select':{const c=engine.b.hand.find(c=>c.uid===Number(arg));if(!c)return;const reason=engine.canPlay(c);if(reason){notify(reason);tone('reject');motion.pulse(`.hand .card[data-uid="${c.uid}"]`,'#d66a50');return;}selected=selected===c.uid?undefined:c.uid;target=engine.living()[0]?.uid;tone('select');render();return;}
-  case 'target':target=Number(arg);if(selected!==undefined){playSelected(target);}else{const e=engine.b.enemies.find(e=>e.uid===target);if(e)notify(`${ENEMIES[e.id].name} — next: ${engine.intention(e)}`);}return;
-  case 'self':{const c=engine.b.hand.find(c=>c.uid===selected);if(c&&!CARDS[c.id].target)playSelected();return;}
-  case 'play':playSelected();return;
-  case 'vent':if(!engine.vent())return;tone('vent');break;
-  case 'end':performEnd();return;
-  case 'reward':rewardSelected=arg;tone();render();return;
-  case 'reward-confirm':void collectReward();return;
-  case 'reward-skip':engine.chooseReward();rewardSelected=undefined;break;
-  case 'rest':engine.rest(arg as 'heal'|'upgrade');break;
-  case 'buy':if(!engine.buy(Number(arg)))notify('Not enough gold, or this item is sold out.');else tone();break;
-  case 'buy-relic':engine.buyRelic();break;case 'remove':engine.removeCard();break;case 'leave':engine.leave();break;
-  case 'event':engine.eventChoice(Number(arg));break;case 'chest':engine.chest();break;
-  case 'pending':{const type=r.pending?.type;if(type==='retain')motion.kept.add(Number(arg));if(engine.choosePending(Number(arg))&&type==='upgrade'){motion.pop('Upgraded',{x:innerWidth*.5,y:innerHeight*.45},'#e7bc80');tone('reward');}break;}case 'pending-skip':engine.choosePending();break;
- }
- changed();
+
+function paintHand(): void {
+  const journey = state.journey;
+  const battle = journey?.run.battle;
+  if (!journey || !battle || state.foesActing) {
+    hand.innerHTML = '';
+    hideDetail();
+    return;
+  }
+  const blazing = journey.blazing();
+  hand.innerHTML = battle.hand.map((card) => cardHtml(card, {
+    playable: !state.busy && journey.playBlock(card) === null,
+    selected: state.selected === card.uid,
+    blazing,
+    value: journey.cardValue(card),
+  })).join('');
+  paintDetail();
 }
-app.addEventListener('click',ev=>{const node=(ev.target as HTMLElement).closest<HTMLButtonElement>('[data-action]');if(node&&!node.disabled)dispatch(node.dataset.action!);});
-const input=cardInput({root:app,blocked:()=>busy||!!modal||!!engine?.run.pending||engine?.run.screen!=='battle',selected:()=>selected,card:uid=>{const c=engine?.run.battle?.hand.find(c=>c.uid===uid);return c?{target:!!CARDS[c.id].target,kind:CARDS[c.id].kind,reason:engine!.canPlay(c)}:undefined;},select:uid=>{selected=uid;target=undefined;tone('select');app.querySelectorAll<HTMLElement>('.hand .card').forEach(el=>el.classList.toggle('selected',Number(el.dataset.uid)===uid));const c=engine!.b.hand.find(c=>c.uid===uid)!;app.querySelectorAll<HTMLElement>('.enemy-target').forEach(el=>{el.classList.toggle('targeting',!!CARDS[c.id].target);el.querySelector('.damage-preview')?.remove();if(CARDS[c.id].kind==='攻击'){const e=engine!.b.enemies.find(e=>e.uid===Number(el.dataset.action!.split(':')[1]))!;const preview=document.createElement('div');preview.className='damage-preview';preview.textContent=engine!.preview(c,e).replace(' damage · ',' → −').replace(' HP lost','');el.querySelector('.actor-bar')?.append(preview);}});},play:(uid,targetUid,ghost)=>{void playCard(uid,targetUid,ghost);},cancel:()=>{selected=undefined;target=undefined;render();},reject:message=>{notify(message);tone('reject');}});
-window.addEventListener('keydown',ev=>{
- if(ev.repeat&&(ev.key==='Enter'||ev.key.toLowerCase()==='e'))return;
- if(ev.defaultPrevented||input.dragging||['INPUT','TEXTAREA'].includes((ev.target as HTMLElement)?.tagName))return;
- if(ev.key==='Escape'){if(busy||engine?.run.pending)return;modal=undefined;selected=undefined;target=undefined;render();return;}
- if(modal||busy||!engine||engine.run.pending||engine.run.screen!=='battle')return;
- if(/^[0-9]$/.test(ev.key)){const i=ev.key==='0'?9:Number(ev.key)-1;const c=engine.b.hand[i];if(c)dispatch(`select:${c.uid}`);}
- if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){ev.preventDefault();const ids=engine.living().map(e=>e.uid);const index=Math.max(0,ids.indexOf(target??-1));target=ids[(index+(ev.key==='ArrowRight'?1:-1)+ids.length)%ids.length];render();}
- if(ev.key==='Enter'&&selected!==undefined){ev.preventDefault();const c=engine.b.hand.find(c=>c.uid===selected)!;playSelected(CARDS[c.id].target?target:undefined);}
- if(ev.key.toLowerCase()==='e'&&selected===undefined){ev.preventDefault();performEnd();}
+
+function paintDetail(): void {
+  const journey = state.journey;
+  const card = journey?.run.battle?.hand.find((item) => item.uid === state.selected);
+  const detail = element('card-detail');
+  if (!card || !journey || !shell.classList.contains('narrow')) {
+    hideDetail();
+    return;
+  }
+  detail.hidden = false;
+  detail.innerHTML = cardHtml(card, { blazing: journey.blazing(), value: journey.cardValue(card), tag: 'tabindex="-1"' });
+}
+
+function hideDetail(): void {
+  element('card-detail').hidden = true;
+}
+
+// ----- Foe plates -----
+
+function paintPlates(): void {
+  const journey = state.journey;
+  const battle = journey?.run.battle;
+  if (!journey || !battle || !state.layout || state.title) {
+    plates.innerHTML = '';
+    return;
+  }
+  const narrow = shell.classList.contains('narrow');
+  const minTop = narrow ? 120 : 150;
+  const targeting = state.selected !== null && needsTarget(battle.hand.find((card) => card.uid === state.selected)?.id ?? 'ash') && journey.living().length > 1;
+  const html: string[] = [];
+  for (const foe of battle.foes) {
+    const box = state.layout.foes.get(foe.uid);
+    const live = shown.foes.get(foe.uid);
+    if (!box || !live || !live.alive) continue;
+    const move = journey.nextMove(foe);
+    const damage = journey.nextAttack(foe);
+    const intentParts: string[] = [];
+    if (move.inhale) intentParts.push(`<span class="intent-part"><img src="${ICONS.flame}" alt=""><img class="inhale-arrow" src="${ICONS.steam}" alt=""></span>`);
+    if (move.attack !== undefined) intentParts.push(`<span class="intent-part attack"><img src="${ICONS.attack}" alt=""><b>${damage}${move.hits ? `×${move.hits}` : ''}</b></span>`);
+    if (move.guard) intentParts.push(`<span class="intent-part"><img src="${ICONS.guard}" alt=""><b>${move.guard}</b></span>`);
+    if (move.smother) intentParts.push(`<span class="intent-part smother"><img src="${ICONS.flame}" alt=""><b>+${move.smother}</b></span>`);
+    if (move.ash) intentParts.push(`<span class="intent-part"><img src="${ICONS.ash}" alt=""><b>${move.ash}</b></span>`);
+    const intentText = describeMove(language(), move, damage);
+    const name = FOE_NAMES[language()][foe.id];
+    const top = Math.max(minTop, box.top);
+    const statuses = [
+      live.guard > 0 ? `<span class="status guard"><img src="${ICONS.guard}" alt="${t('guard')}"><b>${live.guard}</b></span>` : '',
+      live.scorch > 0 ? `<span class="status scorch"><img src="${ICONS.scorch}" alt="${t('scorch')}"><b>${live.scorch}</b></span>` : '',
+      live.fury ? `<span class="status fury">${t('fury')}</span>` : '',
+    ].join('');
+    html.push(`
+      <button class="foe-hit${targeting ? ' targeting' : ''}${state.target === foe.uid ? ' aimed' : ''}" data-foe="${foe.uid}"
+        style="left:${box.x - box.width / 2}px;top:${box.top}px;width:${box.width}px;height:${box.bottom - box.top}px"
+        aria-label="${t('foeLabel', { name, hp: live.hp, max: foe.maxHp, intent: intentText })}"></button>
+      <div class="foe-plate${targeting ? ' targeting' : ''}${targeting && state.target === foe.uid ? ' aimed' : ''}" data-plate="${foe.uid}" style="left:${box.x}px;top:${top}px">
+        <div class="intent" title="${intentText}" ${state.busy ? 'hidden' : ''}>${intentParts.join('')}</div>
+        <div class="foe-name">${name}</div>
+        <div class="bar"><i style="width:${(live.hp / foe.maxHp) * 100}%"></i><b>${live.hp} / ${foe.maxHp}</b></div>
+        <div class="statuses">${statuses}</div>
+      </div>`);
+  }
+  const hero = state.layout.hero;
+  if (shown.steam > 0) {
+    html.push(`<div class="steam-badge" style="left:${hero.x + hero.width * 0.38}px;top:${hero.top + (hero.bottom - hero.top) * 0.25}px" title="${t('steam')}">
+      <img src="${ICONS.steam}" alt=""><b>${shown.steam}</b></div>`);
+  }
+  plates.innerHTML = html.join('');
+}
+
+// ----- Whole screen -----
+
+function syncShown(): void {
+  const run = state.journey?.run;
+  shown.hp = run?.hp ?? MAX_HP;
+  shown.heat = run?.battle?.heat ?? 0;
+  shown.steam = run?.battle?.steam ?? 0;
+  shown.foes.clear();
+  for (const foe of run?.battle?.foes ?? []) {
+    shown.foes.set(foe.uid, { hp: foe.hp, guard: foe.guard, scorch: foe.scorch, alive: foe.hp > 0, fury: foe.fury > 0 });
+  }
+}
+
+function paintHud(): void {
+  paintHp();
+  paintFurnace();
+  paintPlates();
+}
+
+function render(): void {
+  document.documentElement.lang = language() === 'zh' ? 'zh-CN' : 'en';
+  shell.classList.toggle('zh', language() === 'zh');
+  document.title = t('gameTitle');
+  const run = state.journey?.run;
+  const inBattle = !!run?.battle && run.phase === 'battle' && !state.title;
+  shell.classList.toggle('in-battle', inBattle);
+  shell.classList.toggle('on-title', state.title);
+  if (stageReady) {
+    stage.scene.setFoes(inBattle && run?.battle ? run.battle.foes.map((foe) => ({ uid: foe.uid, id: foe.id, alive: foe.hp > 0 })) : []);
+  }
+  paintSound();
+  paintRoute();
+  paintHud();
+  paintActions();
+  paintHand();
+  paintScreen();
+  paintModal();
+}
+
+// ----- Screens over the stage -----
+
+function paintScreen(): void {
+  const run = state.journey?.run;
+  let html = '';
+  if (state.title) html = titleScreen();
+  else if (run?.phase === 'reward') html = rewardScreen(run);
+  else if (run?.phase === 'depot') html = depotScreen(run);
+  else if (run?.phase === 'temper' || run?.phase === 'strip') html = pickScreen(run);
+  else if (run?.phase === 'won' || run?.phase === 'lost') html = finishScreen(run);
+  screen.hidden = !html;
+  screen.innerHTML = html;
+  screen.className = `screen${html ? ` screen-${state.title ? 'title' : run?.phase}` : ''}`;
+}
+
+function titleScreen(): string {
+  const run = save.run;
+  const resumable = run && run.phase !== 'won' && run.phase !== 'lost';
+  const record = [save.best ? t('best', { stop: save.best, total: ROUTE.length }) : '', save.wins ? t('wins', { wins: save.wins }) : ''].filter(Boolean).join(' · ');
+  return `
+    <div class="title-block">
+      <h1 class="logo">${t('gameTitle')}</h1>
+      <p class="tagline">${t('tagline')}</p>
+      <div class="title-buttons">
+        ${resumable ? `<button class="button ember-button big" data-action="continue">${t('continueRun')}</button>` : ''}
+        <button class="button ${resumable ? 'iron-button' : 'ember-button'} big" data-action="new-run">${t('newRun')}</button>
+      </div>
+      <div class="title-links">
+        <button class="button iron-button" data-action="help">${t('howToPlay')}</button>
+      </div>
+      ${record ? `<p class="record">${record}</p>` : ''}
+    </div>`;
+}
+
+function rewardScreen(run: Run): string {
+  const cards = run.reward.map((id, index) => cardHtml({ uid: -1 - index, id, tempered: false }, { tag: `data-reward="${id}"` })).join('');
+  return `
+    <div class="panel choice-panel">
+      <h2>${t('rewardTitle')}</h2>
+      <div class="choice-cards">${cards}</div>
+      <button class="button iron-button" data-action="skip">${t('skip')}</button>
+    </div>`;
+}
+
+function depotScreen(run: Run): string {
+  const option = (key: 'mend' | 'temper' | 'strip', icon: string, body: string, enabled: boolean) => `
+    <button class="depot-option" data-depot="${key}" ${enabled ? '' : 'disabled'}>
+      <img src="${icon}" alt="">
+      <b>${t(key)}</b>
+      <span>${body}</span>
+    </button>`;
+  return `
+    <div class="panel choice-panel">
+      <h2>${t('depot')}</h2>
+      <div class="depot-options">
+        ${option('mend', ICONS.kettle, t('mendText', { amount: Math.min(MEND, MAX_HP - run.hp) || MEND }), run.hp < MAX_HP)}
+        ${option('temper', ICONS.anvil, t('temperText'), run.deck.some(canTemper))}
+        ${option('strip', ICONS.discard, t('stripText'), run.deck.length > MIN_DECK)}
+      </div>
+    </div>`;
+}
+
+function pickScreen(run: Run): string {
+  const temper = run.phase === 'temper';
+  const cards = sortCards(run.deck).map((card) => cardHtml(card, { playable: temper ? canTemper(card) : true, tag: `data-pick="${card.uid}" ${temper && !canTemper(card) ? 'disabled' : ''}` })).join('');
+  return `
+    <div class="panel choice-panel wide">
+      <h2>${temper ? t('pickTemper') : t('pickStrip')}</h2>
+      <div class="card-grid">${cards}</div>
+      <button class="button iron-button" data-action="depot-back">${t('back')}</button>
+    </div>`;
+}
+
+function finishScreen(run: Run): string {
+  const won = run.phase === 'won';
+  return `
+    <div class="panel finish-panel">
+      <img class="finish-icon" src="${won ? ICONS.laurel : ICONS.lantern}" alt="">
+      <h2>${won ? t('wonTitle') : t('lostTitle')}</h2>
+      <p>${won ? t('wonLine') : t('lostLine', { stop: run.stop + 1, total: ROUTE.length })}</p>
+      <div class="stats">
+        <div><span>${t('turns')}</span><b>${run.stats.turns}</b></div>
+        <div><span>${t('damage')}</span><b>${run.stats.damage}</b></div>
+        <div><span>${t('vents')}</span><b>${run.stats.vents}</b></div>
+      </div>
+      <div class="title-buttons">
+        <button class="button ember-button big" data-action="new-run">${t('newRun')}</button>
+        <button class="button iron-button" data-action="to-title">${t('toTitle')}</button>
+      </div>
+    </div>`;
+}
+
+function sortCards(cards: Card[]): Card[] {
+  const order = Object.keys(CARDS);
+  return [...cards].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id) || Number(b.tempered) - Number(a.tempered));
+}
+
+// ----- Dialogs -----
+
+function paintModal(): void {
+  let html = '';
+  if (state.dialog === 'settings') html = settingsDialog();
+  else if (state.dialog === 'help') html = helpDialog();
+  else if (state.dialog === 'confirm') html = confirmDialog();
+  else if (state.dialog === 'pile') html = pileDialog();
+  modal.hidden = !html;
+  modal.innerHTML = html;
+}
+
+const closeButton = () => `<button class="close-button" data-action="close" aria-label="${t('close')}"></button>`;
+
+function settingsDialog(): string {
+  const toggle = (key: 'sound' | 'motion', on: boolean) => `
+    <button class="setting-row" data-toggle="${key}" role="switch" aria-checked="${on}">
+      <span>${t(key)}</span><span class="switch${on ? ' on' : ''}"><i></i></span>
+    </button>`;
+  const languages = (['en', 'zh'] as Language[]).map((code) => `
+    <button class="choice${language() === code ? ' chosen' : ''}" data-language="${code}" aria-pressed="${language() === code}">${code === 'en' ? 'English' : '中文'}</button>`).join('');
+  return `
+    <div class="panel dialog" role="dialog" aria-modal="true" aria-label="${t('settings')}">
+      ${closeButton()}
+      <h2>${t('settings')}</h2>
+      ${toggle('sound', !save.settings.muted)}
+      ${toggle('motion', save.settings.motion)}
+      <div class="setting-row static"><span>${t('language')}</span><span class="choices">${languages}</span></div>
+      ${state.title ? '' : `<button class="button iron-button wide-button" data-action="to-title">${t('toTitle')}</button>`}
+    </div>`;
+}
+
+function helpDialog(): string {
+  const rules = (['rule1', 'rule2', 'rule3', 'rule4', 'rule5'] as const).map((key, index) => {
+    const icon = [ICONS.flame, ICONS.flame, ICONS.steam, ICONS.flame, ICONS.scorch][index];
+    return `<li><img src="${icon}" alt="">${t(key)}</li>`;
+  }).join('');
+  return `
+    <div class="panel dialog" role="dialog" aria-modal="true" aria-label="${t('howToPlay')}">
+      ${closeButton()}
+      <h2>${t('howToPlay')}</h2>
+      <ul class="rules">${rules}</ul>
+    </div>`;
+}
+
+function confirmDialog(): string {
+  return `
+    <div class="panel dialog" role="alertdialog" aria-modal="true">
+      <p class="confirm-text">${t('startOver')}</p>
+      <div class="title-buttons">
+        <button class="button ember-button" data-action="confirm-new">${t('confirm')}</button>
+        <button class="button iron-button" data-action="close">${t('cancel')}</button>
+      </div>
+    </div>`;
+}
+
+function pileDialog(): string {
+  const run = state.journey?.run;
+  const battle = run?.battle;
+  const cards = state.pile === 'draw' ? battle?.draw ?? [] : state.pile === 'discard' ? battle?.discard ?? [] : run?.deck ?? [];
+  const title = state.pile === 'draw' ? t('drawPile') : state.pile === 'discard' ? t('discardPile') : t('deck');
+  return `
+    <div class="panel dialog wide" role="dialog" aria-modal="true" aria-label="${title}">
+      ${closeButton()}
+      <h2>${title} <small>${t('cardsCount', { count: cards.length })}</small></h2>
+      <div class="card-grid">${sortCards(cards).map((card) => cardHtml(card, { tag: 'tabindex="-1"' })).join('')}</div>
+    </div>`;
+}
+
+// ----- Feedback -----
+
+let toastTimer = 0;
+function toast(message: string): void {
+  const el = element('toast');
+  el.textContent = message;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => { el.hidden = true; }, 2600);
+}
+
+async function banner(message: string): Promise<void> {
+  const el = element('banner');
+  el.textContent = message;
+  el.hidden = false;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+  await wait(700);
+  el.hidden = true;
+}
+
+// ----- Playing out events -----
+
+async function playEvents(events: GameEvent[]): Promise<void> {
+  for (const event of events) {
+    switch (event.kind) {
+      case 'play':
+        audio.play();
+        if (CARDS[event.card].damage !== undefined || CARDS[event.card].special === 'backdraft' || CARDS[event.card].special === 'discharge') {
+          stage.scene.heroStrike(state.target);
+          await wait(110);
+        }
+        break;
+      case 'heat': {
+        const wasBlazing = shown.heat >= BLAZE_AT;
+        shown.heat = event.heat;
+        if (!wasBlazing && event.heat >= BLAZE_AT) audio.ignite();
+        paintFurnace();
+        break;
+      }
+      case 'hit':
+        if (event.target === 'hero') {
+          shown.hp = event.hp;
+          shown.steam = Math.max(0, shown.steam - event.absorbed);
+          stage.scene.hit(null, event.amount, event.absorbed);
+          if (event.amount > 0) audio.hurt(); else audio.blocked();
+          paintHp();
+          paintPlates();
+          await wait(280);
+        } else {
+          const foe = shown.foes.get(event.target);
+          if (foe) {
+            foe.hp = event.hp;
+            foe.guard = Math.max(0, foe.guard - event.absorbed);
+          }
+          stage.scene.hit(event.target, event.amount, event.absorbed, event.scorch ? 'scorch' : 'hit');
+          if (event.scorch) audio.scorch(); else if (event.amount > 0) audio.hit(); else audio.blocked();
+          paintPlates();
+          await wait(event.scorch ? 260 : 170);
+        }
+        break;
+      case 'steam':
+        shown.steam = event.steam;
+        stage.scene.steam(false);
+        audio.steam();
+        paintPlates();
+        await wait(120);
+        break;
+      case 'vent':
+        stage.scene.steam(true);
+        audio.steam();
+        await wait(260);
+        break;
+      case 'scorch': {
+        const foe = shown.foes.get(event.foe);
+        if (foe) foe.scorch = event.stacks;
+        paintPlates();
+        break;
+      }
+      case 'draw':
+        break;
+      case 'foeTurn': {
+        const foe = shown.foes.get(event.foe);
+        if (foe) foe.guard = 0;
+        paintPlates();
+        document.querySelector(`[data-plate="${event.foe}"]`)?.classList.add('acting');
+        if (event.attacks) stage.scene.foeStrike(event.foe);
+        await wait(event.attacks ? 150 : 260);
+        break;
+      }
+      case 'guard': {
+        const foe = shown.foes.get(event.foe);
+        if (foe) foe.guard = event.guard;
+        stage.scene.guard(event.foe);
+        audio.blocked();
+        paintPlates();
+        await wait(260);
+        break;
+      }
+      case 'inhale': {
+        const foe = shown.foes.get(event.foe);
+        if (foe) foe.guard += event.amount;
+        stage.scene.inhale(event.foe);
+        audio.steam();
+        await wait(480);
+        paintPlates();
+        break;
+      }
+      case 'scald':
+        shown.hp = event.hp;
+        stage.scene.hit(null, event.amount, 0, 'scorch');
+        audio.hurt();
+        paintHp();
+        await wait(300);
+        break;
+      case 'ash':
+        audio.play();
+        await wait(220);
+        paintActions();
+        break;
+      case 'fury': {
+        const foe = shown.foes.get(event.foe);
+        if (foe) foe.fury = true;
+        paintPlates();
+        await wait(300);
+        break;
+      }
+      case 'defeat': {
+        const foe = shown.foes.get(event.foe);
+        if (foe) foe.alive = false;
+        stage.scene.defeat(event.foe);
+        paintPlates();
+        await wait(360);
+        break;
+      }
+      case 'victory':
+        audio.victory();
+        await wait(700);
+        break;
+      case 'death':
+        stage.scene.heroDown();
+        audio.defeat();
+        await wait(1000);
+        break;
+    }
+  }
+}
+
+/** Runs a game action, animates its events, then saves and repaints. */
+async function act(action: () => GameEvent[], foesActing = false): Promise<void> {
+  if (state.busy || !state.journey) return;
+  const before = state.journey.run.stop;
+  const wasBattle = state.journey.run.phase === 'battle';
+  const events = action();
+  if (!events.length) return;
+  state.busy = true;
+  state.foesActing = foesActing;
+  state.selected = null;
+  hideDetail();
+  persist();
+  paintHand();
+  paintActions();
+  paintPlates();
+  await playEvents(events);
+  state.busy = false;
+  state.foesActing = false;
+  state.target = null;
+  finishRunIfOver(wasBattle);
+  syncShown();
+  render();
+  if (foesActing && state.journey?.run.phase === 'battle' && state.journey.run.stop === before) {
+    audio.turn();
+    void banner(t('yourTurn'));
+  }
+}
+
+/** Counts a won run once, when the final fight ends. */
+function finishRunIfOver(wasBattle: boolean): void {
+  if (wasBattle && state.journey?.run.phase === 'won') {
+    save.wins += 1;
+    save.best = ROUTE.length;
+  }
+  persist();
+}
+
+// ----- Actions -----
+
+function startRun(): void {
+  stage?.scene.resetHero();
+  state.journey = new Journey(newRun((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0));
+  state.title = false;
+  state.dialog = null;
+  state.selected = null;
+  persist();
+  syncShown();
+  render();
+  void banner(t('stop', { stop: 1, total: ROUTE.length }));
+}
+
+function enterNextStop(previousStop: number): void {
+  stage?.scene.resetHero();
+  persist();
+  syncShown();
+  render();
+  const run = state.journey?.run;
+  if (run && run.phase === 'battle' && run.stop !== previousStop) {
+    const stop = ROUTE[run.stop];
+    void banner(stop.kind === 'boss' ? t('terminus') : t('stop', { stop: run.stop + 1, total: ROUTE.length }));
+  }
+}
+
+function selectCard(uid: number): void {
+  const journey = state.journey;
+  const card = journey?.run.battle?.hand.find((item) => item.uid === uid);
+  if (!journey || !card || state.busy) return;
+  const block = journey.playBlock(card);
+  const narrow = shell.classList.contains('narrow');
+  const living = journey.living();
+  const targeted = needsTarget(card.id) && living.length > 1;
+  // On narrow screens the first tap shows the card; a second tap plays it.
+  if (state.selected !== uid && (narrow || targeted || block)) {
+    state.selected = uid;
+    state.target = targeted ? living[0].uid : null;
+    audio.select();
+    if (block === 'tooHot') toast(t('tooHot'));
+    paintHand();
+    paintPlates();
+    paintFurnace(shown.heat + heatOf(card));
+    return;
+  }
+  if (block) {
+    if (block === 'tooHot') toast(t('tooHot'));
+    return;
+  }
+  if (targeted && state.target === null) return;
+  const target = targeted ? state.target ?? undefined : living[0]?.uid;
+  void act(() => journey.play(uid, target));
+}
+
+function chooseTarget(uid: number): void {
+  const journey = state.journey;
+  if (!journey || state.selected === null || state.busy) return;
+  const card = journey.run.battle?.hand.find((item) => item.uid === state.selected);
+  if (!card || journey.playBlock(card)) return;
+  state.target = uid;
+  void act(() => journey.play(card.uid, uid));
+}
+
+function cancelSelection(): void {
+  state.selected = null;
+  state.target = null;
+  paintHand();
+  paintPlates();
+  paintFurnace();
+}
+
+shell.addEventListener('click', (event) => {
+  audio.unlock();
+  const target = event.target as HTMLElement;
+  const button = target.closest<HTMLElement>('button');
+  if (!button) {
+    if (state.selected !== null && !target.closest('.card-detail')) cancelSelection();
+    return;
+  }
+  const journey = state.journey;
+  const data = button.dataset;
+  if (button.closest('#hand') && data.uid) return selectCard(Number(data.uid));
+  if (data.foe) return chooseTarget(Number(data.foe));
+  if (data.reward && journey) {
+    audio.select();
+    const stop = journey.run.stop;
+    journey.takeReward(data.reward as CardId);
+    return enterNextStop(stop);
+  }
+  if (data.depot && journey) {
+    audio.select();
+    const stop = journey.run.stop;
+    journey.depot(data.depot as 'mend' | 'temper' | 'strip');
+    return enterNextStop(stop);
+  }
+  if (data.pick && journey) {
+    audio.select();
+    const stop = journey.run.stop;
+    journey.pickDeckCard(Number(data.pick));
+    return enterNextStop(stop);
+  }
+  if (data.pile) {
+    state.pile = data.pile as Pile;
+    state.dialog = 'pile';
+    return paintModal();
+  }
+  if (data.toggle) {
+    if (data.toggle === 'sound') {
+      save.settings.muted = !save.settings.muted;
+      audio.setMuted(save.settings.muted);
+    } else {
+      save.settings.motion = !save.settings.motion;
+      stage?.scene.setMotion(save.settings.motion);
+      shell.classList.toggle('still', !save.settings.motion);
+    }
+    persist();
+    paintSound();
+    return paintModal();
+  }
+  if (data.language) {
+    save.settings.language = data.language as Language;
+    persist();
+    return render();
+  }
+  switch (data.action ?? button.id) {
+    case 'continue':
+      state.title = false;
+      syncShown();
+      return render();
+    case 'new-run':
+      if (save.run && save.run.phase !== 'won' && save.run.phase !== 'lost') {
+        state.dialog = 'confirm';
+        return paintModal();
+      }
+      return startRun();
+    case 'confirm-new':
+      return startRun();
+    case 'help':
+      state.dialog = 'help';
+      return paintModal();
+    case 'close':
+      state.dialog = null;
+      return paintModal();
+    case 'to-title':
+      state.title = true;
+      state.dialog = null;
+      if (state.journey && (state.journey.run.phase === 'won' || state.journey.run.phase === 'lost')) {
+        state.journey = null;
+        persist();
+      }
+      stage?.scene.resetHero();
+      syncShown();
+      return render();
+    case 'skip': {
+      if (!journey) return;
+      const stop = journey.run.stop;
+      journey.takeReward(null);
+      return enterNextStop(stop);
+    }
+    case 'depot-back':
+      journey?.backToDepot();
+      return render();
+    case 'sound-button':
+      save.settings.muted = !save.settings.muted;
+      audio.setMuted(save.settings.muted);
+      persist();
+      return paintSound();
+    case 'settings-button':
+      state.dialog = 'settings';
+      return paintModal();
+    case 'vent-button':
+      if (journey) void act(() => journey.vent());
+      return;
+    case 'end-button':
+      if (journey) void act(() => journey.endTurn(), true);
+      return;
+  }
 });
-window.addEventListener('resize',()=>render());window.addEventListener('world-ready',()=>world.sync(engine?.run));
-world.start();
-// Fixed mid-run fixtures are available only in development playtest URLs, with isolated saves.
-if(scenario==='boss'){
- engine=new Engine(42);const r=engine.run;r.current='12-1';r.path=['0-1','1-1','2-1','3-1','4-0','5-0','6-1','7-0','8-0','9-0','10-0','11-1','12-1'];
- r.deck=['C12','C07','C04','C11','C24','C03','C13','C19','C20','C17'].map(id=>({...engine!.makeCard(id),upgraded:true}));r.relics=[0,1,4,7];engine.startBattle(['boss']);
- const initial=['C12','C07','C04','C11','C24'];engine.b.hand=initial.map(id=>({...r.deck.find(c=>c.id===id)!}));engine.b.draw=r.deck.filter(c=>!initial.includes(c.id)).map(c=>({...c}));engine.b.discard=[];engine.b.enemies[0].hp=78;engine.b.heat=4;
-}else if(scenario==='cards'){
- engine=new Engine(42);engine.forge('C01');engine.enter('1-1');engine.run.deck=Object.keys(CARDS).flatMap(id=>[false,true].map(upgraded=>({...engine!.makeCard(id),upgraded})));engine.b.hand=['C12','C15','C17','C21','C22'].map(id=>({...engine!.makeCard(id),upgraded:true}));engine.b.energy=10;
-}else if(scenario==='fatal'){
- engine=new Engine(42);engine.forge('C01');engine.enter('1-1');engine.run.hp=3;engine.b.heat=6;
-}else if(scenario==='services'){
- engine=new Engine(42);engine.forge('C01');engine.run.current='2-1';engine.enter('3-1');engine.run.gold=240;
-}else if(scenario==='rest'||scenario==='chest'){
- engine=new Engine(42);engine.forge('C01');engine.run.hp=35;engine.run.current=scenario==='rest'?'10-0':'5-0';engine.enter(scenario==='rest'?'11-1':'6-1');
+
+hand.addEventListener('pointerover', (event) => {
+  const card = (event.target as HTMLElement).closest<HTMLElement>('.card');
+  const journey = state.journey;
+  if (!card || !journey || state.busy || state.selected !== null) return;
+  const item = journey.run.battle?.hand.find((entry) => entry.uid === Number(card.dataset.uid));
+  if (item) paintFurnace(shown.heat + heatOf(item));
+});
+hand.addEventListener('pointerleave', () => {
+  if (state.selected === null) paintFurnace();
+});
+modal.addEventListener('click', (event) => {
+  if (event.target === modal) {
+    state.dialog = null;
+    paintModal();
+  }
+});
+
+window.addEventListener('keydown', (event) => {
+  const journey = state.journey;
+  if (event.key === 'Escape') {
+    if (state.dialog) {
+      state.dialog = null;
+      paintModal();
+    } else if (state.selected !== null) {
+      cancelSelection();
+    }
+    return;
+  }
+  if (state.dialog || state.title || !journey?.run.battle || state.busy || event.ctrlKey || event.metaKey || event.altKey) return;
+  const battle = journey.run.battle;
+  const number = Number(event.key);
+  if (number >= 1 && number <= 9 && battle.hand[number - 1]) {
+    event.preventDefault();
+    const uid = battle.hand[number - 1].uid;
+    if (state.selected === uid) selectCard(uid);
+    else {
+      state.selected = uid;
+      const card = battle.hand[number - 1];
+      state.target = needsTarget(card.id) && journey.living().length > 1 ? journey.living()[0].uid : null;
+      audio.select();
+      paintHand();
+      paintPlates();
+      paintFurnace(shown.heat + heatOf(card));
+    }
+  } else if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && state.selected !== null && state.target !== null) {
+    event.preventDefault();
+    const living = journey.living();
+    const index = living.findIndex((foe) => foe.uid === state.target);
+    state.target = living[(index + (event.key === 'ArrowRight' ? 1 : living.length - 1)) % living.length].uid;
+    paintPlates();
+  } else if (event.key === 'Enter' && state.selected !== null) {
+    event.preventDefault();
+    const card = battle.hand.find((item) => item.uid === state.selected);
+    if (card && !journey.playBlock(card)) void act(() => journey.play(card.uid, state.target ?? journey.living()[0]?.uid));
+  } else if (event.key.toLowerCase() === 'v') {
+    void act(() => journey.vent());
+  } else if (event.key.toLowerCase() === 'e') {
+    void act(() => journey.endTurn(), true);
+  }
+});
+
+// ----- Start -----
+
+shell.classList.toggle('still', !save.settings.motion);
+const view = viewFor();
+if (coverMode) {
+  state.journey = new Journey(stageCover());
+  state.title = false;
 }
+syncShown();
+stage = new Stage(stageHost, view, {
+  motion: save.settings.motion && !coverMode,
+  onLayout: (next) => {
+    state.layout = next;
+    paintPlates();
+  },
+  onReady: () => {
+    stageReady = true;
+    layout();
+    render();
+    if (coverMode) {
+      void document.fonts.ready.then(() => setTimeout(() => document.documentElement.dataset.coverReady = 'true', 600));
+    }
+  },
+});
+if (coverMode) shell.classList.add('cover-shot');
+window.addEventListener('resize', () => {
+  layout();
+  paintHand();
+});
 render();
-// Read-only UI audit complements screenshots; normal input owns all actions.
-function uiAudit(){return {english:!/[\u3400-\u9fff]/.test(app.textContent??''),cardOverflow:Array.from(app.querySelectorAll<HTMLElement>('.card-name,.card-text')).filter(el=>{const b=el.getBoundingClientRect();if(el.classList.contains('card-name'))return el.scrollHeight>el.clientHeight+2||el.scrollWidth>el.clientWidth+2;return Array.from(el.children).some(child=>{const r=child.getBoundingClientRect();return r.top<b.top-2||r.bottom>b.bottom+2;});}).map(el=>({uid:el.closest<HTMLElement>('.card')?.dataset.uid,area:el.className,text:el.textContent})),notices:document.querySelectorAll('.toast').length};}
-// Read-only state for identifying deterministic gameplay boundaries; normal input owns all actions.
-if(import.meta.env.DEV){(globalThis as unknown as {__OHMYGAME_PLAYTEST__:unknown}).__OHMYGAME_PLAYTEST__={snapshot:()=>({viewport:{width:innerWidth,height:innerHeight,contentWidth:document.documentElement.scrollWidth},ui:uiAudit(),fontLoaded:document.fonts.check('16px Georgia'),muted,reduced,feedback:document.querySelectorAll('.feedback-number,.battle-banner,.card-ghost,.motion-spark').length,screen:engine?.run.screen??'menu',modal,busy,selected,drag:input.snapshot,animations:document.getAnimations().filter(a=>a.playState==='running').length,seed:engine?.run.seed,hp:engine?.run.hp,gold:engine?.run.gold,deckCount:engine?.run.deck.length,relics:engine?.run.relics,current:engine?.run.current,available:engine?.available().map(id=>engine?.run.map.find(n=>n.id===id)),pending:engine?.run.pending,reward:engine?.run.reward,shop:engine?.run.shop,event:engine?.run.event,won:engine?.run.won,stats:engine?.run.stats,battle:engine?.run.screen==='battle'?{turn:engine.b.turn,energy:engine.b.energy,heat:engine.b.heat,block:engine.b.player.block,vented:engine.b.vented,hand:engine.b.hand.map(c=>({...c,name:cardName(c),cost:cost(c)})),enemies:engine.b.enemies.map(e=>({...e,name:ENEMIES[e.id].name,intent:engine!.intention(e)})),piles:{draw:engine.b.draw.length,discard:engine.b.discard.length,exhaust:engine.b.exhaust.length},log:engine.b.log.slice(-4)}:undefined}),setSeed:(seed:number)=>{start(seed);},reset:()=>{actionEpoch++;input.cancel();motion.clear();engine=undefined;selected=undefined;modal=undefined;busy=false;displayed=undefined;render();}};}
+
+if (import.meta.env.DEV) {
+  (window as unknown as { __OHMYGAME_PLAYTEST__: unknown }).__OHMYGAME_PLAYTEST__ = {
+    snapshot: () => ({ run: state.journey?.run ?? null, title: state.title, busy: state.busy, layout: state.layout }),
+    journey: () => state.journey,
+    render: () => { syncShown(); render(); },
+    scene: () => stage.scene,
+  };
+}
