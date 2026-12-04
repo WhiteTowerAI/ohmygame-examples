@@ -1,13 +1,12 @@
 import { isLanguage } from '../i18n';
 import type { Language } from '../i18n';
-import { LEVELS } from './levels';
+import { LEVEL_COUNT, LEVELS } from './levels';
 import { evaluate, isRotatable, score, tileMask } from './rules';
 import type { Circuit, Level } from './rules';
-import { SKINS, totalStars } from './save';
 import type { Progress } from './save';
 import type { Hint } from './solver';
 
-export type Overlay = 'result' | 'settings' | 'skins' | null;
+export type Overlay = 'result' | 'settings' | null;
 export interface Change {
   type: 'load' | 'rotate' | 'undo' | 'restart' | 'hint' | 'screen' | 'settings' | 'win';
   cell?: number;
@@ -128,8 +127,8 @@ export class GameSession {
       this.progress.stars[this.levelIndex] = Math.max(this.progress.stars[this.levelIndex], this.earned);
       const best = this.progress.bestMoves[this.levelIndex];
       this.progress.bestMoves[this.levelIndex] = best === null ? this.moves : Math.min(best, this.moves);
-      this.progress.unlocked = Math.max(this.progress.unlocked, Math.min(40, this.levelIndex + 2));
-      this.progress.lastLevel = Math.min(39, this.levelIndex + 1);
+      this.progress.unlocked = Math.max(this.progress.unlocked, Math.min(LEVEL_COUNT, this.levelIndex + 2));
+      this.progress.lastLevel = Math.min(LEVEL_COUNT - 1, this.levelIndex + 1);
       this.store();
       this.emit(change);
       this.emit({ type: 'win', newlyLit: change.newlyLit });
@@ -187,14 +186,5 @@ export class GameSession {
     this.progress.language = language;
     this.store();
     this.emit({ type: 'settings' });
-  }
-
-  setSkin(id: string): boolean {
-    const skin = SKINS.find((skin) => skin.id === id);
-    if (!skin || totalStars(this.progress) < skin.cost) return false;
-    this.progress.skin = id;
-    this.store();
-    this.emit({ type: 'settings' });
-    return true;
   }
 }

@@ -1,302 +1,403 @@
 import Phaser from 'phaser';
-import { ART, BOARD_ART } from './assets';
+import { ART, PART_KEYS } from './art';
 import { BASE_MASK, DIRECTIONS, isRotatable, neighbor, rotateMask, turnsToMask } from './game/rules';
-import geometry from './circuit-art-geometry.json';
-import { SKINS } from './game/save';
-import type { GameSession, Change } from './game/session';
+import type { Change, GameSession } from './game/session';
 
-const COLORS = { current: 0xffd663, core: 0xfff5b7, hint: 0x71e1e1, hover: 0xffffff, keyboard: 0xf5cf68 };
+// The board: a wooden tray with a circuit board inside, cream tiles carrying
+// copper pipes, and painted bulbs, battery and parts. Pipes are drawn in code
+// so their ends always meet at the cell edges; current is a bright core with
+// a glow running through every powered pipe.
+
+const COLOR = {
+  socket: 0x06201c,
+  pipeEdge: 0x4b2a12,
+  pipe: 0xc27a3a,
+  pipeLive: 0xeea24a,
+  shine: 0xf7c48d,
+  brass: 0xd9a743,
+  brassEdge: 0x6b4413,
+  current: 0xfff4cc,
+  glow: 0xffb53d,
+  hint: 0x6fe4ff,
+  select: 0xffffff,
+};
+
+// Share of the tray image taken by its wooden frame, measured from the artwork.
+const TRAY_FRAME = 0.095;
+
+type Point = { x: number; y: number };
+type Path = { points: Point[]; lengths: number[]; total: number };
+
+interface Piece {
+  container: Phaser.GameObjects.Container;
+  pipes: Phaser.GameObjects.Graphics;
+  sprite?: Phaser.GameObjects.Image;
+  glow?: Phaser.GameObjects.Image;
+}
+
+export interface BoardOptions {
+  // A fixed animation time, for a still cover frame.
+  frozenTime?: number;
+}
+
+const DIRECTION_ANGLE = [-90, 0, 90, 180]; // up, right, down, left
 
 export class CircuitScene extends Phaser.Scene {
-  private images: Phaser.GameObjects.Image[] = [];
-  readonly bulbArt = new Map<string, string>([['sunlight', ART['tile-bulb-on']]]);
-  private effects = new Set<Phaser.GameObjects.Image>();
-  private joins!: Phaser.GameObjects.Graphics;
-  private glow!: Phaser.GameObjects.Graphics;
+  private pieces: Piece[] = [];
+  private centres: Point[] = [];
+  private tray!: Phaser.GameObjects.Image;
+  private sockets!: Phaser.GameObjects.Graphics;
+  private current!: Phaser.GameObjects.Graphics;
+  private dots!: Phaser.GameObjects.Graphics;
   private highlights!: Phaser.GameObjects.Graphics;
-  private sparks: { image: Phaser.GameObjects.Image; points: { x: number; y: number }[]; lengths: number[]; totalLength: number; seed: number }[] = [];
-  private positions: { x: number; y: number }[] = [];
-  private cellSize = 0;
-  private stride = 0;
+  private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private paths: Path[] = [];
+  private cell = 0;
+  private gap = 0;
+  private left = 0;
+  private top = 0;
   private hovered = -1;
-  selected = 0;
-  private lastLevel = -1;
-  private lastSkin = '';
+  private builtLevel = -1;
+  private settle?: Phaser.Time.TimerEvent;
   private unsubscribe?: () => void;
+  // The selection outline shows only while the player steers with the keyboard.
+  private steering = false;
+  selected = 0;
   ready = false;
 
-  constructor(
-    private session: GameSession,
-    private onReady: () => void,
-    private onProgress: (amount: number) => void,
-    private onError: (key: string) => void,
-    private onTouch: () => void,
-  ) { super('circuit'); }
+  constructor(private session: GameSession, private options: BoardOptions, private onReady: () => void, private onTouch: () => void) {
+    super('circuit');
+  }
 
   preload(): void {
-    this.load.on('progress', this.onProgress);
-    this.load.on('loaderror', (file: Phaser.Loader.File) => this.onError(file.key));
-    BOARD_ART.forEach((key) => this.load.image(key, ART[key]));
+    for (const key of ['tray', 'tile', 'plate', 'bulbOff', 'bulbOn', 'battery', ...PART_KEYS] as const) this.load.image(key, ART[key]);
   }
 
   create(): void {
-    this.prepareSkins();
-    this.joins = this.add.graphics().setDepth(0);
-    this.glow = this.add.graphics().setDepth(2);
-    this.highlights = this.add.graphics().setDepth(4);
+    this.makeSoftTextures();
+    this.tray = this.add.image(0, 0, 'tray').setDepth(0);
+    this.sockets = this.add.graphics().setDepth(1);
+    this.current = this.add.graphics().setDepth(3).setBlendMode(Phaser.BlendModes.ADD);
+    this.dots = this.add.graphics().setDepth(4).setBlendMode(Phaser.BlendModes.ADD);
+    this.highlights = this.add.graphics().setDepth(6);
+    this.sparks = this.add.particles(0, 0, 'spark', {
+      speed: { min: 60, max: 260 }, lifespan: { min: 380, max: 820 }, scale: { start: 0.6, end: 0 },
+      alpha: { start: 1, end: 0 }, blendMode: Phaser.BlendModes.ADD, tint: [0xffe7a0, 0xffc04a, 0xffffff], emitting: false,
+    }).setDepth(7);
     this.scale.on('resize', () => this.build());
     this.unsubscribe = this.session.subscribe((change) => this.changed(change));
     this.events.once('shutdown', () => this.unsubscribe?.());
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.press(this.cellAt(pointer.x, pointer.y)));
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => this.hover(this.cellAt(pointer.x, pointer.y)));
+    this.input.on('gameout', () => this.hover(-1));
     this.ready = true;
     this.build();
     this.onReady();
+  }
+
+  // Small textures made in code: a soft round glow and a spark.
+  private makeSoftTextures(): void {
+    const glow = this.textures.createCanvas('glow', 128, 128)!;
+    const gradient = glow.context.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gradient.addColorStop(0, 'rgba(255,220,140,0.9)');
+    gradient.addColorStop(0.35, 'rgba(255,180,60,0.4)');
+    gradient.addColorStop(1, 'rgba(255,150,30,0)');
+    glow.context.fillStyle = gradient;
+    glow.context.fillRect(0, 0, 128, 128);
+    glow.refresh();
+    const spark = this.textures.createCanvas('spark', 32, 32)!;
+    const dot = spark.context.createRadialGradient(16, 16, 0, 16, 16, 16);
+    dot.addColorStop(0, 'rgba(255,255,255,1)');
+    dot.addColorStop(0.4, 'rgba(255,230,160,0.8)');
+    dot.addColorStop(1, 'rgba(255,200,80,0)');
+    spark.context.fillStyle = dot;
+    spark.context.fillRect(0, 0, 32, 32);
+    spark.refresh();
   }
 
   private reduced(): boolean {
     return this.session.progress.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  private prepareSkins(): void {
-    const image = this.textures.get('tile-bulb-on').getSourceImage() as HTMLImageElement;
-    for (const skin of SKINS.slice(1)) {
-      const texture = this.textures.createCanvas(`bulb-${skin.id}`, 256, 256)!;
-      const context = texture.context;
-      context.drawImage(image, 0, 0, 256, 256);
-      const data = context.getImageData(0, 0, 256, 256);
-      const color = Phaser.Display.Color.HexStringToColor(skin.color);
-      for (let index = 0; index < data.data.length; index += 4) {
-        const [r, g, b] = [data.data[index], data.data[index + 1], data.data[index + 2]];
-        if (index >= 216 * 256 * 4 || r < 160 || g < 95 || b > g * 0.86 || r < g * 0.9) continue;
-        const bright = Math.max(r, g, b) / 255;
-        data.data[index] = Math.round(color.red * bright);
-        data.data[index + 1] = Math.round(color.green * bright);
-        data.data[index + 2] = Math.round(color.blue * bright);
-      }
-      context.putImageData(data, 0, 0);
-      texture.refresh();
-      this.bulbArt.set(skin.id, texture.canvas.toDataURL('image/png'));
-    }
+  private cellAt(x: number, y: number): number {
+    const size = this.session.level.size;
+    const stride = this.cell + this.gap;
+    const column = Math.floor((x - this.left + this.gap / 2) / stride);
+    const row = Math.floor((y - this.top + this.gap / 2) / stride);
+    return column < 0 || row < 0 || column >= size || row >= size ? -1 : row * size + column;
   }
 
-  private tileTexture(index: number): string {
+  private hover(index: number): void {
+    if (index === this.hovered) return;
+    const previous = this.pieces[this.hovered];
+    if (previous) this.tweens.add({ targets: previous.container, scale: 1, duration: 120 });
+    this.hovered = index;
     const tile = this.session.level.tiles[index];
-    if (tile.kind === 'bulb') {
-      if (!this.session.circuit.lit.has(index)) return 'tile-bulb-off';
-      return this.session.progress.skin === 'sunlight' ? 'tile-bulb-on' : `bulb-${this.session.progress.skin}`;
+    const turnable = !!tile && isRotatable(tile.kind) && this.session.active;
+    this.game.canvas.style.cursor = turnable ? 'pointer' : '';
+    if (turnable && !this.reduced()) this.tweens.add({ targets: this.pieces[index].container, scale: 1.05, duration: 120 });
+  }
+
+  private press(index: number): void {
+    if (index < 0) return;
+    this.onTouch();
+    this.selected = index;
+    this.steering = false;
+    if (!this.session.active) return;
+    const kind = this.session.level.tiles[index].kind;
+    if (!this.session.rotate(index) && kind !== 'empty' && !this.reduced()) {
+      const piece = this.pieces[index];
+      const x = this.centres[index].x;
+      this.tweens.add({ targets: piece.container, x: x + this.cell * 0.04, duration: 45, yoyo: true, repeat: 1, onComplete: () => piece.container.setX(x) });
     }
-    return `tile-${tile.kind}`;
   }
 
   private build(): void {
     if (!this.ready) return;
     this.tweens.killAll();
-    for (const effect of this.effects) effect.destroy();
-    this.effects.clear();
-    this.hovered = -1;
-    for (const image of this.images) image.destroy();
-    for (const spark of this.sparks) spark.image.destroy();
-    this.images = [];
-    this.sparks = [];
-    const size = this.session.level.size;
-    const available = Math.min(this.scale.width, this.scale.height);
-    const gap = Math.max(3, Math.min(7, available * 0.012));
-    this.cellSize = (available - gap * (size - 1) - 4) / size;
-    this.stride = this.cellSize + gap;
-    const left = (this.scale.width - (this.cellSize * size + gap * (size - 1))) / 2;
-    const top = (this.scale.height - (this.cellSize * size + gap * (size - 1))) / 2;
-    this.positions = this.session.level.tiles.map((_tile, index) => ({
-      x: left + (index % size) * this.stride + this.cellSize / 2,
-      y: top + Math.floor(index / size) * this.stride + this.cellSize / 2,
+    this.settle?.remove();
+    for (const piece of this.pieces) piece.container.destroy();
+    this.pieces = [];
+    const { level } = this.session;
+    const size = level.size;
+    const side = Math.min(this.scale.width, this.scale.height);
+    this.tray.setPosition(this.scale.width / 2, this.scale.height / 2).setDisplaySize(side, side);
+    // Cells fill the board inside the frame, with a little board showing round them.
+    const inner = side * (1 - TRAY_FRAME * 2) * 0.94;
+    this.cell = inner / (size + 0.06 * (size - 1));
+    this.gap = this.cell * 0.06;
+    const span = size * this.cell + (size - 1) * this.gap;
+    this.left = (this.scale.width - span) / 2;
+    this.top = (this.scale.height - span) / 2;
+    this.centres = level.tiles.map((_tile, index) => ({
+      x: this.left + (index % size) * (this.cell + this.gap) + this.cell / 2,
+      y: this.top + Math.floor(index / size) * (this.cell + this.gap) + this.cell / 2,
     }));
-    this.session.level.tiles.forEach((tile, index) => {
-      const at = this.positions[index];
-      const image = this.add.image(at.x, at.y, this.tileTexture(index))
-        .setDisplaySize(this.cellSize * geometry.displayScale, this.cellSize * geometry.displayScale)
-        .setAngle((isRotatable(tile.kind) ? this.session.rotations[index] : tile.initial) * 90)
-        .setDepth(1);
-      if (tile.kind === 'empty') image.setAlpha(0.42).setAngle(0);
-      if (tile.kind === 'obstacle') image.setAlpha(0.8).setAngle(0);
-      image.setInteractive({ useHandCursor: isRotatable(tile.kind) });
-      image.on('pointerover', () => { this.hovered = index; });
-      image.on('pointerout', () => { if (this.hovered === index) this.hovered = -1; });
-      image.on('pointerdown', () => {
-        this.onTouch();
-        this.selected = index;
-        if (!this.session.active) return;
-        if (!this.session.rotate(index) && tile.kind !== 'empty') {
-          this.tweens.add({ targets: image, x: at.x + 2, duration: 45, yoyo: true, repeat: 1, onComplete: () => image.setX(at.x) });
+    this.pieces = level.tiles.map((tile, index) => this.makePiece(tile.kind, index));
+    if (this.builtLevel !== this.session.levelIndex) {
+      this.selected = level.tiles.findIndex((tile) => isRotatable(tile.kind));
+      this.hovered = -1;
+    }
+    this.builtLevel = this.session.levelIndex;
+    this.drawSockets();
+    this.drawPieces();
+    this.drawCurrent();
+  }
+
+  private makePiece(kind: string, index: number): Piece {
+    const { x, y } = this.centres[index];
+    const c = this.cell;
+    const container = this.add.container(x, y).setDepth(2);
+    const pipes = this.add.graphics();
+    const piece: Piece = { container, pipes };
+    if (kind === 'empty') return piece;
+    if (kind === 'obstacle') {
+      const key = PART_KEYS[(index * 7 + this.session.level.id) % PART_KEYS.length];
+      container.add(fit(this.add.image(0, 0, key), c * 0.74));
+      return piece;
+    }
+    container.add(fit(this.add.image(0, 0, kind === 'power' || kind === 'bulb' ? 'plate' : 'tile'), c * 1.02));
+    container.add(pipes);
+    if (kind === 'bulb' || kind === 'power') {
+      piece.glow = this.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+      piece.sprite = this.add.image(0, 0, kind === 'power' ? 'battery' : 'bulbOff');
+      container.add([piece.glow, piece.sprite]);
+    }
+    return piece;
+  }
+
+  private drawSockets(): void {
+    const g = this.sockets.clear();
+    const radius = this.cell * 0.12;
+    for (const { x, y } of this.centres) {
+      g.fillStyle(COLOR.socket, 0.4).fillRoundedRect(x - this.cell / 2, y - this.cell / 2, this.cell, this.cell, radius);
+      g.lineStyle(Math.max(1, this.cell * 0.014), 0xffffff, 0.07).strokeRoundedRect(x - this.cell / 2, y - this.cell / 2 + 1.5, this.cell, this.cell, radius);
+    }
+  }
+
+  private drawPieces(): void {
+    const { level, circuit } = this.session;
+    const c = this.cell;
+    level.tiles.forEach((tile, index) => {
+      const piece = this.pieces[index];
+      if (tile.kind === 'empty' || tile.kind === 'obstacle') return;
+      const mask = circuit.masks[index];
+      const powered = circuit.powered.has(index);
+      const g = piece.pipes.clear();
+      if (tile.kind === 'bulb' || tile.kind === 'power') {
+        const direction = DIRECTIONS.findIndex((d) => mask & d.bit);
+        const d = DIRECTIONS[direction];
+        // A short pipe from the cell edge to the bulb's base or the battery's terminal.
+        drawPipes(g, [[{ x: d.dx * c * 0.2, y: d.dy * c * 0.2 }, { x: d.dx * c / 2, y: d.dy * c / 2 }]], c, powered, [{ x: d.dx, y: d.dy }]);
+        const sprite = piece.sprite!;
+        if (tile.kind === 'bulb') {
+          const lit = circuit.lit.has(index);
+          fit(sprite.setTexture(lit ? 'bulbOn' : 'bulbOff'), c * 0.86);
+          // The artwork's base points left; turn it to face the incoming pipe.
+          sprite.setAngle(DIRECTION_ANGLE[direction] + 180).setPosition(-d.dx * c * 0.05, -d.dy * c * 0.05);
+          piece.glow!.setVisible(lit).setDisplaySize(c * 2.1, c * 2.1).setPosition(-d.dx * c * 0.15, -d.dy * c * 0.15);
+        } else {
+          // The artwork's terminal points right; turn it towards the outgoing pipe.
+          fit(sprite, c * 0.8).setAngle(DIRECTION_ANGLE[direction]).setPosition(-d.dx * c * 0.07, -d.dy * c * 0.07);
+          piece.glow!.setVisible(true).setDisplaySize(c * 1.3, c * 1.3).setAlpha(0.3);
         }
-      });
-      this.images.push(image);
+        return;
+      }
+      const arms = DIRECTIONS.filter((d) => mask & d.bit).map((d) => ({ x: d.dx, y: d.dy }));
+      drawPipes(g, pipePaths(arms, c), c, powered, arms);
     });
-    if (this.lastLevel !== this.session.levelIndex) this.selected = this.session.level.tiles.findIndex((tile) => isRotatable(tile.kind));
-    this.lastLevel = this.session.levelIndex;
-    this.lastSkin = this.session.progress.skin;
-    this.renderElectricity();
+  }
+
+  // The current: one path per powered piece from where it enters to each side
+  // it leaves by. The glowing core and the moving dots both follow it.
+  private drawCurrent(): void {
+    const { level, circuit } = this.session;
+    const size = level.size;
+    const parent = new Map<number, number>([[level.source, -1]]);
+    const order = [level.source];
+    for (let head = 0; head < order.length; head++) {
+      const index = order[head];
+      DIRECTIONS.forEach((direction, ordinal) => {
+        const next = neighbor(index, ordinal, size);
+        if (next === null || parent.has(next) || !(circuit.masks[index] & direction.bit) || !(circuit.masks[next] & direction.opposite)) return;
+        parent.set(next, index);
+        order.push(next);
+      });
+    }
+    const c = this.cell;
+    const unit = (index: number, other: number) => {
+      const a = this.centres[index], b = this.centres[other];
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      return { x: (b.x - a.x) / length, y: (b.y - a.y) / length };
+    };
+    const edge = (u: Point, share = 0.5) => ({ x: u.x * c * share, y: u.y * c * share });
+    this.paths = [];
+    for (const index of order) {
+      const from = parent.get(index)!;
+      const centre = this.centres[index];
+      const kind = level.tiles[index].kind;
+      const children = order.filter((other) => parent.get(other) === index);
+      for (const child of children.length ? children : [-1]) {
+        const inward = from >= 0 ? unit(index, from) : null;
+        const outward = child >= 0 ? unit(index, child) : null;
+        let local: Point[] = [];
+        if (!inward && outward) local = [edge(outward, 0.2), edge(outward)];
+        else if (inward && !outward) local = [edge(inward), kind === 'bulb' ? edge(inward, 0.2) : { x: 0, y: 0 }];
+        else if (inward && outward) local = kind === 'elbow' ? arcPoints(inward, outward, c) : [edge(inward), { x: 0, y: 0 }, edge(outward)];
+        if (local.length < 2) continue;
+        const points = local.map((point) => ({ x: centre.x + point.x, y: centre.y + point.y }));
+        const lengths = points.slice(1).map((point, i) => Math.hypot(point.x - points[i].x, point.y - points[i].y));
+        this.paths.push({ points, lengths, total: lengths.reduce((sum, length) => sum + length, 0) });
+      }
+    }
+    const g = this.current.clear();
+    for (const [width, color, alpha] of [[c * 0.3, COLOR.glow, 0.1], [c * 0.15, COLOR.glow, 0.22], [c * 0.05, COLOR.current, 0.85]] as const) {
+      for (const path of this.paths) strokePath(g, path.points, width, color, alpha);
+    }
   }
 
   private changed(change: Change): void {
     if (!this.ready) return;
-    if (change.type === 'load' || change.type === 'restart' || this.lastSkin !== this.session.progress.skin) {
+    if (change.type === 'load' || change.type === 'restart') {
       this.build();
       return;
     }
     if (change.cell !== undefined && (change.type === 'rotate' || change.type === 'undo')) {
-      const image = this.images[change.cell];
-      this.tweens.killTweensOf(image);
-      const target = this.session.rotations[change.cell] * 90;
-      const delta = change.type === 'undo' ? -((image.angle - target + 720) % 360) : (target - image.angle + 720) % 360;
-      this.tweens.add({ targets: image, angle: image.angle + delta, duration: this.reduced() ? 0 : 160, ease: 'Cubic.Out' });
-      if (!this.reduced()) this.flash(change.cell, 'fx-rotation', 0.9, 320);
-      this.renderElectricity();
-    }
-    if (change.type === 'hint' && this.session.hint && !this.reduced()) {
-      this.flash(this.session.hint.cell, 'fx-hint-ring', 1.15, 1500);
-      this.flash(this.session.hint.bulb, 'fx-hint-ring', 1.15, 1500);
-    }
-    this.session.level.goals.forEach((index) => this.images[index]?.setTexture(this.tileTexture(index)));
-    for (const index of change.newlyLit ?? []) {
-      if (change.type !== 'win' && !this.reduced()) this.flash(index, 'fx-bulb-ignition', 1.14, 450);
-    }
-  }
-
-  private flash(index: number, key: string, size: number, duration: number): void {
-    const at = this.positions[index];
-    if (!at) return;
-    const effect = this.add.image(at.x, at.y, key).setDisplaySize(this.cellSize * size, this.cellSize * size).setDepth(5).setAlpha(0.65);
-    this.effects.add(effect);
-    this.tweens.add({ targets: effect, alpha: 0, scaleX: effect.scaleX * 1.15, scaleY: effect.scaleY * 1.15,
-      duration, onComplete: () => { this.effects.delete(effect); effect.destroy(); } });
-  }
-
-  private connectedNeighbor(index: number, ordinal: number): number | null {
-    const next = neighbor(index, ordinal, this.session.level.size);
-    const direction = DIRECTIONS[ordinal];
-    return next !== null && (this.session.circuit.masks[index] & direction.bit)
-      && (this.session.circuit.masks[next] & direction.opposite) ? next : null;
-  }
-
-  private renderJoins(): void {
-    this.joins.clear();
-    const unit = this.cellSize * geometry.displayScale / geometry.textureSize;
-    const face = (geometry.center - geometry.faceInset - 1) * unit;
-    this.positions.forEach((at, index) => DIRECTIONS.forEach((direction, ordinal) => {
-      const next = this.connectedNeighbor(index, ordinal);
-      if (next === null || next < index) return;
-      const other = this.positions[next];
-      const ax = at.x + direction.dx * face, ay = at.y + direction.dy * face;
-      const bx = other.x - direction.dx * face, by = other.y - direction.dy * face;
-      this.joins.lineStyle(geometry.collarWidth * unit, 0x193047, 1).lineBetween(ax, ay, bx, by);
-      this.joins.lineStyle((geometry.collarWidth - 4) * unit, 0xe0a25c, 1).lineBetween(ax, ay, bx, by);
-    }));
-  }
-
-  private renderElectricity(): void {
-    this.renderJoins();
-    this.glow.clear();
-    for (const spark of this.sparks) spark.image.destroy();
-    this.sparks = [];
-    const scale = this.cellSize;
-    const unit = scale * geometry.displayScale / geometry.textureSize;
-    const face = (geometry.center - geometry.faceInset) * unit;
-    for (const index of this.session.circuit.powered) {
-      const tile = this.session.level.tiles[index];
-      const at = this.positions[index];
-      const mask = this.session.circuit.masks[index];
-      if (!at || tile.kind === 'bulb' || tile.kind === 'power') continue;
-      const extent = (ordinal: number) => this.connectedNeighbor(index, ordinal) === null ? face : this.stride / 2;
-      const paths: { x: number; y: number }[][] = [];
-      if (tile.kind === 'elbow') {
-        const radius = geometry.elbowRadius * unit;
-        const rotation = this.session.rotations[index];
-        const points = [{ x: extent((1 + rotation) % 4), y: 0 }, { x: radius, y: 0 }];
-        for (let step = 1; step <= 24; step++) {
-          const t = step / 24;
-          points.push({ x: (1 - t) ** 2 * radius, y: t ** 2 * radius });
-        }
-        points.push({ x: 0, y: extent((2 + rotation) % 4) });
-        const angle = rotation * Math.PI / 2;
-        paths.push(points.map((point) => ({ x: point.x * Math.cos(angle) - point.y * Math.sin(angle), y: point.x * Math.sin(angle) + point.y * Math.cos(angle) })));
-      } else {
-        DIRECTIONS.forEach((direction, ordinal) => {
-          if (mask & direction.bit) paths.push([{ x: 0, y: 0 }, { x: direction.dx * extent(ordinal), y: direction.dy * extent(ordinal) }]);
-        });
+      const piece = this.pieces[change.cell];
+      this.tweens.killTweensOf(piece.container);
+      this.drawPieces();
+      // Pieces are drawn already turned; start the turned one a quarter back.
+      const quick = this.reduced();
+      piece.container.setAngle(quick ? 0 : change.type === 'undo' ? 90 : -90);
+      if (!quick) {
+        this.tweens.add({ targets: piece.container, angle: 0, duration: 170, ease: 'Back.Out' });
+        this.tweens.add({ targets: piece.container, scale: { from: 0.9, to: this.hovered === change.cell ? 1.05 : 1 }, duration: 190, ease: 'Quad.Out' });
       }
-      for (const [ordinal, points] of paths.entries()) {
-        for (const [width, color, alpha] of [[scale * 0.17, COLORS.current, 0.14], [scale * 0.065, COLORS.current, 0.64], [scale * 0.02, COLORS.core, 0.9]]) {
-          this.glow.lineStyle(width, color, alpha);
-          this.glow.beginPath();
-          this.glow.moveTo(at.x + points[0].x, at.y + points[0].y);
-          for (const point of points.slice(1)) this.glow.lineTo(at.x + point.x, at.y + point.y);
-          this.glow.strokePath();
-        }
-        const absolute = points.map((point) => ({ x: at.x + point.x, y: at.y + point.y }));
-        const lengths = absolute.slice(1).map((point, i) => Math.hypot(point.x - absolute[i].x, point.y - absolute[i].y));
-        this.sparks.push({
-          image: this.add.image(at.x, at.y, 'fx-current-particle').setDisplaySize(scale * 0.20, scale * 0.20).setDepth(3).setAlpha(0.9),
-          points: absolute, lengths, totalLength: lengths.reduce((sum, length) => sum + length, 0),
-          seed: index * 0.163 + ordinal * 0.29,
-        });
-      }
+      this.settle?.remove();
+      const lit = change.newlyLit ?? [];
+      // Current flows again once the piece has landed.
+      this.current.clear();
+      this.paths = [];
+      const finish = () => {
+        this.drawCurrent();
+        for (const index of lit) this.ignite(index, 12);
+      };
+      if (quick) finish();
+      else this.settle = this.time.delayedCall(150, finish);
     }
+    if (change.type === 'win') this.time.delayedCall(this.reduced() ? 0 : 180, () => this.celebrate());
   }
 
-  private guide(): number | null {
-    if (this.session.phase === 'won') return null;
-    if (this.session.hint) return this.session.hint.cell;
-    if (this.session.level.id > 3) return null;
-    return this.session.level.tiles.findIndex((tile, index) => tile.required && isRotatable(tile.kind)
-      && turnsToMask(tile.kind, this.session.rotations[index], rotateMask(BASE_MASK[tile.kind], tile.solution)) > 0);
+  private ignite(index: number, sparks: number): void {
+    if (this.reduced()) return;
+    const { x, y } = this.centres[index];
+    const sprite = this.pieces[index]?.sprite;
+    if (sprite) {
+      const scale = sprite.scale;
+      this.tweens.add({ targets: sprite, scale: scale * 1.18, duration: 130, yoyo: true, ease: 'Quad.Out', onComplete: () => sprite.setScale(scale) });
+    }
+    this.sparks.explode(sparks, x, y);
+  }
+
+  private celebrate(): void {
+    if (this.reduced()) return;
+    this.session.level.goals.forEach((index, order) => this.time.delayedCall(order * 90, () => this.ignite(index, 26)));
+  }
+
+  private guide(): number {
+    const { level, rotations, hint } = this.session;
+    if (hint) return hint.cell;
+    if (level.id !== 1) return -1;
+    return level.tiles.findIndex((tile, index) => tile.required && isRotatable(tile.kind)
+      && turnsToMask(tile.kind, rotations[index], rotateMask(BASE_MASK[tile.kind], tile.solution)) > 0);
   }
 
   update(time: number): void {
     if (!this.ready || this.session.screen !== 'game') return;
-    const still = this.reduced();
-    for (const spark of this.sparks) {
-      const t = still ? 0.4 : ((time / 1100 + spark.seed) % 1);
-      let distance = t * spark.totalLength;
-      let segment = 0;
-      while (segment < spark.lengths.length - 1 && distance > spark.lengths[segment]) distance -= spark.lengths[segment++];
-      const local = distance / Math.max(0.001, spark.lengths[segment]);
-      const start = spark.points[segment], end = spark.points[segment + 1];
-      spark.image.setPosition(start.x + (end.x - start.x) * local, start.y + (end.y - start.y) * local);
-      spark.image.setAlpha(still ? 0.5 : 0.6 + Math.sin(t * Math.PI) * 0.4);
+    const now = this.options.frozenTime ?? time;
+    const still = this.reduced() && this.options.frozenTime === undefined;
+    const dots = this.dots.clear();
+    if (!still) {
+      const phase = (now / 850) % 1;
+      for (const path of this.paths) {
+        const point = along(path, phase);
+        dots.fillStyle(COLOR.glow, 0.5).fillCircle(point.x, point.y, this.cell * 0.08);
+        dots.fillStyle(0xffffff, 1).fillCircle(point.x, point.y, this.cell * 0.038);
+      }
+      for (const index of this.session.circuit.lit) {
+        const glow = this.pieces[index]?.glow;
+        if (glow) glow.setAlpha(0.8 + Math.sin(now / 420 + index) * 0.15);
+      }
     }
-    this.highlights.clear();
+    const g = this.highlights.clear();
     if (!this.session.active) return;
-    const target = this.guide();
-    const highlighted = new Set<number>();
-    if (target !== null && target >= 0) highlighted.add(target);
-    if (this.session.hint) highlighted.add(this.session.hint.bulb);
-    for (const index of highlighted) {
-      const at = this.positions[index];
-      const alpha = still ? 0.9 : 0.6 + Math.sin(time / 340) * 0.25;
-      const color = this.session.hint ? COLORS.hint : COLORS.keyboard;
-      this.highlights.lineStyle(Math.max(2, this.cellSize * 0.025), color, alpha);
-      this.highlights.strokeRoundedRect(at.x - this.cellSize / 2, at.y - this.cellSize / 2, this.cellSize, this.cellSize, 7);
-    }
-    if (this.hovered >= 0 && isRotatable(this.session.level.tiles[this.hovered].kind)) {
-      const at = this.positions[this.hovered];
-      this.highlights.lineStyle(2, COLORS.hover, 0.8).strokeRoundedRect(at.x - this.cellSize / 2, at.y - this.cellSize / 2, this.cellSize, this.cellSize, 7);
-    }
-    const host = document.getElementById('board-host');
-    if (document.activeElement === host && this.positions[this.selected]) {
-      const at = this.positions[this.selected];
-      this.highlights.lineStyle(3, COLORS.keyboard, 1).strokeRoundedRect(at.x - this.cellSize / 2, at.y - this.cellSize / 2, this.cellSize, this.cellSize, 7);
-    }
+    const outline = (index: number, color: number, alpha: number) => {
+      const at = this.centres[index];
+      if (!at) return;
+      const width = Math.max(3, this.cell * 0.055);
+      const r = this.cell / 2 + width * 0.6;
+      g.lineStyle(width, color, alpha).strokeRoundedRect(at.x - r, at.y - r, r * 2, r * 2, this.cell * 0.18);
+    };
+    const pulse = still ? 0.95 : 0.65 + Math.sin(now / 260) * 0.3;
+    const guided = this.guide();
+    if (guided >= 0) outline(guided, this.session.hint ? COLOR.hint : COLOR.select, pulse);
+    if (this.session.hint) outline(this.session.hint.bulb, COLOR.hint, pulse);
+    if (this.steering && document.activeElement === this.game.canvas.parentElement) outline(this.selected, COLOR.select, 1);
   }
 
   moveSelection(dx: number, dy: number): void {
+    this.steering = true;
     const size = this.session.level.size;
     const x = Phaser.Math.Clamp(this.selected % size + dx, 0, size - 1);
     const y = Phaser.Math.Clamp(Math.floor(this.selected / size) + dy, 0, size - 1);
     this.selected = y * size + x;
   }
 
+  // Screen positions of every cell, for the development playtest hook.
   snapshotCells(): { index: number; type: string; rotation: number; powered: boolean; x: number; y: number; turnsToReference: number }[] {
     const rectangle = this.game.canvas.getBoundingClientRect();
     return this.session.level.tiles.map((tile, index) => {
-      const at = this.positions[index] ?? { x: 0, y: 0 };
+      const at = this.centres[index] ?? { x: 0, y: 0 };
       return {
         index, type: tile.kind, rotation: this.session.rotations[index], powered: this.session.circuit.powered.has(index),
         x: Math.round(rectangle.left + at.x * rectangle.width / this.scale.width),
@@ -307,10 +408,74 @@ export class CircuitScene extends Phaser.Scene {
   }
 }
 
-export function startBoard(parent: HTMLElement, session: GameSession, callbacks: {
-  ready: () => void; progress: (amount: number) => void; error: (key: string) => void; touch: () => void;
+function fit(image: Phaser.GameObjects.Image, size: number): Phaser.GameObjects.Image {
+  return image.setScale(size / Math.max(image.frame.width, image.frame.height));
+}
+
+// A quarter circle through two edge midpoints, centred on their shared corner.
+function arcPoints(a: Point, b: Point, c: number, steps = 10): Point[] {
+  const corner = { x: (a.x + b.x) * c / 2, y: (a.y + b.y) * c / 2 };
+  const start = Math.atan2(a.y * c / 2 - corner.y, a.x * c / 2 - corner.x);
+  let end = Math.atan2(b.y * c / 2 - corner.y, b.x * c / 2 - corner.x);
+  if (end - start > Math.PI) end -= Math.PI * 2;
+  if (start - end > Math.PI) end += Math.PI * 2;
+  return Array.from({ length: steps + 1 }, (_value, i) => {
+    const angle = start + (end - start) * i / steps;
+    return { x: corner.x + Math.cos(angle) * c / 2, y: corner.y + Math.sin(angle) * c / 2 };
+  });
+}
+
+function pipePaths(arms: Point[], c: number): Point[][] {
+  if (arms.length === 2 && arms[0].x !== -arms[1].x) return [arcPoints(arms[0], arms[1], c)];
+  return arms.map((arm) => [{ x: 0, y: 0 }, { x: arm.x * c / 2, y: arm.y * c / 2 }]);
+}
+
+function strokePath(g: Phaser.GameObjects.Graphics, points: Point[], width: number, color: number, alpha: number): void {
+  g.lineStyle(width, color, alpha);
+  g.beginPath();
+  g.moveTo(points[0].x, points[0].y);
+  for (const point of points.slice(1)) g.lineTo(point.x, point.y);
+  g.strokePath();
+}
+
+// Copper pipe with an outline, body and shine, a brass collar where each pipe
+// meets the cell edge and a brass hub where pipes branch.
+function drawPipes(g: Phaser.GameObjects.Graphics, paths: Point[][], c: number, powered: boolean, arms: Point[]): void {
+  const width = c * 0.21;
+  for (const points of paths) strokePath(g, points.map((p) => ({ x: p.x + c * 0.02, y: p.y + c * 0.04 })), width, 0x000000, 0.22);
+  for (const points of paths) strokePath(g, points, width, COLOR.pipeEdge, 1);
+  if (arms.length >= 3) g.fillStyle(COLOR.pipeEdge, 1).fillCircle(0, 0, width / 2);
+  for (const points of paths) strokePath(g, points, width * 0.7, powered ? COLOR.pipeLive : COLOR.pipe, 1);
+  for (const points of paths) strokePath(g, points.map((p) => ({ x: p.x - width * 0.1, y: p.y - width * 0.1 })), width * 0.16, COLOR.shine, powered ? 0.95 : 0.75);
+  const collar = c * 0.08;
+  for (const arm of arms) {
+    const reach = c / 2 - collar / 2 - c * 0.015;
+    const x = arm.x * reach, y = arm.y * reach;
+    const w = arm.x ? collar : width * 1.3, h = arm.x ? width * 1.3 : collar;
+    g.fillStyle(COLOR.brassEdge, 1).fillRoundedRect(x - w / 2 - 1.5, y - h / 2 - 1.5, w + 3, h + 3, 3);
+    g.fillStyle(COLOR.brass, 1).fillRoundedRect(x - w / 2, y - h / 2, w, h, 2);
+    g.fillStyle(0xffe3a3, 0.7).fillRect(x - w / 2 + 1, y - h / 2 + 1, arm.x ? w * 0.35 : w - 2, arm.x ? h - 2 : h * 0.35);
+  }
+  if (arms.length >= 3) {
+    g.fillStyle(COLOR.brassEdge, 1).fillCircle(0, 0, width * 0.8);
+    g.fillStyle(COLOR.brass, 1).fillCircle(0, 0, width * 0.66);
+    g.fillStyle(0xffe2a0, 0.85).fillCircle(-width * 0.2, -width * 0.2, width * 0.2);
+  }
+}
+
+function along(path: Path, fraction: number): Point {
+  let distance = fraction * path.total;
+  let segment = 0;
+  while (segment < path.lengths.length - 1 && distance > path.lengths[segment]) distance -= path.lengths[segment++];
+  const local = distance / Math.max(0.001, path.lengths[segment]);
+  const start = path.points[segment], end = path.points[segment + 1];
+  return { x: start.x + (end.x - start.x) * local, y: start.y + (end.y - start.y) * local };
+}
+
+export function startBoard(parent: HTMLElement, session: GameSession, options: BoardOptions, callbacks: {
+  ready: () => void; touch: () => void;
 }): { game: Phaser.Game; scene: CircuitScene } {
-  const scene = new CircuitScene(session, callbacks.ready, callbacks.progress, callbacks.error, callbacks.touch);
+  const scene = new CircuitScene(session, options, callbacks.ready, callbacks.touch);
   const game = new Phaser.Game({
     type: Phaser.AUTO, parent, transparent: true, width: parent.clientWidth, height: parent.clientHeight,
     // DOM sizing keeps hidden boards from allocating a zero-sized framebuffer.

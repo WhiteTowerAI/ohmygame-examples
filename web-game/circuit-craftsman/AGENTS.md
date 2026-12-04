@@ -1,8 +1,9 @@
 # Circuit Craftsman: Agent Guide
 
-A standalone Phaser 3 circuit puzzle game with 40 authored levels in four
-regions. Rotate tiles clockwise to connect the power source to every bulb.
-The interface defaults to English and can switch to Chinese in Settings.
+A standalone Phaser 3 puzzle game. Turn the wire pieces on a circuit board
+until current from the battery reaches every bulb. Forty boards, ten each at
+4×4, 5×5, 6×6 and 7×7, are generated from fixed seeds. English and Chinese;
+the language follows `?lang=`, then the saved choice, then the browser.
 
 ## Run and check
 
@@ -15,55 +16,69 @@ npm test
 npm run build
 ```
 
-The build writes a static site to `dist/` with relative asset URLs. Fonts are
-embedded in CSS; artwork and licenses are bundled locally. Nothing outside
-this folder is needed. Pixel tests additionally use `ffmpeg` when available;
-they report skips when it is absent.
+The build writes a static site to `dist/` with relative URLs, the artwork, the
+Nunito font and the licenses of the bundled code. Sounds are synthesized.
 
 ## Module map
 
 | Area | Files |
 | --- | --- |
-| Level definitions and reference solutions | `src/game/levels.ts` |
+| Board generator and the forty seeds | `src/game/levels.ts` |
 | Ports, connectivity and star scoring | `src/game/rules.ts` |
-| Rotations, undo, hints and screen state | `src/game/session.ts` |
-| Progress, settings and unlocked skins | `src/game/save.ts` |
+| Turns, undo, hints and screen state | `src/game/session.ts` |
+| Progress and settings | `src/game/save.ts` |
 | SAT-based hint search | `src/game/solver.ts`, `src/solver.worker.ts` |
-| Phaser board, input and animation | `src/board.ts` |
-| DOM interface, dialogs and responsive layout | `src/main.ts`, `src/style.css` |
+| Board drawing, input and animation | `src/board.ts` |
+| Title, interface, dialogs and layout | `src/main.ts`, `src/style.css` |
+| Artwork and its imports | `src/art/`, `src/art.ts` |
+| Font | `src/fonts.css`, `src/fonts/` |
 | English and Chinese text | `src/i18n.ts` |
 | Synthesized sound effects | `src/audio.ts` |
-| Runtime artwork keys and URLs | `src/art-files.ts`, `src/assets.ts` |
-| Tile geometry contract | `src/circuit-art-geometry.json` |
-| Embedded font subsets and licenses | `src/fonts.css`, `src/fonts/` |
-| Artwork, dimensions, hashes and validation notes | `public/art/circuit-craftsman/` |
-| Design document, boards and asset references | `canvas/` |
-| Regression tests | `tests/` |
-| Static artwork and license packaging | `vite.config.ts` |
+| Cover staging | `src/cover.ts` |
+| Design document | `canvas/` |
+| Tests | `tests/` |
 
 ## Editing rules
 
-- Preserve reciprocal-port connectivity, alternate solutions and the scoring
-  rules. Hint use caps the current attempt at two stars; undo does not refund
-  moves; restart resets the attempt.
-- Keep runtime artwork in `public/art/circuit-craftsman/`. Update
-  `src/art-files.ts`, `manifest.json` and affected Canvas references together
-  when changing assets. The build publishes only files in the runtime list.
-- Record third-party assets and code in `CREDITS.md`, retain their licenses,
-  and use sources compatible with the repository's license requirements.
-- Read `canvas/AGENTS.md`, its README and schemas before editing Canvas data.
-  Keep board, node, document and asset IDs stable and run `npm test` to check
-  references and layouts.
-- Keep project covers and catalog metadata outside this folder. Do not copy
-  editor caches, `node_modules/` or `dist/` into the example source.
+- Keep the rules: ports connect only when they face each other, any
+  connection that lights every bulb wins, hints cap the attempt at two stars,
+  undo does not refund moves and restart resets the attempt.
+- Boards are generated at load. Changing `plan()`, the seeds or the random
+  sequence in `levels.ts` changes every affected board, so players' saved
+  stars no longer match the puzzles. Bump `SAVE_KEY` in `save.ts` when that
+  happens and say so in the PR.
+- The look is a workbench at night: walnut panels with brass trim, cream
+  ceramic tiles, copper pipes, buttons that press down and amber segment
+  digits. Keep new interface pieces in that style; colours are the custom
+  properties at the top of `src/style.css` and `COLOR` in `src/board.ts`.
+- Pipes are drawn in code so they meet at cell edges; painted sprites are
+  for objects that do not join (tiles, bulbs, battery, parts, icons). New art
+  should match the existing sheets: generate on a flat magenta background, key
+  it out, trim it, save WebP in `src/art/`, import it in `src/art.ts` and list
+  it in `CREDITS.md`.
+- Add text to both languages in `src/i18n.ts`; the tests check the keys match.
+- Record third-party code and assets in `CREDITS.md` and keep their licenses.
+- Read `canvas/AGENTS.md` before editing Canvas data and keep its IDs stable.
+- Keep the cover and catalog entry outside this folder. Do not copy
+  `node_modules/` or `dist/` into the example.
+
+## Cover
+
+`?cover` stages the frame used as the example's cover: level 39 with the routes
+to the bulbs nearest the middle fixed, the current dots held still, the board
+larger than the frame on the right, the game's name and a lit bulb on the left,
+and no other interface. It sets `data-cover-ready` on `<html>`;
+the examples repository's `scripts/capture-cover.mjs` takes the screenshot.
+Change `src/cover.ts` to change the cover.
 
 ## Browser checks
 
-Check rotations, undo, restart, hints, victory, level selection, language and
-settings at desktop and mobile sizes. In development,
-`?playtest=1&level=11` loads a transient attempt without persisting changes;
-`window.__OHMYGAME_PLAYTEST__.snapshot()` exposes state and layout, and
-`reset()` restarts the current level. These hooks are excluded from production.
+Check turning pieces, undo, restart, hints, winning, level selection, language
+and settings at desktop and phone sizes. In development, `?playtest=1&level=11`
+opens any level without saving; `window.__OHMYGAME_PLAYTEST__.snapshot()`
+returns the game state and each cell's screen position, and `reset()` restarts
+the level. These hooks are left out of production builds.
 
-Tests cover all 40 reference solutions, hints, scoring, save validation,
-translations, asset hashes, geometry and Canvas references.
+Tests check that every board is generated the same way each time, forms a
+tree whose tips are the bulbs, starts unlit, and can be won with the reference
+moves; they also cover hints, scoring, saves, both languages and the Canvas.
