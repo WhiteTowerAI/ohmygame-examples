@@ -47,7 +47,8 @@ export type TideEvent =
   | { kind: 'lowTide'; lost: number };
 
 const ACCEL = 360;
-const STERN = 38;
+/** Where the tow line is made fast, behind the tug's centre. */
+export const STERN = 54;
 const ROCK_SOLID = 0.8;
 const SAND_SOLID = 0.86;
 /** A sandbar takes this much of the tide's fall to rise fully. */

@@ -8,7 +8,7 @@ import Phaser from 'phaser';
 import { SCENE_TEXTURES } from './art';
 import { pilot } from './game/pilot';
 import { BERTH, DEBRIS, FERRY, PIER, WORLD, type DebrisKind } from './game/rules';
-import { IDLE, type Control, type Tide, type TideEvent } from './game/tide';
+import { IDLE, STERN, type Control, type Tide, type TideEvent } from './game/tide';
 
 const STEP = 1 / 60;
 const TUG_LENGTH = 120;
@@ -55,6 +55,8 @@ class BayScene extends Phaser.Scene {
   keys = new Set<string>();
   pointer: { x: number; y: number } | null = null;
   portrait = false;
+  /** A part of the bay to fill the screen with instead of the whole bay (the cover). */
+  focus: { x: number; y: number; width: number; height: number } | null = null;
   scaleFactor = 1;
   offset = { x: 0, y: 0 };
   private ready = false;
@@ -149,6 +151,17 @@ class BayScene extends Phaser.Scene {
     this.sea.setPosition(width / 2, height / 2).setScale(cover);
     this.shimmer.setPosition(width / 2, height / 2).setScale(cover * 1.12);
 
+    if (this.focus) {
+      const focus = this.focus;
+      this.portrait = false;
+      this.scaleFactor = Math.max(width / focus.width, height / focus.height);
+      this.offset = {
+        x: width / 2 - (focus.x + focus.width / 2) * this.scaleFactor,
+        y: height / 2 - (focus.y + focus.height / 2) * this.scaleFactor,
+      };
+      this.world.setScale(this.scaleFactor).setRotation(0).setPosition(this.offset.x, this.offset.y);
+      return;
+    }
     const roomHeight = Math.max(1, height - top - bottom);
     this.portrait = roomHeight > width * 1.05;
     const across = this.portrait ? WORLD.height : WORLD.width;
@@ -366,7 +379,7 @@ class BayScene extends Phaser.Scene {
     const wobble = boat.stun > 0 ? Math.sin(t * 40) * 0.12 * boat.stun : 0;
     this.tug.setPosition(boat.x, boat.y).setRotation(boat.angle + wobble);
     const speed = Math.hypot(boat.vx, boat.vy);
-    const sternX = boat.x - Math.cos(boat.angle) * 38, sternY = boat.y - Math.sin(boat.angle) * 38;
+    const sternX = boat.x - Math.cos(boat.angle) * STERN, sternY = boat.y - Math.sin(boat.angle) * STERN;
     this.wake.setPosition(sternX, sternY);
     if (this.running && speed > 30) {
       this.wake.frequency = Math.max(18, 90 - speed * 0.25);

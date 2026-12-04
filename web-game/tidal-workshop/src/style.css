@@ -468,7 +468,21 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .dialog.confirm { padding-top: 26px; }
 
 /* ----- Cover ----- */
-.cover-shot .hud-right .round { display: none; }
+.screen-cover { background: linear-gradient(90deg, rgb(5 40 52 / 0.35), rgb(5 40 52 / 0) 45%); }
+.cover-title {
+  position: absolute;
+  left: 72px;
+  top: 50%;
+  transform: translateY(-50%) rotate(-3deg);
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 128px;
+  line-height: 0.95;
+  color: #fff;
+  -webkit-text-stroke: 14px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 10px 0 var(--ink);
+}
 
 /* ----- Small screens ----- */
 @media (max-width: 759px) {

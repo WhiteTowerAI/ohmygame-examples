@@ -72,9 +72,10 @@ fonts and the licenses of the bundled code. Sounds are synthesized.
 
 ## Cover
 
-`?cover` stages the frame used as the example's cover: tide 4, the tug heading
-home with six items in tow, sandbars drying out and a ferry crossing, with the
-pause button hidden. It sets `data-cover-ready` on `<html>`; the examples
+`?cover` stages the frame used as the example's cover: a close-up of the tug
+heading home with six items in tow between a dry sandbar and rocks, with no
+HUD and the game's name on the left. `FOCUS` in `src/cover.ts` picks the part
+of the bay to show. It sets `data-cover-ready` on `<html>`; the examples
 repository's `scripts/capture-cover.mjs` takes the screenshot. Change
 `src/cover.ts` to change the cover.
 

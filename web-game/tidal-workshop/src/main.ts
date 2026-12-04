@@ -2,7 +2,7 @@ import './fonts.css';
 import './style.css';
 import { ART, ICONS, UPGRADE_ICONS, debrisArt } from './art';
 import { GameAudio } from './audio';
-import { stageCover } from './cover';
+import { FOCUS, stageCover } from './cover';
 import { FERRY_FROM_TIDE, MAX_LEVEL, QUOTAS, TIDES, UPGRADES, UPGRADE_IDS, type UpgradeId } from './game/rules';
 import { loadSave, writeSave, type Save } from './game/save';
 import { buy, finishTide, newSeason, startTide, upgradeCost, type Season } from './game/season';
@@ -10,7 +10,7 @@ import { Tide, type TideEvent } from './game/tide';
 import { DEBRIS_NAMES, UPGRADE_HINT, UPGRADE_TEXT, defaultLanguage, isLanguage, text, type Language } from './i18n';
 import { Stage, type StageView } from './stage';
 
-type Screen = 'title' | 'sailing' | 'result' | 'workshop' | 'end';
+type Screen = 'title' | 'sailing' | 'result' | 'workshop' | 'end' | 'cover';
 
 const save: Save = loadSave(defaultLanguage());
 const audio = new GameAudio();
@@ -656,17 +656,16 @@ document.addEventListener('visibilitychange', () => {
 
 async function showCover(): Promise<void> {
   document.documentElement.classList.add('cover-shot');
+  save.settings.language = 'en';
   const staged = stageCover();
   season = staged.season;
   tide = staged.tide;
   stage.scene.autopilot = false;
   stage.scene.running = false;
+  stage.scene.focus = FOCUS;
   stage.scene.setTide(tide);
-  setScreen('sailing');
-  updateHud(true);
-  renderTowbar(true);
+  setScreen('cover', '<h1 class="cover-title">Tidal<br>Workshop</h1>');
   await document.fonts.ready;
-  stage.scene.float(250, 400, '+86', { color: '#ffe27a', size: 30, hold: true });
   window.setTimeout(() => { document.documentElement.dataset.coverReady = 'true'; }, 600);
 }
 
