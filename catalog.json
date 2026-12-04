@@ -2,6 +2,14 @@
   "version": 1,
   "examples": [
     {
+      "id": "operation-ironhold",
+      "type": "web-game",
+      "name": "Operation Ironhold",
+      "description": "Clear ten hostiles from a container yard in three minutes in a first-person shooter with four weapons, aim down sights and enemies that take cover and flank. One HTML file with three.js; every texture, model and sound is generated in code.",
+      "path": "web-game/operation-ironhold",
+      "cover": "covers/operation-ironhold.webp"
+    },
+    {
       "id": "cloud-step-farm",
       "type": "web-game",
       "name": "Cloud Step Farm",
