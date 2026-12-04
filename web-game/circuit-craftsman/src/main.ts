@@ -59,6 +59,7 @@ root.style.setProperty('--tile', `url("${ART.tile}")`);
 root.style.setProperty('--plate', `url("${ART.plate}")`);
 root.innerHTML = `
   <div class="shell${cover ? ' cover-shot' : ''}">
+    ${cover ? `<div class="cover-title">${sprite('bulbOn', 'title-bulb')}<h1 class="wordmark">Circuit<br>Craftsman</h1></div>` : ''}
     <section class="title-screen" id="title-screen">
       ${sprite('bulbOn', 'title-bulb')}
       <h1 class="wordmark" data-i18n="gameTitle"></h1>
@@ -117,7 +118,7 @@ function layout(): void {
   const width = root.clientWidth;
   const height = root.clientHeight;
   let side: number;
-  if (cover) side = Math.round(width * 0.82);
+  if (cover) side = Math.round(height * 1.2);
   else {
     const wide = width >= height * 1.15;
     root.classList.toggle('wide', wide);

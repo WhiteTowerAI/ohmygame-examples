@@ -3,7 +3,8 @@ import { DIRECTIONS, evaluate, neighbor, referenceRotations } from './game/rules
 import type { GameSession } from './game/session';
 
 // ?cover stages the catalog cover: a large board part-way through, with some
-// bulbs lit and current flowing, and no interface on top. The capture script
+// bulbs lit and current flowing, on the right; the game's name on the left;
+// no other interface. The capture script
 // (scripts/capture-cover.mjs at the repository root) waits for
 // data-cover-ready and takes the frame.
 export const COVER_LEVEL = 39;

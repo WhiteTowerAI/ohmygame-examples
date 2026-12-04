@@ -66,7 +66,8 @@ Nunito font and the licenses of the bundled code. Sounds are synthesized.
 
 `?cover` stages the frame used as the example's cover: level 39 with the routes
 to the bulbs nearest the middle fixed, the current dots held still, the board
-larger than the frame and no interface. It sets `data-cover-ready` on `<html>`;
+larger than the frame on the right, the game's name and a lit bulb on the left,
+and no other interface. It sets `data-cover-ready` on `<html>`;
 the examples repository's `scripts/capture-cover.mjs` takes the screenshot.
 Change `src/cover.ts` to change the cover.
 

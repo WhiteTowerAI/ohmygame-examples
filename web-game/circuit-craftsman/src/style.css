@@ -319,6 +319,19 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .level-grid { grid-template-columns: repeat(5, 1fr); }
 }
 
-/* ?cover: only the board, larger than the frame. */
+/* ?cover: the board, larger than the frame, on the right and the name on the left. */
 .cover-shot .top, .cover-shot .console, .cover-shot .title-screen { display: none; }
-.cover-shot .play { display: grid; place-items: center; padding: 0; }
+.cover-shot .play { display: block; padding: 0; }
+.cover-shot .board-host { position: absolute; left: 47%; top: 50%; transform: translateY(-50%); }
+.cover-title {
+  position: absolute;
+  z-index: 2;
+  left: 60px;
+  top: 50%;
+  transform: translateY(-50%) rotate(-3deg);
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.cover-title .title-bulb { width: 120px; margin-left: 12px; }
+.cover-title .wordmark { margin: 0; font-size: 96px; text-align: left; line-height: 0.98; }
