@@ -11,164 +11,70 @@
       "data": {
         "documentId": "f4076920-11c4-4376-a7e5-f1caefc1d532"
       },
-      "title": "00 · Ember Route | Game Design Document",
-      "description": "Main design: theme, Heat and Vent, 24 cards, map, enemies, relics, UI specifications, and first-release acceptance. Design preceded artwork generation on this canvas."
+      "title": "00 · 《余烬之路》游戏设计文档",
+      "description": "主设计：炉温、炽燃和排汽规则，10 站路线、牌、敌人和界面。"
     },
     {
       "id": "art-direction",
       "type": "text",
       "data": {
-        "text": "Original industrial fairytale art direction: ink teal, aged copper, mint fire and etched silhouettes. The lantern blacksmith faces right; enemies face left. Runtime images are already cropped and integrated. Dynamic card text and HUD numbers are rendered by the DOM. This example retains one combat concept and representative runtime artwork; source sheets and generation history remain in the original workspace.",
+        "text": "夜色铁路小镇的手绘游戏立绘：青绿色夜空对橙色灯火，铁、黄铜、煤和余烬。司炉在左面朝右，敌人在右面朝左。角色、敌人、牌图、图标和界面件都在洋红背景上生成后抠图，再导出为 src/art/ 里的 WebP。牌面文字和数字由界面渲染，图里不放文字。",
         "instruction": ""
       },
-      "title": "Shared Art Direction and Asset Guidelines",
-      "description": "Common visual direction for all artwork and constraints for subsequent asset production."
+      "title": "美术方向",
+      "description": "所有运行时美术共用的风格约定。"
     },
     {
-      "id": "implementation-ember-route",
-      "type": "document",
+      "id": "hero",
+      "type": "asset",
       "data": {
-        "documentId": "2d2aa858-5691-48d0-aa29-223c7880b935"
+        "assetId": "ember-route-hero",
+        "mediaType": "image"
       },
-      "title": "15 · Chapter I Implementation and Verification | Playable Version",
-      "description": "Chapter I implementation, English UI, legacy-save compatibility and verification history. The README describes the compact standalone example."
+      "title": "司炉",
+      "description": "玩家角色，背着火炉，面朝右。"
     },
     {
-      "id": "hero-concept",
+      "id": "background",
       "type": "asset",
-      "title": "Runtime Lantern Blacksmith",
-      "description": "Retained local artwork for this standalone example.",
       "data": {
-        "assetId": "69c5c29f-a5d6-4c17-b1f5-69bf4e1e949f",
+        "assetId": "ember-route-background",
         "mediaType": "image"
-      }
+      },
+      "title": "站台背景",
+      "description": "战斗背景，站台地面在图高约 76% 处。"
     },
     {
-      "id": "bridge-background",
+      "id": "engine",
       "type": "asset",
-      "title": "Runtime Foundry Bridge",
-      "description": "Retained local artwork for this standalone example.",
       "data": {
-        "assetId": "c3884680-8765-4898-8047-9bc1213442ab",
+        "assetId": "ember-route-engine",
         "mediaType": "image"
-      }
-    },
-    {
-      "id": "combat-prototype",
-      "type": "asset",
-      "title": "Combat Design Concept",
-      "description": "Retained local artwork for this standalone example.",
-      "data": {
-        "assetId": "99da187e-7599-4d21-a741-dfe93fc121f3",
-        "mediaType": "image"
-      }
-    },
-    {
-      "id": "runtime-sentinel",
-      "type": "asset",
-      "title": "Sentinel",
-      "data": {
-        "assetId": "ember-route-runtime-sentinel",
-        "mediaType": "image"
-      }
-    },
-    {
-      "id": "runtime-whelp",
-      "type": "asset",
-      "title": "Whelp",
-      "data": {
-        "assetId": "ember-route-runtime-whelp",
-        "mediaType": "image"
-      }
-    },
-    {
-      "id": "runtime-lantern",
-      "type": "asset",
-      "title": "Lantern",
-      "data": {
-        "assetId": "ember-route-runtime-lantern",
-        "mediaType": "image"
-      }
-    },
-    {
-      "id": "runtime-boss",
-      "type": "asset",
-      "title": "Boss",
-      "data": {
-        "assetId": "ember-route-runtime-boss",
-        "mediaType": "image"
-      }
-    },
-    {
-      "id": "runtime-card-0",
-      "type": "asset",
-      "title": "Card 0",
-      "data": {
-        "assetId": "ember-route-runtime-card-0",
-        "mediaType": "image"
-      }
-    },
-    {
-      "id": "runtime-card-1",
-      "type": "asset",
-      "title": "Card 1",
-      "data": {
-        "assetId": "ember-route-runtime-card-1",
-        "mediaType": "image"
-      }
-    },
-    {
-      "id": "runtime-relic-0",
-      "type": "asset",
-      "title": "Relic 0",
-      "data": {
-        "assetId": "ember-route-runtime-relic-0",
-        "mediaType": "image"
-      }
-    },
-    {
-      "id": "runtime-ui-card-frame",
-      "type": "asset",
-      "title": "Ui Card Frame",
-      "data": {
-        "assetId": "ember-route-runtime-ui-card-frame",
-        "mediaType": "image"
-      }
-    },
-    {
-      "id": "runtime-ui-heart",
-      "type": "asset",
-      "title": "Ui Heart",
-      "data": {
-        "assetId": "ember-route-runtime-ui-heart",
-        "mediaType": "image"
-      }
-    },
-    {
-      "id": "runtime-ui-button-mint",
-      "type": "asset",
-      "title": "Ui Button Mint",
-      "data": {
-        "assetId": "ember-route-runtime-ui-button-mint",
-        "mediaType": "image"
-      }
+      },
+      "title": "寒铁机车",
+      "description": "终点站的首领。"
     }
   ],
   "edges": [
     {
-      "id": "design-art-direction",
+      "id": "design-art",
       "source": "gdd-ember-route",
       "target": "art-direction"
     },
     {
-      "id": "design-hero",
+      "id": "art-hero",
       "source": "art-direction",
-      "target": "hero-concept"
+      "target": "hero"
     },
     {
-      "id": "design-background",
+      "id": "art-background",
       "source": "art-direction",
-      "target": "bridge-background"
+      "target": "background"
+    },
+    {
+      "id": "art-engine",
+      "source": "art-direction",
+      "target": "engine"
     }
   ],
   "id": "36531e6d-2aaf-4391-9795-e144120e5863"

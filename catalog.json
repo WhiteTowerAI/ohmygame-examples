@@ -53,7 +53,7 @@
       "id": "ember-route",
       "type": "web-game",
       "name": "Ember Route",
-      "description": "Forge a deck and manage Heat and Vent through a twelve-floor roguelike journey with branching routes, events, shops and a boss. Phaser, TypeScript and Vite.",
+      "description": "A furnace deckbuilder: every card adds heat, hit hard while Blazing and vent the rest into Steam on a ten-stop rail line to the Cold Engine. Phaser, TypeScript and Vite.",
       "path": "web-game/ember-route",
       "cover": "covers/ember-route.webp"
     },

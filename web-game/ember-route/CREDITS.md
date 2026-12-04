@@ -1,33 +1,44 @@
 # Asset and Code Credits
 
-Imported from the Ember Route OhMyGame workspace supplied by the project
-owner. Game code is distributed under this repository's Apache License 2.0,
-included in `LICENSE`. Third-party packages retain their upstream licenses.
+Game code is distributed under this repository's Apache License 2.0, included
+in `LICENSE`.
 
-## Artwork and audio
+## Artwork
 
-The forty WebP images in `public/art/` were created for the original game
-workspace from generated original industrial-fairytale artwork. They include
-the hero, background, enemies, card illustrations, relics and UI materials.
-Runtime images are copied unchanged; no external artwork packs are included.
+The images in `src/art/` were generated for this game with OpenAI image
+generation through the Codex CLI, one prompt per sheet in a shared style (a
+night-time railway town of iron, brass, coal and embers). Sheets were made on
+a magenta background, keyed out, split into single objects, trimmed and saved
+as WebP; the porthole's window was cut out so the heat shows through. No
+third-party artwork is included.
 
-`assets/concept.webp` is a 1280-pixel-wide compressed copy of the original
-desktop combat mockup. Its numbers are illustrative; `src/data.ts` and
-`src/engine.ts` define gameplay. The catalog cover is the promotional
-illustration supplied by the project owner as `output1.webp`, resized to
-1280×720 and compressed as WebP. It is stored outside this example in
-`covers/ember-route.webp`.
+| Files | Content |
+| --- | --- |
+| `bg.webp` | The platform at night |
+| `hero.webp`, `foe-*.webp` | The Stoker, six foes and the Cold Engine |
+| `card-*.webp` | Card pictures, one per card |
+| `card-frame.webp`, `porthole.webp` | Card frame and heat gauge ring |
+| `icon-*.webp` | Interface icons |
 
-`src/main.ts` synthesizes sounds with the Web Audio API. Fonts are supplied
-by the user's system; no font files or recorded audio are bundled.
+Damage numbers, steam, glow and sparks are drawn in code. The catalog cover in
+`../../covers/ember-route.webp` is a screenshot of the game's `?cover` mode.
+`src/audio.ts` synthesizes the sounds with the Web Audio API.
+
+## Fonts
+
+| Font | Source | License | Included notice |
+| --- | --- | --- | --- |
+| Lilita One (Latin subset) | [Juan Montoreano, google/fonts](https://github.com/google/fonts/tree/main/ofl/lilitaone) | SIL OFL 1.1 | `src/fonts/lilita-one-LICENSE.txt`, `dist/licenses/lilita-one.txt` |
+| Nunito (Latin subset, variable weight) | [googlefonts/nunito](https://github.com/googlefonts/nunito) | SIL OFL 1.1 | `src/fonts/nunito-LICENSE.txt`, `dist/licenses/nunito.txt` |
+
+Chinese text uses the system font.
 
 ## Runtime dependencies
 
 | Package | Source | License | Distributed notice |
 | --- | --- | --- | --- |
-| Phaser | [phaserjs/phaser](https://github.com/phaserjs/phaser) | MIT | `dist/licenses/phaser.txt` |
+| Phaser 3.90.0 | [phaserjs/phaser](https://github.com/phaserjs/phaser) | MIT | `dist/licenses/phaser.txt` |
 | EventEmitter3 (Phaser dependency) | [primus/eventemitter3](https://github.com/primus/eventemitter3) | MIT | `dist/licenses/eventemitter3.txt` |
 
-Versions are pinned by `package-lock.json`. `vite.config.ts` publishes the
-upstream license, this credits file and the project license in each build.
-No third-party code ports are vendored separately.
+Dependencies are installed from the versions in `package-lock.json`.
+`vite.config.ts` copies the license files into every production build.
