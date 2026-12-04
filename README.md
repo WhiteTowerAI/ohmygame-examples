@@ -8,6 +8,7 @@ to build on it.
 | Example | Type | What it shows |
 | --- | --- | --- |
 | [Operation Ironhold](web-game/operation-ironhold) | Web Game | An open-source first-person shooter built by an AI agent from five prompts: three.js, enemy AI with cover and flanking, all art and sound generated in code |
+| [Voxel Vanguard](web-game/voxel-vanguard) | Web Game | An open-source voxel Three Kingdoms action game: seven officers, hundreds of instanced soldiers, story chapters, ranked trials and Node simulation checks |
 | [Cloud Step Farm](web-game/cloud-step-farm) | Web Game | A Community game: pixel-art idle farming with Sprout helpers, weather, a goal chain and English/Chinese UI in one HTML file |
 | [Toy Lanes](web-game/toy-lanes) | Web Game | A Community game: road drawing, car pathfinding and queuing, weekly upgrades and English/Chinese UI in one HTML file |
 | [Circuit Craftsman](web-game/circuit-craftsman) | Web Game | 40 circuit puzzles, Phaser boards, worker-based hints, local progress and English/Chinese UI |
