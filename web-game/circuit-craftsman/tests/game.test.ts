@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LEVELS } from '../src/game/levels';
-import { BASE_MASK, evaluate, isRotatable, referenceRotations, rotateMask, score, turnsToMask } from '../src/game/rules';
+import { BOARD_SIZES, generateLevel, LEVELS } from '../src/game/levels';
+import { BASE_MASK, DIRECTIONS, evaluate, isRotatable, neighbor, referenceRotations, rotateMask, score, turnsToMask } from '../src/game/rules';
 import { GameSession } from '../src/game/session';
-import { defaultProgress, parseProgress, loadProgress, saveProgress, SKINS } from '../src/game/save';
+import { defaultProgress, parseProgress, loadProgress, saveProgress, SAVE_KEY } from '../src/game/save';
 import { findHint, solveCircuit } from '../src/game/solver';
 
 function unlocked() {
@@ -21,10 +21,11 @@ function finish(session: GameSession, rotations = referenceRotations(session.lev
   }
 }
 
-test('all forty authored boards start unsolved, have a validated solution and correct reference moves', () => {
+test('all forty generated boards start unsolved, have a validated solution and correct reference moves', () => {
   assert.equal(LEVELS.length, 40);
   for (const level of LEVELS) {
-    assert.equal(level.size, 4 + level.region);
+    assert.equal(level.size, BOARD_SIZES[level.region]);
+    assert.equal(level.region, Math.floor((level.id - 1) / 10));
     assert.equal(level.tiles.filter((tile) => tile.kind === 'power').length, 1);
     assert(level.goals.length > 0);
     assert.equal(evaluate(level, level.tiles.map((tile) => tile.initial)).solved, false, `Initial level ${level.id}`);
@@ -43,6 +44,30 @@ test('all forty authored boards start unsolved, have a validated solution and co
     assert.equal(wins, 1, `One completion event ${level.id}`);
     assert.equal(session.rotate(level.source), false);
   }
+});
+
+test('boards are generated the same way every time, as trees whose tips are the bulbs', () => {
+  for (const level of LEVELS) {
+    assert.deepEqual(generateLevel(level.id), level, `Deterministic level ${level.id}`);
+    // Spare pieces may touch the tree by chance; judge the tree without them.
+    const tree = { ...level, tiles: level.tiles.map((tile) => tile.required ? tile : { ...tile, kind: 'empty' as const }) };
+    const solved = evaluate(tree, referenceRotations(level));
+    const required = level.tiles.map((tile, index) => tile.required ? index : -1).filter((index) => index >= 0);
+    // Every required cell is powered in the reference answer, joined without a loop.
+    assert.deepEqual([...solved.powered].sort((a, b) => a - b), required, `Connected tree ${level.id}`);
+    assert.equal(solved.edges.length, required.length - 1, `No loops ${level.id}`);
+    for (const goal of level.goals) assert.equal(level.tiles[goal].kind, 'bulb');
+    const degree = (index: number) => DIRECTIONS.filter((direction, ordinal) => {
+      const next = neighbor(index, ordinal, level.size);
+      return next !== null && (solved.masks[index] & direction.bit) && (solved.masks[next] & direction.opposite);
+    }).length;
+    assert.equal(degree(level.source), 1);
+    for (const goal of level.goals) assert.equal(degree(goal), 1);
+    assert.equal(evaluate(level, level.tiles.map((tile) => tile.initial)).lit.size, 0, `Nothing lit at start ${level.id}`);
+  }
+  assert.equal(LEVELS[0].goals.length, 1);
+  assert(LEVELS[39].goals.length >= 4);
+  assert(LEVELS.slice(20).every((level) => level.tiles.some((tile) => tile.kind === 'obstacle')));
 });
 
 test('rotations are clockwise and straight-wire symmetry costs only one click', () => {
@@ -140,12 +165,14 @@ test('victory accepts actual connectivity rather than matching the reference art
   assert.equal(session.phase, 'won');
 });
 
-test('corrupt or unavailable save fields recover safely and locked cosmetics stay locked', () => {
+test('corrupt, old or unavailable saves recover safely', () => {
   assert.deepEqual(parseProgress('{broken'), defaultProgress());
   assert.deepEqual(parseProgress('null'), defaultProgress());
-  const saved = parseProgress(JSON.stringify({ version: 1, unlocked: 999, stars: [-2,5], skin: 'rose', resume: { level: 0, rotations: [90] } }));
+  assert.equal(SAVE_KEY, 'circuit-craftsman-save-v2');
+  assert.deepEqual(parseProgress(JSON.stringify({ version: 1, unlocked: 30, stars: new Array(40).fill(3) })), defaultProgress());
+  assert.equal(parseProgress(null, 'zh').language, 'zh');
+  const saved = parseProgress(JSON.stringify({ version: 2, unlocked: 999, stars: [-2,5], resume: { level: 0, rotations: [90] } }));
   assert.equal(saved.unlocked, 1);
-  assert.equal(saved.skin, 'sunlight');
   assert.equal(saved.resume, null);
   assert(saved.stars.every((stars) => stars === 0));
   const session = new GameSession(defaultProgress());
@@ -158,10 +185,9 @@ test('corrupt or unavailable save fields recover safely and locked cosmetics sta
   assert.deepEqual(restored.rotations, persisted.rotations);
   assert.equal(restored.moves, persisted.moves);
   assert.deepEqual(restored.history, persisted.history);
-  assert.equal(restored.setSkin('rose'), false);
 });
 
-test('each authored board also produces a hint from a different current orientation', () => {
+test('each board also produces a hint from a different current orientation', () => {
   for (const level of LEVELS) {
     const current = level.tiles.map((tile, index) => isRotatable(tile.kind)
       ? (tile.initial + index * 7 + level.id * 11) % 4 : tile.initial);
@@ -171,20 +197,6 @@ test('each authored board also produces a hint from a different current orientat
     assert(evaluate(level, hint.solution).solved);
     assert(isRotatable(level.tiles[hint.cell].kind));
     assert(!evaluate(level, current).lit.has(hint.bulb));
-  }
-});
-
-test('cosmetic thresholds survive serialization and cannot spend unavailable stars', () => {
-  for (const skin of SKINS) {
-    for (const points of skin.cost === 0 ? [0] : [skin.cost - 1, skin.cost]) {
-      const progress = unlocked();
-      let remaining = points;
-      progress.stars = progress.stars.map(() => { const value = Math.min(3, remaining); remaining -= value; return value; });
-      const session = new GameSession(progress);
-      assert.equal(session.setSkin(skin.id), points >= skin.cost);
-      const restored = parseProgress(JSON.stringify(session.progress));
-      assert.equal(restored.skin, points >= skin.cost ? skin.id : 'sunlight');
-    }
   }
 });
 

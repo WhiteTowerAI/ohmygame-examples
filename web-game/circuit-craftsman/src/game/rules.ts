@@ -10,7 +10,6 @@ export interface Tile {
 
 export interface Level {
   id: number;
-  name: string;
   region: number;
   size: number;
   tiles: Tile[];

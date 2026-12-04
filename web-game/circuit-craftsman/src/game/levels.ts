@@ -1,135 +1,140 @@
-import { BASE_MASK, DIRECTIONS, evaluate, isRotatable, referenceRotations, rotationForMask, rotateMask, turnsToMask } from './rules';
-import type { Coordinate, Level, Tile, TileKind } from './rules';
+import { BASE_MASK, DIRECTIONS, evaluate, isRotatable, neighbor, rotateMask, rotationForMask, turnsToMask } from './rules';
+import type { Level, Tile, TileKind } from './rules';
 
-export const REGIONS = [
-  { name: '街角', subtitle: '灯火归来', key: 'street', size: 4, accent: '#efbd43' },
-  { name: '校园', subtitle: '明亮课堂', key: 'campus', size: 5, accent: '#78afe3' },
-  { name: '车站', subtitle: '归途微光', key: 'station', size: 6, accent: '#75b5cf' },
-  { name: '广场', subtitle: '万家灯火', key: 'square', size: 7, accent: '#e69285' },
-] as const;
+// Forty boards in four sizes. Each board is generated from a fixed seed, so
+// every player gets the same puzzles and the tests can check all of them.
+//
+// A board is a tree of wire grown from the battery: its tips are the bulbs and
+// every other cell on it is a straight, elbow, tee or cross piece chosen by how
+// many neighbours it joins. The pieces are then turned away from the solution.
+// Early boards leave cells bare; later boards fill the grid, add spare pieces
+// that lead nowhere, and block a few cells with mounting holes.
 
-type Layout = { name: string; routes: Coordinate[][]; obstacles?: Coordinate[] };
+export const BOARD_SIZES = [4, 5, 6, 7] as const;
+export const LEVELS_PER_SIZE = 10;
+export const LEVEL_COUNT = BOARD_SIZES.length * LEVELS_PER_SIZE;
 
-// Fixed authored routes: consecutive waypoints expand to orthogonal grid edges.
-const layouts: Layout[] = [
-  { name: '第一束光', routes: [[[0,1],[2,1],[2,0]]] },
-  { name: '转角灯火', routes: [[[0,2],[3,2],[3,0]]] },
-  { name: '小巷回声', routes: [[[0,3],[2,3],[2,1],[1,1],[1,0]]] },
-  { name: '绕个弯吧', routes: [[[0,1],[1,1],[1,3],[3,3],[3,0]]] },
-  { name: '街尾的灯', routes: [[[0,3],[3,3],[3,1],[1,1],[1,0]]] },
-  { name: '曲折小路', routes: [[[0,2],[1,2],[1,3],[3,3],[3,1],[2,1],[2,0]]] },
-  { name: '远处微光', routes: [[[0,1],[2,1],[2,3],[3,3],[3,0]]] },
-  { name: '穿过后街', routes: [[[0,2],[1,2],[1,3],[2,3],[2,1],[3,1],[3,0]]] },
-  { name: '灯下归人', routes: [[[0,3],[3,3],[3,2],[1,2],[1,1],[2,1],[2,0]]] },
-  { name: '街角焕新', routes: [[[0,1],[1,1],[1,2],[2,2],[2,3],[3,3],[3,0]]] },
-  { name: '教室两端', routes: [[[0,2],[4,2],[4,0]],[[2,2],[2,0]]] },
-  { name: '走廊分岔', routes: [[[0,3],[3,3],[3,0]],[[1,3],[1,1]]] },
-  { name: '操场灯光', routes: [[[0,4],[4,4],[4,1]],[[2,4],[2,1]]] },
-  { name: '窗边书声', routes: [[[0,2],[1,2],[1,4],[4,4],[4,0]],[[3,4],[3,2]]] },
-  { name: '拐角课堂', routes: [[[0,3],[2,3],[2,1],[4,1],[4,0]],[[2,3],[3,3],[3,2]]] },
-  { name: '放学以后', routes: [[[0,4],[1,4],[1,1],[3,1],[3,0]],[[1,3],[4,3],[4,2]]] },
-  { name: '三盏小灯', routes: [[[0,2],[4,2],[4,0]],[[1,2],[1,0]],[[3,2],[3,1]]] },
-  { name: '校园夜读', routes: [[[0,4],[4,4],[4,0]],[[1,4],[1,1]],[[3,4],[3,2]]] },
-  { name: '交汇时刻', routes: [[[0,3],[2,3],[2,0]],[[2,2],[4,2],[4,1]],[[2,3],[3,3],[3,1]]] },
-  { name: '校园焕新', routes: [[[0,2],[4,2],[4,0]],[[2,2],[2,0]],[[2,2],[2,4],[3,4],[3,3]]] },
-  { name: '下一站光', routes: [[[0,3],[5,3],[5,0]],[[2,3],[2,1]]], obstacles: [[1,1],[3,2],[4,4]] },
-  { name: '月台绕行', routes: [[[0,4],[1,4],[1,2],[4,2],[4,0]],[[1,4],[5,4],[5,1]]], obstacles: [[2,1],[2,3],[3,5]] },
-  { name: '信号归位', routes: [[[0,2],[2,2],[2,5],[5,5],[5,1]],[[2,3],[4,3],[4,2]]], obstacles: [[1,1],[3,1],[4,4]] },
-  { name: '候车灯火', routes: [[[0,5],[5,5],[5,0]],[[2,5],[2,1]],[[4,5],[4,3]]], obstacles: [[1,2],[3,3]] },
-  { name: '检修通道', routes: [[[0,3],[1,3],[1,5],[4,5],[4,1],[5,1],[5,0]],[[4,4],[2,4],[2,2]]], obstacles: [[2,1],[3,3]] },
-  { name: '列车将至', routes: [[[0,4],[3,4],[3,1],[5,1],[5,0]],[[3,3],[1,3],[1,1]],[[3,4],[5,4],[5,2]]], obstacles: [[2,2],[4,5]] },
-  { name: '环线相遇', routes: [[[0,2],[1,2],[1,5],[5,5],[5,0]],[[3,5],[3,2]],[[1,4],[4,4],[4,1]]], obstacles: [[2,1],[2,3]] },
-  { name: '归途支线', routes: [[[0,5],[2,5],[2,1],[4,1],[4,0]],[[2,3],[5,3],[5,1]],[[2,4],[4,4],[4,2]]], obstacles: [[1,2],[3,0]] },
-  { name: '四向交汇', routes: [[[0,3],[5,3],[5,0]],[[1,3],[1,1]],[[3,3],[3,5],[4,5],[4,4]],[[3,3],[3,1]]], obstacles: [[2,2],[4,1],[1,5]] },
-  { name: '车站焕新', routes: [[[0,4],[5,4],[5,0]],[[1,4],[1,2],[3,2],[3,0]],[[3,4],[3,3]]], obstacles: [[2,1],[2,3],[4,5]] },
-  { name: '广场晨光', routes: [[[0,4],[6,4],[6,0]],[[2,4],[2,1]],[[4,4],[4,2]]], obstacles: [[1,1],[3,3],[5,5]] },
-  { name: '喷泉两侧', routes: [[[0,5],[1,5],[1,2],[5,2],[5,0]],[[1,4],[6,4],[6,1]],[[3,4],[3,3]]], obstacles: [[2,1],[2,3],[4,5]] },
-  { name: '花园深处', routes: [[[0,3],[2,3],[2,6],[6,6],[6,0]],[[2,5],[4,5],[4,1]],[[4,3],[5,3],[5,2]]], obstacles: [[1,1],[3,2],[5,4]] },
-  { name: '四盏路灯', routes: [[[0,6],[6,6],[6,0]],[[1,6],[1,1]],[[3,6],[3,2]],[[5,6],[5,4]]], obstacles: [[2,2],[4,3]] },
-  { name: '花灯长街', routes: [[[0,4],[1,4],[1,6],[5,6],[5,1],[6,1],[6,0]],[[5,4],[3,4],[3,1]],[[3,4],[2,4],[2,2]]], obstacles: [[2,1],[4,3],[6,5]] },
-  { name: '一城星光', routes: [[[0,5],[3,5],[3,1],[6,1],[6,0]],[[3,3],[1,3],[1,0]],[[3,5],[6,5],[6,2]],[[3,4],[5,4],[5,3]]], obstacles: [[2,2],[4,2],[5,6]] },
-  { name: '光的回路', routes: [[[0,2],[1,2],[1,6],[6,6],[6,0]],[[3,6],[3,1]],[[1,4],[5,4],[5,2]],[[3,4],[4,4],[4,3]]], obstacles: [[2,1],[2,3],[4,5]] },
-  { name: '纵横灯海', routes: [[[0,6],[2,6],[2,1],[5,1],[5,0]],[[2,3],[6,3],[6,1]],[[2,5],[5,5],[5,2]],[[5,4],[3,4],[3,2]]], obstacles: [[1,2],[4,0],[4,6]] },
-  { name: '最后的暗角', routes: [[[0,4],[6,4],[6,0]],[[1,4],[1,1]],[[3,4],[3,6],[5,6],[5,5]],[[3,4],[3,1]],[[3,2],[5,2],[5,1]]], obstacles: [[2,2],[4,3],[1,6]] },
-  { name: '万家灯火', routes: [[[0,5],[6,5],[6,0]],[[1,5],[1,2],[4,2],[4,0]],[[3,5],[3,3]],[[4,2],[5,2],[5,1]],[[4,2],[4,4],[5,4],[5,3]]], obstacles: [[2,1],[2,4],[4,6]] },
-];
-
-function hash(value: number): number {
-  let h = Math.imul(value ^ 0x9e3779b9, 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 16), 0xc2b2ae35);
-  return (h ^ (h >>> 16)) >>> 0;
+interface Plan {
+  size: number;
+  cells: number;
+  bulbs: readonly [number, number];
+  obstacles: number;
+  spares: number;
+  minReference: number;
 }
 
-function createLevel(layout: Layout, ordinal: number): Level {
-  const region = Math.floor(ordinal / 10);
-  const size = REGIONS[region].size;
-  const interfaces = new Array<number>(size * size).fill(0);
-  const indexOf = ([x, y]: Coordinate) => {
-    if (x < 0 || y < 0 || x >= size || y >= size) throw new Error(`Out-of-bounds level ${ordinal + 1}`);
-    return y * size + x;
+function plan(id: number): Plan {
+  const region = Math.floor((id - 1) / LEVELS_PER_SIZE);
+  const step = (id - 1) % LEVELS_PER_SIZE;
+  const size = BOARD_SIZES[region];
+  const t = step / (LEVELS_PER_SIZE - 1);
+  if (region === 0) {
+    const cells = [5, 6, 7, 8, 9, 10, 11, 12, 14, 16][step];
+    const bulbs = step < 2 ? [1, 1] as const : step < 5 ? [2, 2] as const : step < 8 ? [2, 3] as const : [3, 4] as const;
+    return { size, cells, bulbs, obstacles: 0, spares: step < 4 ? 0 : Math.min(2, 16 - cells), minReference: 2 + step };
+  }
+  const obstacles = region === 1 ? 0 : region === 2 ? 2 + Math.round(t * 2) : 3 + Math.round(t * 2);
+  const available = size * size - obstacles;
+  const cells = Math.round(available * (0.72 + 0.28 * t));
+  const bulbs = region === 1 ? [2 + Math.round(t * 2), 3 + Math.round(t * 2)] as const
+    : region === 2 ? [3 + Math.round(t * 2), 5 + Math.round(t * 2)] as const
+      : [4 + Math.round(t * 2), 6 + Math.round(t * 3)] as const;
+  return { size, cells, bulbs, obstacles, spares: Math.floor((available - cells) * 0.6), minReference: Math.round(cells * 0.6) };
+}
+
+function seeded(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let value = Math.imul(state ^ (state >>> 15), 1 | state);
+    value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value;
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
   };
-  for (const route of layout.routes) {
-    for (let step = 1; step < route.length; step++) {
-      let [x, y] = route[step - 1];
-      const [endX, endY] = route[step];
-      if (x !== endX && y !== endY) throw new Error('Diagonal authored route');
-      const dx = Math.sign(endX - x);
-      const dy = Math.sign(endY - y);
-      const direction = DIRECTIONS.find((d) => d.dx === dx && d.dy === dy)!;
-      while (x !== endX || y !== endY) {
-        const current = indexOf([x, y]);
-        x += dx;
-        y += dy;
-        const next = indexOf([x, y]);
-        interfaces[current] |= direction.bit;
-        interfaces[next] |= direction.opposite;
-      }
-    }
+}
+
+const pick = <T>(items: readonly T[], random: () => number): T => items[Math.floor(random() * items.length)];
+
+function kindForMask(mask: number): TileKind {
+  const degree = [1, 2, 4, 8].filter((bit) => mask & bit).length;
+  if (degree === 4) return 'cross';
+  if (degree === 3) return 'tee';
+  return mask === 5 || mask === 10 ? 'straight' : 'elbow';
+}
+
+function attempt(id: number, settings: Plan, random: () => number): Level | null {
+  const { size } = settings;
+  const count = size * size;
+  const border = (index: number) => index % size === 0 || index % size === size - 1 || index < size || index >= count - size;
+  const blocked = new Set<number>();
+  while (blocked.size < settings.obstacles) {
+    const index = Math.floor(random() * count);
+    if (!border(index)) blocked.add(index);
   }
-  const source = indexOf(layout.routes[0][0]);
-  const obstacleSet = new Set((layout.obstacles ?? []).map(indexOf));
-  for (const index of obstacleSet) if (interfaces[index]) throw new Error(`Obstacle overlaps a route in level ${ordinal + 1}: ${index}`);
-  const goals: number[] = [];
-  const tiles: Tile[] = interfaces.map((mask, index) => {
-    const degree = [1,2,4,8].filter((bit) => mask & bit).length;
-    let kind: TileKind;
-    if (index === source) {
-      if (degree !== 1) throw new Error(`Source has multiple ports in level ${ordinal + 1}`);
-      kind = 'power';
-    } else if (degree === 1) {
-      kind = 'bulb';
-      goals.push(index);
-    } else if (degree === 2) kind = mask === 5 || mask === 10 ? 'straight' : 'elbow';
-    else if (degree === 3) kind = 'tee';
-    else if (degree === 4) kind = 'cross';
-    else if (obstacleSet.has(index)) kind = 'obstacle';
-    else {
-      const choice = hash((ordinal + 1) * 73 + index) % 10;
-      kind = ordinal < 3 ? 'empty' : choice < 5 ? 'empty' : choice < 7 ? 'straight' : 'elbow';
+  const source = pick([...Array(count).keys()].filter((index) => border(index) && !blocked.has(index)), random);
+  const masks = new Array<number>(count).fill(0);
+  const inTree = new Set([source]);
+  const growing = [source];
+  // Picking the newest cell grows long corridors; picking any cell grows bushy
+  // trees with many tips. Mixing the two sets how many bulbs a board gets.
+  const newest = 0.35 + random() * 0.6;
+  while (inTree.size < settings.cells && growing.length) {
+    const slot = random() < newest ? growing.length - 1 : Math.floor(random() * growing.length);
+    const index = growing[slot];
+    const open = [0, 1, 2, 3].filter((direction) => {
+      const next = neighbor(index, direction, size);
+      return next !== null && !inTree.has(next) && !blocked.has(next);
+    });
+    if (!open.length || (index === source && masks[source])) {
+      growing.splice(slot, 1);
+      continue;
     }
-    const required = mask !== 0;
-    const solution = required ? rotationForMask(kind, mask) : hash(index * 47 + ordinal) % 4;
-    let initial = solution;
-    if (isRotatable(kind)) {
-      if (required) {
-        const offset = ordinal < 3 ? 1 : hash(ordinal * 83 + index * 41) % 4;
-        initial = (solution - offset + 4) % 4;
-      } else initial = hash(index * 31 + ordinal * 11) % 4;
+    const direction = pick(open, random);
+    const next = neighbor(index, direction, size)!;
+    masks[index] |= DIRECTIONS[direction].bit;
+    masks[next] |= DIRECTIONS[direction].opposite;
+    inTree.add(next);
+    growing.push(next);
+  }
+  if (inTree.size < settings.cells) return null;
+  const goals = [...inTree].filter((index) => index !== source && [1, 2, 4, 8].includes(masks[index])).sort((a, b) => a - b);
+  if (goals.length < settings.bulbs[0] || goals.length > settings.bulbs[1]) return null;
+
+  const spareCells = [...Array(count).keys()].filter((index) => !inTree.has(index) && !blocked.has(index));
+  const spares = new Set<number>();
+  while (spares.size < Math.min(settings.spares, spareCells.length)) spares.add(pick(spareCells, random));
+
+  const tiles: Tile[] = masks.map((mask, index) => {
+    if (blocked.has(index)) return { kind: 'obstacle', initial: 0, solution: 0, required: false };
+    if (spares.has(index)) {
+      const kind: TileKind = random() < 0.5 ? 'straight' : 'elbow';
+      const rotation = Math.floor(random() * 4);
+      return { kind, initial: rotation, solution: rotation, required: false };
     }
-    return { kind, required, initial, solution };
+    if (!inTree.has(index)) return { kind: 'empty', initial: 0, solution: 0, required: false };
+    const kind: TileKind = index === source ? 'power' : goals.includes(index) ? 'bulb' : kindForMask(mask);
+    const solution = rotationForMask(kind, mask);
+    if (!isRotatable(kind)) return { kind, initial: solution, solution, required: true };
+    // Most pieces start turned away; a few already sit right, as in a real fault.
+    const wrong = random() < 0.88;
+    const choices = [0, 1, 2, 3].filter((rotation) => (rotateMask(BASE_MASK[kind], rotation) === mask) !== wrong);
+    return { kind, initial: pick(choices, random), solution, required: true };
   });
-  const level: Level = { id: ordinal + 1, name: layout.name, region, size, tiles, source, goals, reference: 0 };
-  if (!evaluate(level, referenceRotations(level)).solved) throw new Error(`Invalid solution in level ${level.id}`);
-  if (evaluate(level, tiles.map((tile) => tile.initial)).solved) {
-    const direction = DIRECTIONS.findIndex((d) => interfaces[source] & d.bit);
-    const first = source + DIRECTIONS[direction].dy * size + DIRECTIONS[direction].dx;
-    const tile = tiles[first];
-    if (!isRotatable(tile.kind)) throw new Error('Cannot scramble source neighbor');
-    tile.initial = [0,1,2,3].find((rotation) => !(rotateMask(BASE_MASK[tile.kind], rotation) & DIRECTIONS[direction].opposite))!;
-  }
+
+  const level: Level = { id, region: Math.floor((id - 1) / LEVELS_PER_SIZE), size, tiles, source, goals, reference: 0 };
   level.reference = tiles.reduce((sum, tile) => sum + (tile.required && isRotatable(tile.kind)
     ? turnsToMask(tile.kind, tile.initial, rotateMask(BASE_MASK[tile.kind], tile.solution)) : 0), 0);
+  if (level.reference < settings.minReference) return null;
+  if (evaluate(level, tiles.map((tile) => tile.initial)).lit.size > 0) return null;
   return level;
 }
 
-export const LEVELS = layouts.map(createLevel);
+export function generateLevel(id: number): Level {
+  const settings = plan(id);
+  for (let seed = 0; seed < 2000; seed++) {
+    const level = attempt(id, settings, seeded(id * 7919 + seed));
+    if (level) return level;
+  }
+  throw new Error(`Cannot generate level ${id}`);
+}
+
+export const LEVELS: readonly Level[] = Array.from({ length: LEVEL_COUNT }, (_value, index) => generateLevel(index + 1));

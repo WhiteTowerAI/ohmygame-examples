@@ -1,9 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { isAbsolute, relative, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { webpInfo } from './image';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const readJSON = <T>(path: string): T => JSON.parse(readFileSync(resolve(root, path), 'utf8'));
@@ -18,7 +17,7 @@ type Board = {
 };
 type Layout = { nodes: Record<string, { x: number; y: number }>; viewport: { x: number; y: number; zoom: number }; view: string };
 
-test('compact Canvas keeps valid design, asset and node references with separate layouts', () => {
+test('Canvas keeps valid document, asset and node references with separate layouts', () => {
   const index = readJSON<Index>('canvas/index.json');
   const assets = readJSON<{ assets: Record<string, Asset> }>('canvas/assets.json').assets;
   assert.equal(new Set(index.boards.map(board => board.id)).size, index.boards.length);
@@ -63,19 +62,10 @@ test('compact Canvas keeps valid design, asset and node references with separate
   assert.deepEqual([...referencedAssets].sort(), Object.keys(assets).sort(), 'No unused Canvas assets');
 });
 
-test('case Canvas is self-contained and its design illustration resolves without Library access', () => {
-  const assets = readJSON<{ assets: Record<string, Asset> }>('canvas/assets.json').assets;
-  for (const [id, asset] of Object.entries(assets)) {
-    const path = relative(root, resolve(root, asset.path));
-    assert(path && !path.startsWith('..') && !isAbsolute(path), id);
-    assert(asset.name.length > 0);
-    assert(readFileSync(resolve(root, asset.path)).length > 0, id);
-  }
-  assert.deepEqual(readJSON<unknown[]>('canvas/jobs.json'), [], 'Old generation runs are omitted from the compact case');
+test('case Canvas holds the current design document and no generation history', () => {
+  assert.deepEqual(readJSON<unknown[]>('canvas/jobs.json'), [], 'Old generation runs are omitted from the case');
   const index = readJSON<Index>('canvas/index.json');
   const document = readFileSync(resolve(root, `canvas/documents/${index.mainDocumentId}.md`), 'utf8');
   assert(document.startsWith('# 《电路小工匠》游戏设计文档'));
-  assert(document.includes('../../assets/concept.webp'));
-  assert(!document.includes('assets/generated/'));
-  assert.equal(webpInfo(readFileSync(resolve(root, 'assets/concept.webp'))).width, 1280);
+  assert(!/assets\/|\.webp|\.png/.test(document), 'The design document links no images');
 });
