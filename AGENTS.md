@@ -8,6 +8,8 @@ app. See README.md for the layout and `catalog.json` format.
   an example.
 - Keep covers and catalog metadata outside the example folder; the folder is
   copied verbatim into users' workspaces.
+- Covers are real frames of the game, not generated artwork. Games that stage
+  one under `?cover` are captured with `node scripts/capture-cover.mjs <id>`.
 - Record every third-party asset or code port in the example's credits file.
   Use only CC0, CC BY, or MIT/Apache-compatible sources.
 - Before finishing, run `node scripts/check-catalog.mjs` and
