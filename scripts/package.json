@@ -1,0 +1,9 @@
+{
+  "name": "ohmygame-examples-scripts",
+  "private": true,
+  "type": "module",
+  "description": "Tools for maintaining the examples; not part of any example.",
+  "devDependencies": {
+    "playwright": "1.60.0"
+  }
+}

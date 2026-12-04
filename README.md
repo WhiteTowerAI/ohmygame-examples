@@ -48,7 +48,15 @@ after OhMyGame updates the pinned commit.
 2. Add an `AGENTS.md` that maps the code for an agent, and record every
    third-party asset or code port with its license (see
    [the wetland example's credits](web-game/wetland-birdwatching/src/assets/CREDITS.md)).
-3. Add a WebP cover to `covers/` and an entry to `catalog.json`.
+3. Add a WebP cover to `covers/` and an entry to `catalog.json`. A cover is a
+   real 1280x720 frame of the game, not artwork. If the game stages one under
+   `?cover` (it shows the frame and sets `data-cover-ready` on `<html>`),
+   capture it after building the example:
+
+   ```sh
+   (cd scripts && npm install && npx playwright install chromium)
+   node scripts/capture-cover.mjs <id>
+   ```
 4. Run `node scripts/check-catalog.mjs`, then `npm ci && npm run build` in the
    example folder. CI runs the same checks.
 
