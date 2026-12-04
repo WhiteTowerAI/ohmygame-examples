@@ -44,7 +44,9 @@ on the start screen, then the browser language. Write text in code as
 `?cover` stages the frame used as the example's cover: it waits for blackbirds
 to perch in trees, holds the birds and the wind still, renders candidate spots
 to find the clearest side-on view of one, raises the binoculars on it, hides the
-text, and sets `data-cover-ready` on `<html>`. The examples repository's
+interface, moves the view and lenses right and puts the game's name on the
+dark frame to the left (the `cover-shot` styles in `src/style.css`), and sets
+`data-cover-ready` on `<html>`. The examples repository's
 `scripts/capture-cover.mjs` takes the screenshot. Change `stageCoverShot` in
 `src/main.ts` to change the cover.
 

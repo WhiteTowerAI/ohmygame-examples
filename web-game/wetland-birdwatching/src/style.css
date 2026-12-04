@@ -1009,7 +1009,41 @@ body.summary-open .control-hints {
   }
 }
 
-/* The cover frame (?cover): the scene and the binocular frame only. */
+/* The cover frame (?cover): the scene seen through the binoculars on the
+   right, the game's name on the dark frame to the left. */
+
+body.cover-shot #scene {
+  transform: translateX(16vw);
+}
+
+body.cover-shot .binocular-overlay {
+  --lens: 36vh;
+}
+
+body.cover-shot .binocular-frame {
+  mask:
+    radial-gradient(circle at calc(66% - var(--lens-offset)) 50%, transparent var(--lens-edge), #000 var(--lens)),
+    radial-gradient(circle at calc(66% + var(--lens-offset)) 50%, transparent var(--lens-edge), #000 var(--lens));
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+}
+
+body.cover-shot .shot-ring {
+  left: 66%;
+}
+
+.cover-title {
+  position: fixed;
+  z-index: 11;
+  left: 52px;
+  top: 50%;
+  margin: 0;
+  transform: translateY(-50%);
+  font: 600 54px / 1.04 var(--serif);
+  letter-spacing: -0.01em;
+  color: #f4efe0;
+}
+
 
 body.cover-shot .game-hud,
 body.cover-shot .shot-hint,

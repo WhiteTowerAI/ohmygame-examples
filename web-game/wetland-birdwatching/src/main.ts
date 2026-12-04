@@ -815,6 +815,7 @@ if (gameplayParams.has('cover')) {
     sampleHeight: parkWorld.sampleHeight,
     startWithoutChrome: () => {
       document.body.classList.add('cover-shot', 'game-started');
+      document.body.insertAdjacentHTML('beforeend', '<h1 class="cover-title">Wetland<br>Birdwatching</h1>');
       gameElement<HTMLElement>('#entry-screen').classList.add('hidden');
     },
     freeze: () => { birdsFrozen = true; },
