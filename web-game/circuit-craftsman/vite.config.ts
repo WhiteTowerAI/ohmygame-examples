@@ -8,8 +8,8 @@ export default defineConfig({
     name: 'circuit-licenses',
     apply: 'build',
     async generateBundle() {
-      for (const [name, file] of [['phaser', 'phaser/LICENSE.md'], ['lucide', 'lucide/LICENSE'], ['logic-solver', 'logic-solver/LICENSE']]) {
-        this.emitFile({ type: 'asset', fileName: `licenses/${name}.txt`, source: await readFile(`node_modules/${file}`) });
+      for (const [name, file] of [['phaser', 'node_modules/phaser/LICENSE.md'], ['logic-solver', 'node_modules/logic-solver/LICENSE'], ['nunito', 'src/fonts/nunito-LICENSE.txt']]) {
+        this.emitFile({ type: 'asset', fileName: `licenses/${name}.txt`, source: await readFile(file) });
       }
     },
   }],
@@ -18,7 +18,6 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/phaser')) return 'phaser';
-          if (id.includes('node_modules/lucide')) return 'icons';
         },
       },
     },

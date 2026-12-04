@@ -21,7 +21,7 @@ npm test
 npm run build
 ```
 
-`dist/` 是静态站点，使用相对路径，可放在任意子目录。游戏没有图片、字体或音频文件：电路板由 Phaser Graphics 绘制，界面用系统字体和 lucide 图标，音效用 Web Audio 合成。
+`dist/` 是静态站点，使用相对路径，可放在任意子目录。美术由 Codex 生成后抠图压缩（见 [CREDITS](CREDITS.md)），铜管、电流和光效由代码绘制，音效用 Web Audio 合成。
 
 ## 目录
 
@@ -29,6 +29,7 @@ npm run build
 | --- | --- |
 | `src/game/` | 关卡生成、规则、提示求解、对局状态与存档 |
 | `src/board.ts` | 电路板绘制、输入与动画 |
+| `src/art/`、`src/art.ts` | 美术素材 |
 | `src/main.ts`、`src/style.css`、`src/i18n.ts` | 界面、弹窗与中英文文案 |
 | `src/cover.ts` | 目录封面的 `?cover` 画面 |
 | `canvas/` | 设计文档 |
@@ -38,4 +39,4 @@ npm run build
 
 - [设计文档](canvas/documents/970b066d-a80e-49c4-910e-a6f60f7d9526.md)
 - [代理指南](AGENTS.md)
-- [第三方代码许可](CREDITS.md)
+- [素材与第三方代码许可](CREDITS.md)

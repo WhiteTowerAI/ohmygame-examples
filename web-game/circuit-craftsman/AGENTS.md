@@ -16,10 +16,8 @@ npm test
 npm run build
 ```
 
-The build writes a static site to `dist/` with relative URLs and the licenses
-of the bundled libraries. There are no image, font or audio files: the board is
-drawn with Phaser Graphics, the interface uses system fonts and lucide icons,
-and sounds are synthesized.
+The build writes a static site to `dist/` with relative URLs, the artwork, the
+Nunito font and the licenses of the bundled code. Sounds are synthesized.
 
 ## Module map
 
@@ -31,7 +29,9 @@ and sounds are synthesized.
 | Progress and settings | `src/game/save.ts` |
 | SAT-based hint search | `src/game/solver.ts`, `src/solver.worker.ts` |
 | Board drawing, input and animation | `src/board.ts` |
-| Interface, dialogs and layout | `src/main.ts`, `src/style.css` |
+| Title, interface, dialogs and layout | `src/main.ts`, `src/style.css` |
+| Artwork and its imports | `src/art/`, `src/art.ts` |
+| Font | `src/fonts.css`, `src/fonts/` |
 | English and Chinese text | `src/i18n.ts` |
 | Synthesized sound effects | `src/audio.ts` |
 | Cover staging | `src/cover.ts` |
@@ -47,8 +47,15 @@ and sounds are synthesized.
   sequence in `levels.ts` changes every affected board, so players' saved
   stars no longer match the puzzles. Bump `SAVE_KEY` in `save.ts` when that
   happens and say so in the PR.
-- Colors for the board live in `PALETTE` in `src/board.ts`; interface colors
-  are the custom properties at the top of `src/style.css`. Keep the look flat.
+- The look is a workbench at night: walnut panels with brass trim, cream
+  ceramic tiles, copper pipes, buttons that press down and amber segment
+  digits. Keep new interface pieces in that style; colours are the custom
+  properties at the top of `src/style.css` and `COLOR` in `src/board.ts`.
+- Pipes are drawn in code so they meet at cell edges; painted sprites are
+  for objects that do not join (tiles, bulbs, battery, parts, icons). New art
+  should match the existing sheets: generate on a flat magenta background, key
+  it out, trim it, save WebP in `src/art/`, import it in `src/art.ts` and list
+  it in `CREDITS.md`.
 - Add text to both languages in `src/i18n.ts`; the tests check the keys match.
 - Record third-party code and assets in `CREDITS.md` and keep their licenses.
 - Read `canvas/AGENTS.md` before editing Canvas data and keep its IDs stable.

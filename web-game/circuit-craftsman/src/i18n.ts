@@ -3,6 +3,7 @@ export const LANGUAGES = ['en', 'zh'] as const;
 
 const en = {
   gameTitle: 'Circuit Craftsman',
+  play: 'Play',
   level: 'Level {level}',
   levels: 'Levels',
   settings: 'Settings',
@@ -41,6 +42,7 @@ export type TextKey = keyof typeof en;
 
 const zh: Record<TextKey, string> = {
   gameTitle: '电路小工匠',
+  play: '开始',
   level: '第 {level} 关',
   levels: '选关',
   settings: '设置',
