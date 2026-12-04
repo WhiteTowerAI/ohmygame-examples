@@ -1,13 +1,14 @@
+import { tr } from '../i18n';
+
 // Contextual tutorial: one short instruction at a time, shown when it is
-// relevant and retired as soon as the player has done it.
+// relevant and retired as soon as the player has done it. Focusing and the
+// shutter are explained by the hint under the viewfinder ring instead.
 
 type CoachContext = Readonly<{
   touchMode: boolean;
   secondsMoved: number;
   birdNearby: boolean;
   binocularRaised: boolean;
-  inFocus: boolean;
-  shotReady: boolean;
   photosTaken: number;
   identifiedPhotos: number;
   journalOpened: boolean;
@@ -27,40 +28,24 @@ const steps: readonly CoachStep[] = [
     when: () => true,
     done: (context) => context.secondsMoved > 2 || context.birdNearby,
     text: (context) => context.touchMode
-      ? 'Use the left stick to walk. Listen for birdsong and follow it.'
-      : 'Walk with WASD and move the mouse to look around. Listen for birdsong and follow it.',
+      ? tr('Walk with the left stick. Listen for birdsong and follow it.', '用左摇杆行走，听到鸟叫就循声找过去。')
+      : tr('Walk with WASD and look with the mouse. Listen for birdsong and follow it.', '用 WASD 行走，鼠标环顾，听到鸟叫就循声找过去。'),
   },
   {
     id: 'raise',
     when: (context) => context.birdNearby && !context.binocularRaised,
-    done: (context) => context.binocularRaised,
+    done: (context) => context.binocularRaised || context.photosTaken > 0,
     text: (context) => context.touchMode
-      ? 'A bird is nearby. Tap Binoculars to watch it.'
-      : 'A bird is nearby. Right-click or press B to raise your binoculars.',
-  },
-  {
-    id: 'focus',
-    when: (context) => context.binocularRaised && !context.inFocus,
-    done: (context) => context.binocularRaised && context.inFocus,
-    text: (context) => context.touchMode
-      ? 'Drag the focus slider until the bird looks sharp.'
-      : 'Keep the bird in the ring and scroll the mouse wheel until it looks sharp.',
-  },
-  {
-    id: 'shoot',
-    when: (context) => context.binocularRaised && context.shotReady,
-    done: (context) => context.photosTaken > 0,
-    text: (context) => context.touchMode
-      ? 'The ring is green. Tap Photo!'
-      : 'The ring is green. Click to take a photo!',
+      ? tr('A bird is nearby. Tap Binoculars to watch it.', '附近有鸟。点「望远镜」观察它。')
+      : tr('A bird is nearby. Right-click or press B to raise your binoculars.', '附近有鸟。按右键或 B 举起望远镜。'),
   },
   {
     id: 'journal',
-    when: (context) => context.identifiedPhotos > 0,
+    when: (context) => context.identifiedPhotos > 0 && !context.binocularRaised,
     done: (context) => context.journalOpened,
     text: (context) => context.touchMode
-      ? 'Your photo filled a journal entry. Tap the journal button to see what is left to find.'
-      : 'Your photo filled a journal entry. Press J to see what is left to find.',
+      ? tr('That photo went into your journal. Open it to see what is left to find.', '照片已记进笔记。打开笔记看看还缺什么。')
+      : tr('That photo went into your journal. Press J to see what is left to find.', '照片已记进笔记。按 J 看看还缺什么。'),
   },
 ];
 

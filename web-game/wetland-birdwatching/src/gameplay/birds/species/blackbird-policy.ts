@@ -1,3 +1,4 @@
+import { tr } from '../../../i18n';
 import type {
   BirdDecision,
   BirdSpeciesPolicy,
@@ -39,9 +40,11 @@ const blackbirdEncounterRules = {
 } as const;
 
 const blackbirdStateLabels: Record<BlackbirdState, string> = {
-  idle: 'Resting on the ground', listen: 'Listening', forage: 'Foraging', peck: 'Pecking', hop: 'Hopping',
-  alert: 'Alert', takeoff: 'Taking off', flight: 'In flight', land: 'Landing',
-  perch: 'Perched', sing: 'Singing', preen: 'Preening',
+  idle: tr('Resting on the ground', '在地上休息'), listen: tr('Listening', '侧耳倾听'),
+  forage: tr('Foraging', '觅食'), peck: tr('Pecking', '啄食'), hop: tr('Hopping', '跳跃'),
+  alert: tr('Alert', '警觉'), takeoff: tr('Taking off', '起飞'), flight: tr('In flight', '飞行'),
+  land: tr('Landing', '落地'), perch: tr('Perched', '栖枝'), sing: tr('Singing', '鸣唱'),
+  preen: tr('Preening', '理羽'),
 };
 
 const blackbirdStateDurationRanges: Record<BlackbirdState, readonly [number, number]> = {

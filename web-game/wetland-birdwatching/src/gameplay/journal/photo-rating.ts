@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { photoRules } from './journal-config';
 
 export type ShotMetrics = Readonly<{
@@ -55,8 +56,8 @@ export const ratePhoto = (metrics: ShotMetrics, rareBehaviour: boolean): PhotoRa
 };
 
 export const shotProblemText: Readonly<Record<NonNullable<ShotCheck['problem']>, string>> = {
-  'not-in-frame': 'No bird in view',
-  'off-center': 'Center the bird',
-  'too-far': `Too far — get within ${photoRules.identifyMaxDistance} m`,
-  'out-of-focus': 'Out of focus',
+  'not-in-frame': tr('No bird in view', '视野里没有鸟'),
+  'off-center': tr('Center the bird', '把鸟放到中间'),
+  'too-far': tr(`Too far, get within ${photoRules.identifyMaxDistance} m`, `太远了，靠近到 ${photoRules.identifyMaxDistance} 米内`),
+  'out-of-focus': tr('Out of focus', '没对上焦'),
 };

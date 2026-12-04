@@ -2,6 +2,8 @@
 // field journal asks for, how photos are judged and when a bird counts as
 // startled. The bird AI itself is configured in src/gameplay/birds/species/.
 
+import { tr } from '../../i18n';
+
 type JournalSpecies = Readonly<{
   id: string;
   name: string;
@@ -19,90 +21,90 @@ export type JournalEntryDefinition = Readonly<{
 }>;
 
 export const journalSpecies: readonly JournalSpecies[] = [
-  { id: 'blackbird', name: 'Blackbird' },
-  { id: 'gray-magpie', name: 'Gray magpie' },
+  { id: 'blackbird', name: tr('Blackbird', '乌鸫') },
+  { id: 'gray-magpie', name: tr('Gray magpie', '灰喜鹊') },
 ];
 
 export const journalEntries: readonly JournalEntryDefinition[] = [
   {
     id: 'blackbird-foraging',
     speciesId: 'blackbird',
-    title: 'Foraging',
+    title: tr('Foraging', '觅食'),
     states: ['forage', 'peck'],
     rare: false,
-    hint: 'Blackbirds turn over leaves on open ground.',
+    hint: tr('Blackbirds turn over leaves on open ground.', '乌鸫会在空地上翻动落叶。'),
   },
   {
     id: 'blackbird-perched',
     speciesId: 'blackbird',
-    title: 'Perched',
+    title: tr('Perched', '栖枝'),
     states: ['perch'],
     rare: false,
-    hint: 'Look up into the lower branches.',
+    hint: tr('Look up into the lower branches.', '抬头看看低处的树枝。'),
   },
   {
     id: 'blackbird-singing',
     speciesId: 'blackbird',
-    title: 'Singing',
+    title: tr('Singing', '鸣唱'),
     states: ['sing'],
     rare: true,
-    hint: 'Follow the song to a perched blackbird.',
+    hint: tr('Follow the song to a perched blackbird.', '循着歌声找到枝头的乌鸫。'),
   },
   {
     id: 'blackbird-preening',
     speciesId: 'blackbird',
-    title: 'Preening',
+    title: tr('Preening', '理羽'),
     states: ['preen'],
     rare: true,
-    hint: 'A calm, undisturbed bird will tidy its feathers.',
+    hint: tr('A calm, undisturbed bird will tidy its feathers.', '没被打扰的鸟会安心梳理羽毛。'),
   },
   {
     id: 'blackbird-flight',
     speciesId: 'blackbird',
-    title: 'In flight',
+    title: tr('In flight', '飞行'),
     states: ['takeoff', 'flight', 'land'],
     rare: true,
-    hint: 'Catch a bird as it moves between spots.',
+    hint: tr('Catch a bird as it moves between spots.', '趁它换地方时拍下来。'),
   },
   {
     id: 'magpie-perched',
     speciesId: 'gray-magpie',
-    title: 'Perched',
+    title: tr('Perched', '栖枝'),
     states: ['perch'],
     rare: false,
-    hint: 'Gray magpies sit high in the canopy.',
+    hint: tr('Gray magpies sit high in the canopy.', '灰喜鹊常停在高高的树冠里。'),
   },
   {
     id: 'magpie-hopping',
     speciesId: 'gray-magpie',
-    title: 'Hopping branches',
+    title: tr('Hopping branches', '枝间跳跃'),
     states: ['patrol'],
     rare: false,
-    hint: 'It moves from branch to branch while patrolling.',
+    hint: tr('It moves from branch to branch while patrolling.', '它巡视时会在树枝间跳来跳去。'),
   },
   {
     id: 'magpie-calling',
     speciesId: 'gray-magpie',
-    title: 'Calling',
+    title: tr('Calling', '鸣叫'),
     states: ['contact'],
     rare: false,
-    hint: 'It calls to its flock from high perches.',
+    hint: tr('It calls to its flock from high perches.', '它在高处呼唤同伴。'),
   },
   {
     id: 'magpie-watching',
     speciesId: 'gray-magpie',
-    title: 'Watching you',
+    title: tr('Watching you', '盯着你看'),
     states: ['inspect'],
     rare: true,
-    hint: 'Curious magpies turn to look at visitors.',
+    hint: tr('Curious magpies turn to look at visitors.', '好奇的灰喜鹊会转头打量来访者。'),
   },
   {
     id: 'magpie-flight',
     speciesId: 'gray-magpie',
-    title: 'In flight',
+    title: tr('In flight', '飞行'),
     states: ['takeoff', 'flight', 'land'],
     rare: true,
-    hint: 'Catch it crossing the canopy.',
+    hint: tr('Catch it crossing the canopy.', '趁它飞过树冠时拍下来。'),
   },
 ];
 
@@ -130,8 +132,8 @@ export const alertnessRules = Object.freeze({
 });
 
 export const sessionRanks: readonly Readonly<{ minStars: number; title: string }>[] = [
-  { minStars: 24, title: 'Master birder' },
-  { minStars: 14, title: 'Keen observer' },
-  { minStars: 6, title: 'Promising birder' },
-  { minStars: 0, title: 'Novice birder' },
+  { minStars: 24, title: tr('Master birder', '观鸟大师') },
+  { minStars: 14, title: tr('Keen observer', '敏锐的观察者') },
+  { minStars: 6, title: tr('Promising birder', '有潜力的观鸟人') },
+  { minStars: 0, title: tr('Novice birder', '观鸟新手') },
 ];

@@ -3,9 +3,12 @@
 A stylized Three.js birdwatching game. A hand-drawn semantic map is turned into
 a procedural wetland (terrain, lake, paths, grass, flowers, shrubs, modular
 trees, sky and light). The player walks the park, raises binoculars, focuses,
-and photographs blackbirds or a gray magpie that react to the player's presence.
-Photos fill a field journal of species behaviours and earn up to three stars. A
-session ends when the player presses Finish or completes the journal.
+and photographs the blackbirds and the gray magpie that share the park and
+react to the player's presence. The watched bird is the one nearest the centre
+of the view; the viewfinder says what it is doing and whether that behaviour is
+new for the journal. Photos fill a field journal of species behaviours and earn
+up to three stars. A walk ends when the player ends it from the journal or
+completes the journal. The interface is in English and Simplified Chinese.
 
 ## Run
 
@@ -22,19 +25,40 @@ left mouse button, open the field journal with J, and switch first-person or
 third-person view with V.
 
 For scripted playtests, `window.__BIRD_GAME__` exposes `getSnapshot()`,
-`getJournal()`, `setSpecies(id)`, `setObserverPosition(x, z)`,
-`aimAtActiveBird()` and `setFocusIndex(i)`. The canvas `data-*` attributes
-mirror live state such as bird state, focus quality and position.
+`getJournal()`, `setSpecies(id)` (limits the watched bird to one species; `''`
+lifts it), `setObserverPosition(x, z)`, `aimAtActiveBird()` and
+`setFocusIndex(i)`. The canvas `data-*` attributes mirror live state such as
+bird state, focus quality and position. `?species=gray-magpie` sets the same
+limit from the URL, and `?lang=zh` or `?lang=en` picks the language.
+
+## Languages
+
+`src/i18n.ts` picks English or Simplified Chinese from `?lang=`, the last choice
+on the start screen, then the browser language. Write text in code as
+`tr('English', '中文')`. Static text in `index.html` carries its Chinese in
+`data-zh` (text), `data-zh-html` (text with `<kbd>` keys) or `data-zh-label`
+(`aria-label` and `title`). Add both languages whenever you add text.
+
+## Cover
+
+`?cover` stages the frame used as the example's cover: it waits for blackbirds
+to perch in trees, holds the birds and the wind still, renders candidate spots
+to find the clearest side-on view of one, raises the binoculars on it, hides the
+text, and sets `data-cover-ready` on `<html>`. The examples repository's
+`scripts/capture-cover.mjs` takes the screenshot. Change `stageCoverShot` in
+`src/main.ts` to change the cover.
 
 ## Module map
 
 | Area | Files | Change here to... |
 | --- | --- | --- |
-| Game loop, HUD, photos, species switch | `src/main.ts`, `index.html`, `src/style.css` | change UI text, camera feel, HUD wiring |
+| Game loop, HUD, photos, watched bird, cover | `src/main.ts`, `index.html`, `src/style.css` | change camera feel, HUD wiring, which bird is watched |
+| Languages | `src/i18n.ts` | change how the language is chosen |
 | Journal entries, photo stars, alertness thresholds, ranks | `src/gameplay/journal/journal-config.ts` | add a behaviour to collect, retune scoring |
 | Photo judging (shared by viewfinder and shutter) | `src/gameplay/journal/photo-rating.ts` | change what counts as identified or starred |
 | Journal state and progress | `src/gameplay/journal/field-journal.ts` | change how progress is counted |
 | Tutorial steps and tips | `src/ui/coach.ts` | change onboarding text or order |
+| Viewfinder hint, alertness meter, song marker, key hints | `src/ui/play-hud.ts` | change what the HUD explains |
 | Journal drawer and session summary | `src/ui/journal-view.ts` | change how results are shown |
 | Player input (keyboard, mouse, touch) | `src/gameplay/player/player-input.ts` | rebind controls |
 | Bird brains | `src/gameplay/birds/` (`bird-runtime.ts`, `bird-agent.ts`, `perception.ts`) | change how birds notice the player and move |
@@ -80,10 +104,11 @@ scene looks different from the PNG.
 
 1. Model and poses go in `src/art/birds/`. Behaviour policy goes in
    `src/gameplay/birds/species/`. Follow the blackbird and gray magpie files.
-2. Create the runtime bird in `src/main.ts` and add an option to
-   `#bird-species-select` in `index.html`.
-3. Add the species and its journal entries to `journal-config.ts`. Each entry's
-   `states` must be states of the new policy.
+2. Create the runtime bird in `src/gameplay/birds/bird-flock.ts` and include it
+   in `all`; the watched-bird choice and perception updates pick it up from
+   there.
+3. Add the species and its journal entries to `journal-config.ts`, with English
+   and Chinese text. Each entry's `states` must be states of the new policy.
 
 ## Rules
 

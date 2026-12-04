@@ -45,7 +45,7 @@
       "id": "wetland-birdwatching",
       "type": "web-game",
       "name": "Wetland Birdwatching",
-      "description": "Photograph birds in a procedurally generated wetland to fill your field journal. Three.js, Vite and TypeScript.",
+      "description": "Walk a procedurally generated wetland, raise your binoculars and photograph blackbirds and a gray magpie in action to fill your field journal. Three.js, TypeScript and Vite, in Chinese and English.",
       "path": "web-game/wetland-birdwatching",
       "cover": "covers/wetland-birdwatching.webp"
     },
