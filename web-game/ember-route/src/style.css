@@ -444,4 +444,19 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .narrow .setting-row { font-size: 17px; }
 
 /* The catalog cover is a clean game frame. */
-.cover-shot .top-buttons, .cover-shot .toast, .cover-shot .banner { display: none !important; }
+.cover-shot .topbar, .cover-shot .console, .cover-shot .plates, .cover-shot .toast, .cover-shot .banner, .cover-shot .screen { display: none !important; }
+.cover-title {
+  position: absolute;
+  left: 64px;
+  top: 64px;
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 124px;
+  line-height: 0.95;
+  color: #ffd27a;
+  -webkit-text-stroke: 14px var(--iron-dark);
+  paint-order: stroke fill;
+  text-shadow: 0 9px 0 var(--iron-dark), 0 0 40px rgb(255 138 42 / 0.55);
+  transform: rotate(-3deg);
+}

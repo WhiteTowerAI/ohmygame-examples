@@ -42,6 +42,8 @@ export interface StageView {
   /** Height of the area above the floor that the characters may use. */
   room: number;
   narrow: boolean;
+  /** The catalog cover: no console, bigger characters, hero further in. */
+  cover?: boolean;
 }
 
 interface Actor {
@@ -125,6 +127,7 @@ class BattleScene extends Phaser.Scene {
 
   private heroHeight(): number {
     const { width, room, narrow } = this.view;
+    if (this.view.cover) return Math.round(room * 0.8);
     return Math.round(Math.min(room * 0.74, width * (narrow ? 0.36 : 0.26), 340));
   }
 
@@ -143,7 +146,7 @@ class BattleScene extends Phaser.Scene {
 
     const heroHeight = this.heroHeight();
     this.hero.setScale(heroHeight / this.hero.height);
-    this.heroHome = { x: Math.round(width * (this.view.narrow ? 0.2 : 0.24)), y: floor };
+    this.heroHome = { x: Math.round(width * (this.view.cover ? 0.47 : this.view.narrow ? 0.2 : 0.24)), y: floor };
     this.hero.setPosition(this.heroHome.x, this.heroHome.y);
     this.aura.setPosition(this.heroHome.x, floor - heroHeight * 0.5).setScale((heroHeight * 1.9) / 256);
     this.embers.setPosition(this.heroHome.x - heroHeight * 0.2, floor - heroHeight * 0.78);
@@ -155,8 +158,8 @@ class BattleScene extends Phaser.Scene {
     const { width, floor, narrow } = this.view;
     const heroHeight = this.heroHeight();
     const actors = [...this.foes.values()];
-    const left = width * (narrow ? 0.44 : 0.52);
-    const right = width * (narrow ? 0.97 : 0.92);
+    const left = width * (this.view.cover ? 0.62 : narrow ? 0.44 : 0.52);
+    const right = width * (this.view.cover ? 1.22 : narrow ? 0.97 : 0.92);
     const slot = (right - left) / Math.max(1, actors.length);
     actors.forEach((actor, index) => {
       const size = FOE_SIZE[actor.id];

@@ -65,10 +65,11 @@ fonts and the licenses of the bundled code. Sounds are synthesized.
 
 ## Cover
 
-`?cover` stages the frame used as the example's cover: stop 7 against the Rust
-Knight and a Soot Sprite, the furnace Blazing at 7 and a full hand, with the
-sound and settings buttons hidden. It sets `data-cover-ready` on `<html>`; the
-examples repository's `scripts/capture-cover.mjs` takes the screenshot. Change
+`?cover` stages the frame used as the example's cover: the Stoker, Blazing,
+facing the Cold Engine, with the console, plates and buttons hidden and the
+game's name on the left. Cover layout lives in `viewFor()` (`cover: true`) and
+`src/stage.ts`. It sets `data-cover-ready` on `<html>`; the examples
+repository's `scripts/capture-cover.mjs` takes the screenshot. Change
 `src/cover.ts` to change the cover.
 
 ## Browser checks

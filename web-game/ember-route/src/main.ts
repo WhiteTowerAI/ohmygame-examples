@@ -96,6 +96,10 @@ const modal = element('modal');
 function viewFor(): StageView {
   const width = window.innerWidth;
   const height = window.innerHeight;
+  if (coverMode) {
+    const floor = Math.round(height * 0.95);
+    return { width, height, floor, room: floor - 30, narrow: false, cover: true };
+  }
   const narrow = width < 760;
   const consoleHeight = narrow ? Math.round(Math.min(250, height * 0.34)) : Math.round(Math.min(250, Math.max(200, height * 0.3)));
   const top = narrow ? 58 : 70;
@@ -966,7 +970,10 @@ stage = new Stage(stageHost, view, {
     }
   },
 });
-if (coverMode) shell.classList.add('cover-shot');
+if (coverMode) {
+  shell.classList.add('cover-shot');
+  shell.insertAdjacentHTML('beforeend', '<h1 class="cover-title">Ember<br>Route</h1>');
+}
 window.addEventListener('resize', () => {
   layout();
   paintHand();
