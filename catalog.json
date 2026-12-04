@@ -10,6 +10,14 @@
       "cover": "covers/operation-ironhold.webp"
     },
     {
+      "id": "voxel-vanguard",
+      "type": "web-game",
+      "name": "Voxel Vanguard",
+      "description": "One officer against a thousand: a voxel Three Kingdoms action game with seven officers, combo strings and Ultimate attacks, four story chapters, ranked trials and free battle. Three.js ES modules, with Chinese and English text.",
+      "path": "web-game/voxel-vanguard",
+      "cover": "covers/voxel-vanguard.webp"
+    },
+    {
       "id": "cloud-step-farm",
       "type": "web-game",
       "name": "Cloud Step Farm",
