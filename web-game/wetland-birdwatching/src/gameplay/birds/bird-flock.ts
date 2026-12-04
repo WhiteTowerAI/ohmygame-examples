@@ -28,7 +28,7 @@ export type BirdFlockOptions = Readonly<{
 }>;
 
 // Spawns every bird in the park: a flock of blackbirds spread over the ground
-// habitat nodes, and one gray magpie in the canopy (hidden until selected).
+// habitat nodes, and one gray magpie in the canopy.
 export const createBirdFlock = (options: BirdFlockOptions) => {
   const { scene, habitatRegistry } = options;
   const groundNodes = habitatRegistry.getProviderNodes('wetland-floor')
@@ -86,7 +86,6 @@ export const createBirdFlock = (options: BirdFlockOptions) => {
 
   const grayMagpieRoot = createGrayMagpie();
   grayMagpieRoot.scale.setScalar(grayMagpieVisualScale);
-  grayMagpieRoot.visible = false;
   scene.add(grayMagpieRoot);
   options.registerStylizedBird(grayMagpieRoot);
   const grayMagpie = createRuntimeBird<GrayMagpieState>({

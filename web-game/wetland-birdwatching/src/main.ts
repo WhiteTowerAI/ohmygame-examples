@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applyStaticText, language, setLanguage, tr, type Language } from './i18n';
 import { createReferenceCharacter, updateReferenceCharacterWalk } from './art/characters/birdwatcher';
 import type { BirdPerception } from './gameplay/birds/contracts';
 import { calculateBirdPerception } from './gameplay/birds/perception';
@@ -17,6 +18,16 @@ import { gameplayStatusText } from './ui/status-text';
 import { renderJournal, renderSummary } from './ui/journal-view';
 import { createGameRendering } from './rendering/game-rendering';
 import { createWetlandGameplayWorld } from './world/wetland-gameplay-world';
+import { stageCoverShot } from './cover-shot';
+
+applyStaticText();
+document.querySelectorAll<HTMLButtonElement>('[data-language]').forEach((button) => {
+  const choice = button.dataset.language as Language;
+  button.setAttribute('aria-pressed', String(choice === language));
+  button.addEventListener('click', () => {
+    if (choice !== language) setLanguage(choice);
+  });
+});
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene');
 if (!canvas) throw new Error('Canvas not found');
@@ -71,11 +82,17 @@ const flock = createBirdFlock({
   sampleHeight: parkWorld.sampleHeight,
   registerStylizedBird: gameRendering.registerStylizedBird,
 });
-const { blackbirds: blackbirdEntries, blackbirdRuntimes, grayMagpie: grayMagpieRuntime } = flock;
-const grayMagpieRoot = grayMagpieRuntime.root;
+const { blackbirds: blackbirdEntries, blackbirdRuntimes } = flock;
 const birdRuntimes = flock.all;
 let activeBird: RuntimeBird = blackbirdRuntimes[0];
-let selectedSpeciesId = 'blackbird';
+// Every bird shares the park. The watched bird is the one nearest the centre
+// of the view; playtests can restrict it to one species.
+let preferredSpeciesId: string | undefined;
+// Holds every bird in place while the cover frame is taken.
+let birdsFrozen = false;
+let frozenWorldTime: number | undefined;
+// Depth of field blurs around the bird, so it is off while cover spots are compared.
+let depthOfFieldSuppressed = false;
 const birdCallAudio = createBirdCallAudio({
   camera,
   blackbirdRoots: blackbirdEntries.map(({ sourceId, root }) => ({ sourceId, root })),
@@ -123,10 +140,11 @@ let smoothedCameraPitch = -0.08;
 const frameTimeSamples: number[] = [];
 let lastFrameTelemetryAt = 0;
 
-const selectActiveBlackbird = () => {
-  let best = blackbirdRuntimes[0];
+const selectWatchedBird = () => {
+  const candidates = birdRuntimes.filter((runtime) => !preferredSpeciesId || runtime.speciesId === preferredSpeciesId);
+  let best = candidates[0] ?? activeBird;
   let bestScore = Number.POSITIVE_INFINITY;
-  blackbirdRuntimes.forEach((runtime) => {
+  candidates.forEach((runtime) => {
     projectedBirdCenter.copy(runtime.root.position);
     projectedBirdCenter.y += 0.22;
     projectedBirdCenter.project(camera);
@@ -190,7 +208,6 @@ focusRange.max = String(focusStops.length - 1);
 const setViewMode = (mode: ViewMode) => {
   viewMode = mode;
   const thirdPerson = mode === 'third-person';
-  viewToggle.textContent = thirdPerson ? 'Third person' : 'First person';
   viewToggle.setAttribute('aria-pressed', String(thirdPerson));
   document.body.classList.toggle('first-person-view', !thirdPerson);
   canvas.dataset.viewMode = mode;
@@ -309,7 +326,7 @@ const startNewSession = () => {
   sessionStartedAt = clock.elapsedTime;
   renderJournalView();
   setSummaryOpen(false);
-  showGameToast('New session: your field journal is empty again');
+  showGameToast(tr('Starting over with an empty journal', '重新开始，笔记已清空'));
 };
 
 const setBinocularRaised = (raised: boolean) => {
@@ -345,15 +362,16 @@ const captureGameplayPhoto = () => {
   window.setTimeout(() => flash.classList.remove('active'), 90);
   const { photo } = result;
   if (rating.stars === 0) {
-    showGameToast(`Photo saved · species unclear (${shotProblemText[rating.check.problem ?? 'out-of-focus'].toLowerCase()})`);
+    const problem = shotProblemText[rating.check.problem ?? 'out-of-focus'];
+    showGameToast(tr(`Photo saved, but the species is unclear: ${problem.toLowerCase()}`, `照片已保存，但认不出是什么鸟：${problem}`));
   } else if (result.newEntry && result.entry) {
-    showGameToast(`New journal entry! ${photo.speciesName}: ${result.entry.title} ${stars(rating.stars)}`);
+    showGameToast(tr(`New entry: ${photo.speciesName}, ${result.entry.title} ${stars(rating.stars)}`, `新记录：${photo.speciesName} · ${result.entry.title} ${stars(rating.stars)}`));
   } else if (result.improvedEntry && result.entry) {
-    showGameToast(`Better shot! ${photo.speciesName}: ${result.entry.title} ${stars(rating.stars)}`);
+    showGameToast(tr(`Better shot: ${photo.speciesName}, ${result.entry.title} ${stars(rating.stars)}`, `拍得更好了：${photo.speciesName} · ${result.entry.title} ${stars(rating.stars)}`));
   } else if (result.entry) {
-    showGameToast(`${photo.speciesName}: ${result.entry.title} ${stars(rating.stars)} · already in your journal`);
+    showGameToast(tr(`${photo.speciesName}, ${result.entry.title} ${stars(rating.stars)} is already in your journal`, `${photo.speciesName} · ${result.entry.title} ${stars(rating.stars)} 已在笔记里`));
   } else {
-    showGameToast(`${photo.speciesName} · ${photo.stateLabel} ${stars(rating.stars)} · not a journal behaviour`);
+    showGameToast(tr(`${photo.speciesName}, ${photo.stateLabel} ${stars(rating.stars)} isn't a journal behaviour`, `${photo.speciesName} · ${photo.stateLabel} ${stars(rating.stars)} 不是笔记里的行为`));
   }
   if (journal.getProgress().complete && !summaryShownForCompletion) {
     summaryShownForCompletion = true;
@@ -398,10 +416,13 @@ const detectStartle = (runtime: RuntimeBird, pressure: number) => {
   if (pressure < alertnessRules.startledPressure || !isGameStarted()) return;
   journal.recordStartled();
   renderJournalView();
-  showGameToast(`You startled a ${runtime.label.toLowerCase()}!`);
+  showGameToast(tr(`You startled a ${runtime.label.toLowerCase()}`, `你惊飞了一只${runtime.label}`));
   coach.showTip(
     'startled',
-    'Birds flee when you rush at them. Approach slowly and stop when the alertness bar turns orange.',
+    tr(
+      'Birds flee when you rush at them. Approach slowly and stop when the bar under the status turns orange.',
+      '冲过去鸟就会飞走。慢慢靠近，状态下方的条变橙色时就停下。',
+    ),
     7,
   );
 };
@@ -417,7 +438,11 @@ const updateGuidance = (
   const shot = measureShot();
   const check = checkShot(shot);
 
-  hud.renderViewfinder(shot, check, touchMode);
+  const entry = entryForState(activeBird.speciesId, activeBird.getState());
+  hud.renderViewfinder(shot, check, touchMode, {
+    label: activeBird.getStateLabel(),
+    recordedStars: entry ? journal.bestStars(entry.id) : 'none',
+  });
   hud.renderAlertness(
     started && !overlayOpen && activeBird.root.visible && birdDistance < alertnessRules.visibleWithin,
     activeBird.label,
@@ -425,12 +450,12 @@ const updateGuidance = (
   );
   hud.noteBirdCalls(audioSnapshot.callCount, audioSnapshot.lastSourceId, time);
   const callCueShown = hud.renderCallCue(
-    started && !overlayOpen && !binocularRaised && selectedSpeciesId === 'blackbird',
+    started && !overlayOpen && !binocularRaised,
     (sourceId) => blackbirdEntries.find((entry) => entry.sourceId === sourceId)?.root,
     camera,
     time,
   );
-  if (callCueShown) coach.showTip('call', 'Hear that? The ♪ marker shows where the song came from.', 5);
+  if (callCueShown) coach.showTip('call', tr('Hear that? The ♪ marks where the song came from.', '听到了吗？♪ 标出了歌声的方向。'), 5);
   hud.renderControlHints(started && !touchMode, playerInput.isMouseLookActive(), binocularRaised);
 
   if (!started) return;
@@ -440,14 +465,12 @@ const updateGuidance = (
     secondsMoved,
     birdNearby: activeBird.root.visible && birdDistance < 22 && shot.inFrame,
     binocularRaised,
-    inFocus: check.inFocus,
-    shotReady: check.identified,
     photosTaken: progress.photos,
     identifiedPhotos: progress.identifiedPhotos,
     journalOpened: journalEverOpened,
   }, time);
-  if (selectedSpeciesId === 'blackbird' && journal.countFound('blackbird') >= 2) {
-    coach.showTip('magpie', 'Tip: switch "Watching" to Gray magpie to look for a second species.', 8);
+  if (journal.countFound('blackbird') >= 2 && journal.countFound('gray-magpie') === 0) {
+    coach.showTip('magpie', tr('A gray magpie patrols the high branches. Look up into the canopy.', '有只灰喜鹊在高处的树枝间巡视，抬头看看树冠。'), 8);
   }
 };
 
@@ -494,48 +517,43 @@ const updateGameplay = (delta: number, time: number) => {
   character.position.y = parkWorld.sampleHeight(character.position.x, character.position.z);
   const location = parkWorld.locationAt(character.position);
   const locationName = location === 'wetland-shore'
-    ? 'Lakeshore'
-    : location === 'wetland-path' ? 'Wetland path' : 'Meadow';
+    ? tr('Lakeshore', '湖岸')
+    : location === 'wetland-path' ? tr('Wetland path', '湿地小径') : tr('Meadow', '草地');
   if (locationLabel.textContent !== locationName) locationLabel.textContent = locationName;
   canvas.dataset.location = location;
   updateReferenceCharacterWalk(character, moving, actualSpeed, delta, time);
   if (moving) secondsMoved += delta;
 
-  if (selectedSpeciesId === 'blackbird') activeBird = selectActiveBlackbird();
-  else activeBird = grayMagpieRuntime;
+  activeBird = selectWatchedBird();
   let visualTransmission = 1;
-  if (selectedSpeciesId === 'blackbird') {
-    blackbirdRuntimes.forEach((runtime) => {
-      const isActive = runtime === activeBird;
-      const result = perceptionForBird(
-        runtime,
-        moving,
-        binocularRaised && isActive,
-        pressureScenario && isActive,
-      );
-      runtime.update(time, delta, result.perception, character.position);
-      detectStartle(runtime, result.perception.observerPressure);
+  birdRuntimes.forEach((runtime) => {
+    const isActive = runtime === activeBird;
+    const result = perceptionForBird(
+      runtime,
+      moving,
+      binocularRaised && isActive,
+      pressureScenario && isActive,
+    );
+    if (birdsFrozen) {
+      if (isActive) {
+        birdPerception = result.perception;
+        visualTransmission = result.visualTransmission;
+      }
+      return;
+    }
+    runtime.update(time, delta, result.perception, character.position);
+    detectStartle(runtime, result.perception.observerPressure);
+    if (runtime.speciesId === 'blackbird') {
       const state = runtime.getState();
       runtime.setDrive('forage', Math.max(
         0.20,
         runtime.getDrive('forage') + delta * (state === 'forage' || state === 'peck' ? -0.10 : 0.018),
       ));
-      if (!isActive) return;
-      birdPerception = result.perception;
-      visualTransmission = result.visualTransmission;
-    });
-  } else {
-    const result = perceptionForBird(
-      grayMagpieRuntime,
-      moving,
-      binocularRaised,
-      pressureScenario,
-    );
-    grayMagpieRuntime.update(time, delta, result.perception, character.position);
-    detectStartle(grayMagpieRuntime, result.perception.observerPressure);
+    }
+    if (!isActive) return;
     birdPerception = result.perception;
     visualTransmission = result.visualTransmission;
-  }
+  });
   observerPressure = birdPerception.observerPressure;
   const birdRoot = activeBird.root;
   const birdDistance = character.position.distanceTo(birdRoot.position);
@@ -595,10 +613,13 @@ const updateGameplay = (delta: number, time: number) => {
     camera.lookAt(gameplayLookTarget);
   } else {
     character.visible = true;
-    const cameraHeight = 1.48 + controls.cameraDistance * 0.22;
-    const shoulderOffset = controls.touchMode ? 0.78 : 0.72;
+    // High and to the right, so the birdwatcher sits low-left of the reticle
+    // instead of covering it.
+    const followDistance = controls.cameraDistance * 1.5;
+    const cameraHeight = 2.6 + followDistance * 0.26;
+    const shoulderOffset = controls.touchMode ? 1.7 : 1.6;
     gameplayCameraTarget.set(character.position.x, character.position.y, character.position.z)
-      .addScaledVector(gameplayForward, -controls.cameraDistance)
+      .addScaledVector(gameplayForward, -followDistance)
       .addScaledVector(gameplayRight, shoulderOffset)
       .add(new THREE.Vector3(0, cameraHeight, 0));
     if (leavingBinocular) camera.position.copy(gameplayCameraTarget);
@@ -612,7 +633,7 @@ const updateGameplay = (delta: number, time: number) => {
   const focusQuality = focusQualityAtDistance(opticalDistance);
   const focusRangeState = focusDepthRange(focusDistance);
   gameRendering.setBinocularDepthOfField({
-    enabled: binocularRaised,
+    enabled: binocularRaised && !depthOfFieldSuppressed,
     focusDistance,
     clearHalfWidth: focusRangeState.clearHalfWidth,
     featherWidth: focusRangeState.featherWidth,
@@ -632,13 +653,11 @@ const updateGameplay = (delta: number, time: number) => {
   const activeState = activeBird.getState();
   birdCallAudio.update({
     time,
-    sources: selectedSpeciesId === 'blackbird'
-      ? blackbirdEntries.map(({ sourceId, runtime }) => ({
-          sourceId,
-          state: runtime.getState(),
-          habitatKind: runtime.getHabitatNode().kind,
-        }))
-      : [],
+    sources: blackbirdEntries.map(({ sourceId, runtime }) => ({
+      sourceId,
+      state: runtime.getState(),
+      habitatKind: runtime.getHabitatNode().kind,
+    })),
   });
   const audioSnapshot = birdCallAudio.getSnapshot();
   canvas.dataset.birdAudioState = audioSnapshot.contextState;
@@ -688,7 +707,7 @@ setFocusIndex(closestFocusIndex(12));
 
 const enterButton = gameElement<HTMLButtonElement>('#enter-park');
 enterButton.disabled = false;
-enterButton.textContent = 'Enter the park';
+enterButton.textContent = tr('Enter the park', '走进公园');
 enterButton.addEventListener('click', () => {
   void birdCallAudio.unlock();
   void environmentAudio.unlock();
@@ -696,27 +715,9 @@ enterButton.addEventListener('click', () => {
   gameElement<HTMLElement>('#entry-screen').classList.add('hidden');
   playerInput.start();
 });
-const speciesSelect = gameElement<HTMLSelectElement>('#bird-species-select');
-speciesSelect.addEventListener('change', () => {
-  selectedSpeciesId = speciesSelect.value;
-  if (selectedSpeciesId === 'blackbird') {
-    blackbirdRuntimes.forEach((runtime) => { runtime.root.visible = true; });
-    grayMagpieRoot.visible = false;
-    activeBird = selectActiveBlackbird();
-  } else {
-    blackbirdRuntimes.forEach((runtime) => { runtime.root.visible = false; });
-    grayMagpieRoot.visible = true;
-    activeBird = grayMagpieRuntime;
-  }
-  setFocusIndex(closestFocusIndex(camera.position.distanceTo(activeBird.root.position)));
-  setGameplayStatus(selectedSpeciesId === 'blackbird'
-    ? 'Several blackbirds are active in the wetland'
-    : 'Look for the gray magpie high in the canopy');
-});
 const requestedSpecies = gameplayParams.get('species');
 if (requestedSpecies && birdRuntimes.some((candidate) => candidate.speciesId === requestedSpecies)) {
-  speciesSelect.value = requestedSpecies;
-  speciesSelect.dispatchEvent(new Event('change'));
+  preferredSpeciesId = requestedSpecies;
 }
 Object.assign(window, {
   __BIRD_GAME__: {
@@ -740,6 +741,8 @@ Object.assign(window, {
           crossTree: selection.crossTree,
         } : null,
         viewMode,
+        cameraPosition: camera.position.toArray(),
+        playerPosition: character.position.toArray(),
         world: parkWorld.wetland.field.layoutMap.domainShape === 'ellipse'
           ? 'shared-expanded-wetland'
           : 'shared-park-third-wetland',
@@ -771,9 +774,10 @@ Object.assign(window, {
         })),
       };
     },
+    // Restricts the watched bird to one species; pass '' to watch any bird.
     setSpecies: (speciesId: string) => {
-      speciesSelect.value = speciesId;
-      speciesSelect.dispatchEvent(new Event('change'));
+      preferredSpeciesId = speciesId || undefined;
+      activeBird = selectWatchedBird();
     },
     setObserverPosition: (x: number, z: number) => {
       character.position.x = x;
@@ -794,9 +798,41 @@ Object.assign(window, {
     getJournal: () => ({ progress: journal.getProgress(), coach: gameElement<HTMLElement>('#coach').textContent }),
   },
 });
+const watchBird = (bird: RuntimeBird) => {
+  preferredSpeciesId = bird.speciesId;
+  activeBird = bird;
+  const eye = character.position.clone().add(new THREE.Vector3(0, firstPersonEyeHeight, 0));
+  const toBird = bird.root.position.clone().add(new THREE.Vector3(0, 0.22, 0)).sub(eye);
+  playerInput.setLook(Math.atan2(toBird.x, toBird.z), Math.atan2(toBird.y, Math.hypot(toBird.x, toBird.z)));
+  setFocusIndex(closestFocusIndex(toBird.length()));
+};
+if (gameplayParams.has('cover')) {
+  void stageCoverShot({
+    canvas,
+    blackbirds: blackbirdRuntimes,
+    eyeHeight: firstPersonEyeHeight,
+    isWalkable: parkWorld.isWalkable,
+    sampleHeight: parkWorld.sampleHeight,
+    startWithoutChrome: () => {
+      document.body.classList.add('cover-shot', 'game-started');
+      document.body.insertAdjacentHTML('beforeend', '<h1 class="cover-title">Wetland<br>Birdwatching</h1>');
+      gameElement<HTMLElement>('#entry-screen').classList.add('hidden');
+    },
+    freeze: () => { birdsFrozen = true; },
+    setDepthOfField: (enabled) => { depthOfFieldSuppressed = !enabled; },
+    raiseBinoculars: () => playerInput.setBinocularRaised(true),
+    placeObserver: (x, z, yaw, pitch) => {
+      character.position.set(x, parkWorld.sampleHeight(x, z), z);
+      playerInput.setLook(yaw, pitch);
+      smoothedCameraYaw = yaw;
+      smoothedCameraPitch = pitch;
+    },
+    watch: watchBird,
+  });
+}
+
 gameElement<HTMLButtonElement>('#journal-toggle').addEventListener('click', () => setJournalOpen(true));
 gameElement<HTMLButtonElement>('#journal-close').addEventListener('click', () => setJournalOpen(false));
-gameElement<HTMLButtonElement>('#finish-session').addEventListener('click', () => setSummaryOpen(true));
 gameElement<HTMLButtonElement>('#journal-finish').addEventListener('click', () => setSummaryOpen(true));
 gameElement<HTMLButtonElement>('#summary-continue').addEventListener('click', () => setSummaryOpen(false));
 gameElement<HTMLButtonElement>('#summary-restart').addEventListener('click', startNewSession);
@@ -824,7 +860,9 @@ const animate = () => {
     lastFrameTelemetryAt = time;
   }
   updateGameplay(delta, time);
-  const wetlandWind = parkWorld.update(time, camera);
+  // While frozen for the cover, the wind stops too so leaves hold still.
+  if (birdsFrozen) frozenWorldTime ??= time;
+  const wetlandWind = parkWorld.update(frozenWorldTime ?? time, camera);
   canvas.dataset.windStrength = wetlandWind.strength.toFixed(3);
   canvas.dataset.windSpeed = wetlandWind.speed.toFixed(3);
   canvas.dataset.windDirection = wetlandWind.direction.toArray().map((value) => value.toFixed(3)).join(',');

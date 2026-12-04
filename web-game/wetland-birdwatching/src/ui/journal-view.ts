@@ -1,9 +1,8 @@
+import { tr } from '../i18n';
 import { journalSpecies } from '../gameplay/journal/journal-config';
 import type { FieldJournal, JournalPhoto } from '../gameplay/journal/field-journal';
 
 const starText = (stars: number, max = 3) => '★'.repeat(stars) + '☆'.repeat(max - stars);
-const plural = (count: number, singular: string, pluralForm = `${singular}s`) =>
-  `${count} ${count === 1 ? singular : pluralForm}`;
 
 const element = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -28,7 +27,10 @@ const photoFigure = (photo: JournalPhoto) => {
       element('span', 'stars', starText(photo.rating.stars)),
     );
   } else {
-    caption.append(element('strong', undefined, 'Species unclear'), element('span', undefined, 'Not counted'));
+    caption.append(
+      element('strong', undefined, tr('Species unclear', '认不出是什么鸟')),
+      element('span', undefined, tr('Not counted', '不计入笔记')),
+    );
   }
   figure.append(image, caption);
   return figure;
@@ -46,11 +48,17 @@ type JournalViewElements = Readonly<{
 export const renderJournal = (elements: JournalViewElements, journal: FieldJournal) => {
   const progress = journal.getProgress();
   elements.toggleCount.value = `${progress.found}/${progress.total}`;
-  elements.progressTitle.textContent = `${progress.found} of ${progress.total} behaviours recorded`;
+  elements.progressTitle.textContent = tr(
+    `${progress.found} of ${progress.total} behaviours recorded`,
+    `已记录 ${progress.found} / ${progress.total} 种行为`,
+  );
   elements.stats.replaceChildren(
     element('span', undefined, `★ ${progress.stars} / ${progress.maxStars}`),
-    element('span', undefined, plural(progress.photos, 'photo')),
-    element('span', undefined, `${plural(progress.startled, 'bird')} startled`),
+    element('span', undefined, tr(`${progress.photos} ${progress.photos === 1 ? 'photo' : 'photos'}`, `${progress.photos} 张照片`)),
+    element('span', undefined, tr(
+      `${progress.startled} ${progress.startled === 1 ? 'bird' : 'birds'} startled`,
+      `惊飞 ${progress.startled} 只`,
+    )),
   );
 
   const entries = journal.getEntries();
@@ -73,7 +81,7 @@ export const renderJournal = (elements: JournalViewElements, journal: FieldJourn
       }
       const text = element('div', 'journal-entry-text');
       text.append(
-        element('strong', undefined, definition.title + (definition.rare ? ' · rare' : '')),
+        element('strong', undefined, definition.title + (definition.rare ? tr(' · rare', ' · 少见') : '')),
         element('span', best ? 'stars' : undefined, best ? starText(best.rating.stars) : definition.hint),
       );
       item.append(thumb, text);
@@ -102,16 +110,16 @@ export const renderSummary = (
   elapsedSeconds: number,
 ) => {
   const progress = journal.getProgress();
-  elements.kicker.textContent = progress.complete ? 'Journal complete!' : 'Session complete';
+  elements.kicker.textContent = progress.complete ? tr('Journal complete', '笔记已集齐') : tr('Walk complete', '观鸟结束');
   elements.title.textContent = progress.rank;
   const minutes = Math.floor(elapsedSeconds / 60);
   const seconds = Math.floor(elapsedSeconds % 60).toString().padStart(2, '0');
   const rows: [string, string][] = [
-    ['Behaviours recorded', `${progress.found} / ${progress.total}`],
-    ['Stars', `${progress.stars} / ${progress.maxStars}`],
-    ['Photos taken', `${progress.photos} (${progress.identifiedPhotos} identified)`],
-    ['Birds startled', String(progress.startled)],
-    ['Time in the park', `${minutes}:${seconds}`],
+    [tr('Behaviours recorded', '记录的行为'), `${progress.found} / ${progress.total}`],
+    [tr('Stars', '星级'), `${progress.stars} / ${progress.maxStars}`],
+    [tr('Photos taken', '拍摄照片'), tr(`${progress.photos} (${progress.identifiedPhotos} identified)`, `${progress.photos}（认出 ${progress.identifiedPhotos}）`)],
+    [tr('Birds startled', '惊飞的鸟'), String(progress.startled)],
+    [tr('Time in the park', '在公园的时间'), `${minutes}:${seconds}`],
   ];
   elements.stats.replaceChildren(...rows.flatMap(([label, value]) => [
     element('dt', undefined, label),

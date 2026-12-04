@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import * as THREE from 'three';
 import type { GrayMagpiePose } from './gray-magpie-model';
 
@@ -27,15 +28,15 @@ export const grayMagpieStateDurationRanges: Record<GrayMagpieState, [number, num
 };
 
 export const grayMagpieStateLabels: Record<GrayMagpieState, string> = {
-  perch: 'Perched',
-  inspect: 'Watching you',
-  contact: 'Calling',
-  patrol: 'Hopping branches',
-  alarm: 'Alarm call',
-  takeoff: 'Taking off',
-  flight: 'In flight',
-  land: 'Landing',
-  preen: 'Preening',
+  perch: tr('Perched', '栖枝'),
+  inspect: tr('Watching you', '盯着你看'),
+  contact: tr('Calling', '鸣叫'),
+  patrol: tr('Hopping branches', '枝间跳跃'),
+  alarm: tr('Alarm call', '报警鸣叫'),
+  takeoff: tr('Taking off', '起飞'),
+  flight: tr('In flight', '飞行'),
+  land: tr('Landing', '落地'),
+  preen: tr('Preening', '理羽'),
 };
 
 export const sampleGrayMagpiePose = (

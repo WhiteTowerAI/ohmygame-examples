@@ -90,6 +90,8 @@ export const createFieldJournal = () => {
       best: bestByEntry.get(definition.id),
     })),
     getPhotos: (): readonly JournalPhoto[] => photos,
+    // Best stars so far for an entry, 0 when it is still missing.
+    bestStars: (entryId: string) => bestByEntry.get(entryId)?.rating.stars ?? 0,
     countFound: (speciesId: string) => journalEntries
       .filter((entry) => entry.speciesId === speciesId && bestByEntry.has(entry.id)).length,
     reset: () => {

@@ -11,48 +11,53 @@
   </head>
   <body class="gameplay-mode">
     <main id="app">
-      <canvas id="scene" aria-label="Wetland park birdwatching scene"></canvas>
+      <canvas id="scene" aria-label="Wetland park birdwatching scene" data-zh-label="湿地公园观鸟场景"></canvas>
       <div class="entry-screen" id="entry-screen">
-        <div class="entry-card">
-          <div class="entry-title">
-            <span>Wetland Park</span>
-            <strong>Morning Birdwatch</strong>
-          </div>
-          <p class="entry-goal">
+        <div class="entry-copy">
+          <span class="entry-kicker" data-zh="清晨 · 湿地公园">Early morning · Wetland Park</span>
+          <h1 data-zh="湿地观鸟">Wetland Birdwatching</h1>
+          <p class="entry-goal" data-zh="拍下鸟儿的各种行为，填满你的观察笔记。鸟会注意到你：放慢脚步，别径直走向它们。">
             Photograph the park's birds in action to fill your field journal.
             Birds notice you: move slowly and don't walk straight at them.
           </p>
+          <div class="entry-actions">
+            <button id="enter-park" type="button" disabled data-zh="正在生成湿地…">Generating the wetland…</button>
+            <div class="language-switch" role="group" aria-label="Language">
+              <button type="button" data-language="en">EN</button>
+              <button type="button" data-language="zh">中文</button>
+            </div>
+          </div>
           <ul class="entry-controls entry-controls-desktop">
-            <li><kbd>WASD</kbd> Walk · <kbd>Shift</kbd> Run · <kbd>Mouse</kbd> Look</li>
-            <li><kbd>Right-click</kbd> or <kbd>B</kbd> Binoculars</li>
-            <li><kbd>Wheel</kbd> Focus · <kbd>Click</kbd> Photo</li>
-            <li><kbd>J</kbd> Field journal · <kbd>V</kbd> Switch view · <kbd>Esc</kbd> Free cursor</li>
+            <li data-zh-html="<kbd>WASD</kbd> 行走 <kbd>Shift</kbd> 跑"><kbd>WASD</kbd> Walk <kbd>Shift</kbd> Run</li>
+            <li data-zh-html="<kbd>右键</kbd> 或 <kbd>B</kbd> 望远镜"><kbd>Right-click</kbd> or <kbd>B</kbd> Binoculars</li>
+            <li data-zh-html="<kbd>滚轮</kbd> 对焦 <kbd>左键</kbd> 拍照"><kbd>Wheel</kbd> Focus <kbd>Click</kbd> Photo</li>
+            <li data-zh-html="<kbd>J</kbd> 笔记 <kbd>V</kbd> 视角"><kbd>J</kbd> Journal <kbd>V</kbd> View</li>
           </ul>
           <ul class="entry-controls entry-controls-touch">
-            <li>Left stick to walk, drag to look</li>
-            <li>Binoculars, then the focus slider, then Photo</li>
+            <li data-zh="左摇杆行走，拖动画面环顾">Left stick to walk, drag to look</li>
+            <li data-zh="举起望远镜，拖动对焦条，再拍照">Raise the binoculars, drag the focus slider, then Photo</li>
           </ul>
-          <button id="enter-park" type="button" disabled>Generating the wetland…</button>
         </div>
       </div>
-      <header class="game-hud" aria-label="Watch status">
+      <header class="game-hud" aria-label="Watch status" data-zh-label="观察状态">
         <div class="location-status">
-          <span id="location-name">Wetland path</span>
-          <strong id="game-status">The park is quiet</strong>
+          <span id="location-name" data-zh="湿地小径">Wetland path</span>
+          <strong id="game-status" data-zh="公园里很安静">The park is quiet</strong>
+          <div class="alertness" id="alertness" aria-live="off">
+            <span class="alertness-label" id="alertness-label">Calm</span>
+            <div class="alertness-track"><span id="alertness-fill"></span></div>
+          </div>
         </div>
-        <label class="species-switch" for="bird-species-select">
-          <span>Watching</span>
-          <select id="bird-species-select">
-            <option value="blackbird">Blackbird · 10</option>
-            <option value="gray-magpie">Gray magpie</option>
-          </select>
-        </label>
-        <button id="finish-session" class="finish-toggle" type="button" title="End the session and see your results">Finish</button>
-        <button id="journal-toggle" class="journal-toggle" type="button" title="Field journal (J)" aria-label="Open field journal">
-          <span aria-hidden="true">▣</span>
-          <output id="journal-count">0/10</output>
-        </button>
-        <button id="view-toggle" class="view-toggle" type="button" title="Switch view (V)" aria-label="Switch between first and third person view" aria-pressed="false">First person</button>
+        <div class="hud-actions">
+          <button id="view-toggle" class="view-toggle" type="button" title="Switch view (V)" aria-label="Switch view (V)" data-zh-label="切换视角 (V)" aria-pressed="false">
+            <span data-view="first-person" data-zh="第一人称">First person</span>
+            <span data-view="third-person" data-zh="第三人称">Third person</span>
+          </button>
+          <button id="journal-toggle" class="journal-toggle" type="button" title="Field journal (J)" aria-label="Field journal (J)" data-zh-label="观察笔记 (J)">
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 2.5h9.5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1.5 1.5 0 0 1-1.5-1.5v-12A1.5 1.5 0 0 1 5 2.5Z M7 2.5v15 M9.5 6.5h3.5 M9.5 9h3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <output id="journal-count">0/10</output>
+          </button>
+        </div>
       </header>
       <div class="screen-reticle" aria-hidden="true"></div>
       <div class="binocular-overlay" aria-hidden="true">
@@ -60,54 +65,52 @@
         <div class="shot-ring" id="shot-ring"></div>
         <div class="shot-hint" id="shot-hint"></div>
         <div class="focus-control" id="focus-control">
-          <span class="focus-endpoint focus-far">Far</span>
-          <input id="focus-distance" type="range" min="0" max="16" step="1" value="5" aria-label="Binocular focus, up is farther, down is nearer" />
-          <span class="focus-endpoint focus-near">Near</span>
+          <span class="focus-endpoint focus-far" data-zh="远">Far</span>
+          <input id="focus-distance" type="range" min="0" max="16" step="1" value="5" aria-label="Binocular focus, up is farther, down is nearer" data-zh-label="望远镜对焦，向上更远，向下更近" />
+          <span class="focus-endpoint focus-near" data-zh="近">Near</span>
           <div class="focus-quality" aria-hidden="true"><span id="focus-quality"></span></div>
         </div>
-      </div>
-      <div class="alertness" id="alertness" aria-live="off">
-        <span class="alertness-label" id="alertness-label">Calm</span>
-        <div class="alertness-track"><span id="alertness-fill"></span></div>
       </div>
       <div class="call-cue" id="call-cue" aria-hidden="true">♪</div>
       <div class="coach" id="coach" role="status" aria-live="polite"></div>
       <div class="control-hints" id="control-hints" aria-hidden="true"></div>
-      <section class="touch-controls" id="touch-controls" aria-label="Touch controls" aria-hidden="true">
-        <div class="touch-move-pad" id="touch-move-pad" aria-label="Movement stick">
+      <section class="touch-controls" id="touch-controls" aria-label="Touch controls" data-zh-label="触屏操作" aria-hidden="true">
+        <div class="touch-move-pad" id="touch-move-pad" aria-label="Movement stick" data-zh-label="移动摇杆">
           <span id="touch-move-knob"></span>
         </div>
         <div class="touch-actions">
-          <button id="touch-binocular" type="button" aria-label="Toggle binoculars" aria-pressed="false">Binoculars</button>
-          <button id="touch-capture" type="button" aria-label="Take photo" disabled>Photo</button>
+          <button id="touch-binocular" type="button" aria-label="Toggle binoculars" data-zh-label="举起或放下望远镜" data-zh="望远镜" aria-pressed="false">Binoculars</button>
+          <button id="touch-capture" type="button" aria-label="Take photo" data-zh-label="拍照" data-zh="拍照" disabled>Photo</button>
         </div>
       </section>
       <div class="capture-flash" aria-hidden="true"></div>
       <div class="game-toast" id="game-toast" role="status" aria-live="polite"></div>
-      <aside class="journal-drawer" id="journal-drawer" aria-label="Field journal" aria-hidden="true">
+      <aside class="journal-drawer" id="journal-drawer" aria-label="Field journal" data-zh-label="观察笔记" aria-hidden="true">
         <header>
           <div>
-            <span>Field journal</span>
+            <span data-zh="观察笔记">Field journal</span>
             <strong id="journal-progress">0 of 10 behaviours recorded</strong>
           </div>
-          <button id="journal-close" type="button" title="Close journal" aria-label="Close journal">X</button>
+          <button id="journal-close" type="button" title="Close journal" aria-label="Close journal" data-zh-label="关闭笔记">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </button>
         </header>
         <div class="journal-stats" id="journal-stats"></div>
         <div class="journal-checklist" id="journal-checklist"></div>
-        <h3 class="journal-heading">Photos</h3>
-        <div class="album-empty" id="album-empty">No photos yet</div>
+        <h3 class="journal-heading" data-zh="照片">Photos</h3>
+        <div class="album-empty" id="album-empty" data-zh="还没有照片">No photos yet</div>
         <div class="album-grid" id="album-grid"></div>
-        <button id="journal-finish" class="journal-finish" type="button">Finish session</button>
+        <button id="journal-finish" class="journal-finish" type="button" data-zh="结束这次观鸟">End the walk</button>
       </aside>
       <div class="session-summary" id="session-summary" hidden>
         <div class="summary-card" role="dialog" aria-modal="true" aria-labelledby="summary-title">
-          <span id="summary-kicker">Session complete</span>
+          <span id="summary-kicker">Walk complete</span>
           <strong id="summary-title">Novice birder</strong>
           <dl id="summary-stats"></dl>
           <div class="album-grid summary-photos" id="summary-photos"></div>
           <div class="summary-actions">
-            <button id="summary-continue" type="button">Keep exploring</button>
-            <button id="summary-restart" class="primary" type="button">New session</button>
+            <button id="summary-continue" type="button" data-zh="继续观察">Keep exploring</button>
+            <button id="summary-restart" class="primary" type="button" data-zh="重新开始">Start over</button>
           </div>
         </div>
       </div>

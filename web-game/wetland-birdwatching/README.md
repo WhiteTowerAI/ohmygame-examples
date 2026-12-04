@@ -2,7 +2,8 @@
 
 A standalone Three.js example. A stylized wetland is generated from a
 hand-drawn semantic map. Walk the park, focus your binoculars, and photograph
-blackbirds and a gray magpie in action to fill your field journal.
+the blackbirds and the gray magpie that live there to fill your field journal.
+In English and Simplified Chinese.
 
 ```sh
 npm install
@@ -15,9 +16,10 @@ Each journal entry is one behaviour of one species, for example a blackbird
 singing or a gray magpie in flight. A photo fills an entry when the bird is
 centered, in focus, and within 24 m. Photos earn up to three stars: one for
 the identification, one for a sharp, well-framed shot, and one for a close-up
-or a rare behaviour. Birds notice you. If you rush at them, they flee and the
-journal counts them as startled. Finish the session at any time to see your
-results.
+or a rare behaviour. The viewfinder tells you what the bird is doing and whether that
+behaviour is still missing from your journal. Birds notice you. If you rush at
+them, they flee and the journal counts them as startled. End the walk from the
+journal at any time to see your results.
 
 | Action | Desktop | Touch |
 | --- | --- | --- |

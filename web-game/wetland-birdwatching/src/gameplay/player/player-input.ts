@@ -48,7 +48,8 @@ const clickMoveTolerance = 5;
 const touchSensitivityX = 0.0042;
 const touchSensitivityY = 0.0036;
 const minimumPitch = -0.58;
-const maximumPitch = 0.74;
+// Steep enough to watch a magpie high in the canopy from under its tree.
+const maximumPitch = 1.25;
 const minimumCameraDistance = 2.8;
 const maximumCameraDistance = 8.5;
 const cameraZoomStep = 0.45;
