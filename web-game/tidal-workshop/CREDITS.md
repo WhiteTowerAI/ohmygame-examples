@@ -1,35 +1,47 @@
 # Asset and Code Credits
 
-Imported from the Tidal Workshop OhMyGame workspace supplied by the project
-owner. Game code is distributed under this repository's Apache License 2.0,
-included in `LICENSE`. Third-party packages retain their upstream licenses.
+Game code is distributed under this repository's Apache License 2.0, included
+in `LICENSE`.
 
-## Artwork and audio
+## Artwork
 
-The 29 harbor images in `public/art/`, five HUD images in `src/assets/ui/` and
-design illustration in `assets/concept.webp` were created for the original
-workspace. They include generated original artwork and extracted sprites;
-no external artwork packs are included. Runtime images are copied unchanged.
-The concept is a 1280-pixel-wide compressed copy of the original landscape
-mockup; its baked lettering predates the current English interface.
+The images in `src/art/` were generated for this game with OpenAI image
+generation through the Codex CLI, one prompt per sheet in a shared style (a
+sunny harbor of turquoise water, warm sand, painted wood, rope and brass).
+Sheets were made on a magenta background, keyed out, split into single
+objects, trimmed and saved as WebP; the porthole's window was cut out so the
+tide level shows through. No third-party artwork is included.
 
-`assets/manifests/` retains dimensions, anchors and historical crop provenance.
-Original source sheets are not bundled. The catalog cover is the promotional
-illustration supplied by the project owner as `output.webp`, resized to
-1280×720 and compressed as WebP. It is stored outside this example in
-`covers/tidal-workshop.webp`.
+| Files | Content |
+| --- | --- |
+| `sea.webp` | The harbor water, seen from above |
+| `tug.webp`, `ferry.webp`, `pier.webp` | The tug, the ferry and the workshop pier |
+| `rock-*.webp`, `sand-*.webp` | Rocks and sandbars |
+| `debris-*.webp` | Floating salvage |
+| `workshop.webp` | The workshop interior behind the upgrade screen |
+| `sign.webp`, `porthole.webp` | Title sign and tide gauge rim |
+| `icon-*.webp` | Interface icons |
 
-`src/audio.ts` synthesizes sounds with the Web Audio API. Fonts are supplied
-by the user's system; no font files or recorded audio are bundled.
+Water marks, the tow rope, splashes and floating numbers are drawn in code.
+The catalog cover in `../../covers/tidal-workshop.webp` is a screenshot of the
+game's `?cover` mode. `src/audio.ts` synthesizes the sounds with the Web Audio
+API.
+
+## Fonts
+
+| Font | Source | License | Included notice |
+| --- | --- | --- | --- |
+| Lilita One (Latin subset) | [Juan Montoreano, google/fonts](https://github.com/google/fonts/tree/main/ofl/lilitaone) | SIL OFL 1.1 | `src/fonts/lilita-one-LICENSE.txt`, `dist/licenses/lilita-one.txt` |
+| Nunito (Latin subset, variable weight) | [googlefonts/nunito](https://github.com/googlefonts/nunito) | SIL OFL 1.1 | `src/fonts/nunito-LICENSE.txt`, `dist/licenses/nunito.txt` |
+
+Chinese text uses the system font.
 
 ## Runtime dependencies
 
 | Package | Source | License | Distributed notice |
 | --- | --- | --- | --- |
-| Phaser | [phaserjs/phaser](https://github.com/phaserjs/phaser) | MIT | `dist/licenses/phaser.txt` |
+| Phaser 3.90.0 | [phaserjs/phaser](https://github.com/phaserjs/phaser) | MIT | `dist/licenses/phaser.txt` |
 | EventEmitter3 (Phaser dependency) | [primus/eventemitter3](https://github.com/primus/eventemitter3) | MIT | `dist/licenses/eventemitter3.txt` |
-| Lucide | [lucide-icons/lucide](https://github.com/lucide-icons/lucide) | ISC (MIT-compatible) | `dist/licenses/lucide.txt` |
 
-Versions are pinned by `package-lock.json`. `vite.config.ts` publishes their
-upstream license files, this credits file and the project license in each
-build. No third-party code ports are vendored separately.
+Dependencies are installed from the versions in `package-lock.json`.
+`vite.config.ts` copies the license files into every production build.
