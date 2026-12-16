@@ -1,0 +1,48 @@
+:root {
+    color-scheme: dark;
+    --base-text-color: #f4ead8;
+    --base-background-color: #110e18;
+
+    /* 16-Bit Lit Pixel RPG UI Palette (matched to lifeStreet.js palette!) */
+    --px-ink: #0a0810;
+    --px-bg-deep: #141020;
+    --px-bg-panel: rgba(23, 19, 36, 0.93);
+    --px-bg-card: #211b33;
+    --px-bg-hover: #2c2442;
+    --px-bg-slot: #151122;
+
+    --px-rim-gold: #e0a84c;
+    --px-rim-gold-hi: #fff0b3;
+    --px-rim-gold-lo: #875b23;
+    --px-rim-slate: #6f6387;
+    --px-rim-slate-hi: #a295bd;
+    --px-rim-slate-lo: #39314a;
+
+    --px-cinnabar: #cc3e39;
+    --px-cinnabar-hi: #ff8a7a;
+    --px-cinnabar-lo: #6e1a19;
+    --px-jade: #3b8a64;
+    --px-jade-hi: #7fd4a6;
+    --px-jade-lo: #1d4a35;
+
+    --px-text-main: #f6eedc;
+    --px-text-sub: #cbbda6;
+    --px-text-muted: #9386a6;
+    --px-text-gold: #ffe08a;
+
+    --color-grade-0: #9c9284;
+    --color-grade-1: #4fa3d9;
+    --color-grade-2: #c264e6;
+    --color-grade-3: #f2963d;
+
+    --color-success: #4eb883;
+    --color-info: #4fa3d9;
+    --color-error: #e0524c;
+    --color-primary: #e0a84c;
+    --color-secondary: #4eb883;
+}
+
+.grade-0 { --grade-color: var(--color-grade-0); }
+.grade-1 { --grade-color: var(--color-grade-1); }
+.grade-2 { --grade-color: var(--color-grade-2); }
+.grade-3 { --grade-color: var(--color-grade-3); }

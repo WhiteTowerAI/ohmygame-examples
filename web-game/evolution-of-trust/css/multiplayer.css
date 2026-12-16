@@ -1,0 +1,868 @@
+/* ==========================================================================
+   Handwritten Typography, Dynamic Single-Player Overlays & Multiplayer Arena
+   ========================================================================== */
+
+:root {
+	--hand-font: 'FuturaHandwritten', 'Long Cang', 'ZCOOL KuaiLe', 'Patrick Hand',
+		'HanziPen SC', 'Hannotate SC', 'Wawati SC', 'Kaiti SC', 'STKaiti', 'KaiTi',
+		'Noteworthy', 'Bradley Hand', 'Songti SC', cursive;
+	--trust-topbar-h: 46px;
+	--trust-footer-h: 52px;
+}
+
+@media (max-height: 580px) {
+	:root {
+		--trust-topbar-h: 40px;
+		--trust-footer-h: 44px;
+	}
+}
+
+body,
+.textbox,
+.label,
+.button #text,
+#preloader,
+#translations,
+#scoreboard > div,
+.character #desc,
+.icon_label,
+.sandbox_pop_label,
+.incdec > .incdec_num,
+#sandbox_tabs .hitbox {
+	font-family: var(--hand-font) !important;
+}
+
+/* Give Chinese handwritten text organic marker-pen wobble, ink warmth & tilted rhythm */
+html[data-lang="zh"] body {
+	color: #262220;
+	letter-spacing: 0.6px;
+}
+html[data-lang="zh"] .textbox,
+html[data-lang="zh"] .button #text,
+html[data-lang="zh"] .npc-speech-bubble,
+html[data-lang="zh"] .sp-event-note,
+html[data-lang="zh"] .mp-title-block h2 {
+	filter: url(#hand-ink-filter);
+	text-shadow: 0.45px 0.35px 0 rgba(38, 34, 32, 0.22);
+}
+html[data-lang="zh"] .textbox {
+	line-height: 1.38em;
+}
+html[data-lang="zh"] .character #desc {
+	font-size: 18.5px;
+	line-height: 1.28em;
+}
+html[data-lang="zh"] .button #text {
+	font-size: 23px;
+	letter-spacing: 1px;
+}
+
+/* ---------- Dedicated Non-Overlapping Top Hand-Drawn Mode Bar ---------- */
+#trust-mode-bar {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: var(--trust-topbar-h, 46px);
+	padding: 0 14px;
+	z-index: 2200;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	background: #faf8f2;
+	border-bottom: 1.5px dashed rgba(38, 34, 32, 0.22);
+	box-sizing: border-box;
+	font-family: var(--hand-font);
+}
+
+.tmode-left {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.tmode-brand {
+	font-size: 17px;
+	color: #5c554e;
+	letter-spacing: 0.5px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.tmode-btn.tmode-home {
+	background: #f1f3f5;
+	font-size: 16px;
+	padding: 3px 12px;
+	flex-shrink: 0;
+}
+.tmode-btn.tmode-home:hover {
+	background: #ffe663;
+}
+
+#footer_home {
+	position: absolute;
+	left: 112px;
+	top: 8px;
+	padding: 3px 12px;
+	font-family: var(--hand-font);
+	font-size: 19px;
+	line-height: 1.2;
+	color: #fff;
+	background: rgba(255, 255, 255, 0.12);
+	border: 1.5px solid rgba(255, 255, 255, 0.55);
+	border-radius: 255px 16px 225px 16px / 16px 225px 16px 255px;
+	cursor: pointer;
+	user-select: none;
+	z-index: 20;
+	transition: background 0.15s ease, transform 0.12s ease;
+}
+#footer_home:hover {
+	background: #ffe663;
+	color: #262220;
+	border-color: #ffe663;
+	transform: translateY(-1px);
+}
+@media (max-height: 580px) {
+	#footer_home {
+		top: 5px;
+		left: 102px;
+		font-size: 16.5px;
+		padding: 2px 10px;
+	}
+}
+
+.tmode-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-left: auto;
+	flex-shrink: 0;
+}
+
+.tmode-btn {
+	font-family: var(--hand-font);
+	font-size: 17px;
+	line-height: 1.15;
+	padding: 4px 14px;
+	background: #fffdf7;
+	color: #262220;
+	border: 2px solid #262220;
+	border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+	box-shadow: 2px 2px 0 #262220;
+	cursor: pointer;
+	transition: transform 0.12s ease, background 0.15s ease;
+	user-select: none;
+	white-space: nowrap;
+}
+.tmode-btn:hover {
+	transform: translate(-1px, -1px) rotate(-0.8deg);
+	background: #fff5cc;
+}
+.tmode-btn:active {
+	transform: translate(1.5px, 1.5px);
+	box-shadow: 1px 1px 0 #262220;
+}
+.tmode-btn.is-active {
+	background: #ffe663;
+	font-weight: bold;
+}
+.tmode-btn.tmode-mp {
+	background: #ffe8e5;
+	border-color: #262220;
+}
+.tmode-btn.tmode-mp.is-active {
+	background: #ff6b6b;
+	color: #fff;
+}
+
+@media (max-height: 580px) {
+	.tmode-btn {
+		font-size: 15.5px;
+		padding: 3px 11px;
+	}
+	.tmode-brand {
+		font-size: 15px;
+	}
+}
+
+/* ---------- Single-Player Dynamic HUD: Reputation, Stacked Events & Speech ---------- */
+.sp-status-strip {
+	position: absolute;
+	left: 24px;
+	top: 2px;
+	width: 912px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	pointer-events: auto;
+	z-index: 40;
+	font-family: var(--hand-font);
+}
+
+.sp-rep-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 4px 13px;
+	background: #fffdf7;
+	border: 2px solid #262220;
+	border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
+	box-shadow: 2px 2px 0 rgba(38, 34, 32, 0.85);
+	font-size: 17px;
+	white-space: nowrap;
+}
+.sp-rep-badge b {
+	color: #2b6cb0;
+}
+.sp-rep-badge.rep-good b { color: #2f855a; }
+.sp-rep-badge.rep-bad b { color: #c53030; }
+
+.sp-events-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex-wrap: wrap;
+	justify-content: center;
+}
+
+.sp-event-note {
+	position: relative;
+	padding: 3px 11px;
+	background: #fff6bf;
+	border: 2px solid #262220;
+	border-radius: 12px 225px 14px 255px / 255px 14px 225px 12px;
+	box-shadow: 2px 2px 0 rgba(38, 34, 32, 0.75);
+	font-size: 15.5px;
+	color: #262220;
+	transform: rotate(-0.7deg);
+	animation: stickyPop 0.28s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.sp-event-note:nth-child(even) {
+	background: #e6fcf5;
+	transform: rotate(0.9deg);
+}
+.sp-event-note:nth-child(3n) {
+	background: #fff0f6;
+}
+
+@keyframes stickyPop {
+	from { opacity: 0; transform: scale(0.78) rotate(-5deg); }
+	to { opacity: 1; transform: scale(1) rotate(-0.7deg); }
+}
+
+.sp-reroll-btn {
+	font-family: var(--hand-font);
+	font-size: 16px;
+	padding: 4px 11px;
+	background: #f8f9fa;
+	border: 2px solid #262220;
+	border-radius: 225px 16px 255px 16px / 16px 255px 16px 225px;
+	box-shadow: 2px 2px 0 #262220;
+	cursor: pointer;
+	white-space: nowrap;
+}
+.sp-reroll-btn:hover {
+	background: #ffe663;
+}
+
+/* Unified Non-Overlapping NPC Trait Tag & Handwritten Speech Bubble Stack */
+.npc-callout-stack {
+	position: absolute;
+	left: 504px;
+	bottom: 128px;
+	width: 300px;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 8px;
+	pointer-events: none;
+	z-index: 38;
+	font-family: var(--hand-font);
+}
+
+.npc-persona-box {
+	position: relative;
+	max-width: 100%;
+	text-align: left;
+	pointer-events: none;
+}
+
+.npc-trait-pill {
+	display: inline-block;
+	padding: 3px 11px;
+	background: #fffdf7;
+	border: 2px solid #262220;
+	border-radius: 18px 255px 18px 225px / 225px 18px 255px 18px;
+	font-size: 14.5px;
+	line-height: 1.25;
+	color: #262220;
+	box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2);
+	white-space: normal;
+}
+
+.npc-speech-bubble {
+	position: relative;
+	max-width: 280px;
+	min-width: 148px;
+	padding: 8px 13px;
+	background: #ffffff;
+	border: 2.5px solid #262220;
+	border-radius: 255px 22px 225px 22px / 22px 225px 22px 255px;
+	box-shadow: 3px 3px 0 rgba(38, 34, 32, 0.85);
+	font-family: var(--hand-font);
+	font-size: 17px;
+	line-height: 1.28;
+	color: #262220;
+	text-align: left;
+	pointer-events: none;
+	transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.npc-speech-bubble::after {
+	content: "";
+	position: absolute;
+	bottom: -11px;
+	right: 152px;
+	width: 15px;
+	height: 15px;
+	background: #ffffff;
+	border-right: 2.5px solid #262220;
+	border-bottom: 2.5px solid #262220;
+	transform: rotate(45deg);
+}
+.npc-speech-bubble.is-pop {
+	animation: bubbleWobble 0.3s ease;
+}
+@keyframes bubbleWobble {
+	0% { transform: scale(0.86) rotate(2deg); }
+	60% { transform: scale(1.04) rotate(-1deg); }
+	100% { transform: scale(1) rotate(0deg); }
+}
+
+.sp-bonus-toast {
+	position: absolute;
+	left: 50%;
+	top: 66px;
+	transform: translateX(-50%);
+	padding: 4px 14px;
+	background: #ffe663;
+	border: 2px solid #262220;
+	border-radius: 999px;
+	font-family: var(--hand-font);
+	font-size: 17px;
+	color: #262220;
+	box-shadow: 2px 2px 0 #262220;
+	z-index: 45;
+	pointer-events: none;
+	animation: bonusFloat 1.5s ease forwards;
+}
+@keyframes bonusFloat {
+	0% { opacity: 0; transform: translate(-50%, 10px) scale(0.85); }
+	18% { opacity: 1; transform: translate(-50%, 0) scale(1.04); }
+	78% { opacity: 1; transform: translate(-50%, -10px) scale(1); }
+	100% { opacity: 0; transform: translate(-50%, -20px) scale(0.95); }
+}
+
+/* Top-level Toast Pill (mounted on document.body, strictly below #trust-mode-bar and above all overlays) */
+#mp-toast-pill {
+	position: fixed;
+	top: calc(var(--trust-topbar-h, 46px) + 12px);
+	left: 50%;
+	transform: translate(-50%, -10px);
+	z-index: 3600;
+	max-width: min(720px, calc(100vw - 28px));
+	width: max-content;
+	padding: 8px 22px;
+	background: #ffe663;
+	color: #262220;
+	border: 2.5px solid #262220;
+	border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
+	box-shadow: 3px 3px 0 #262220;
+	font-family: var(--hand-font);
+	font-size: 19px;
+	line-height: 1.35;
+	text-align: center;
+	white-space: normal;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.2, 1.25, 0.35, 1);
+}
+#mp-toast-pill.is-visible {
+	opacity: 1;
+	transform: translate(-50%, 0);
+	pointer-events: auto;
+	cursor: pointer;
+}
+
+/* ==========================================================================
+   HAND-DRAWN MULTIPLAYER SKETCHBOOK ARENA (#mp-overlay)
+   ========================================================================== */
+#mp-overlay {
+	position: fixed;
+	top: var(--trust-topbar-h, 46px);
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 2000;
+	background:
+		radial-gradient(circle at 50% 45%, #ffffff 0%, #f7f4eb 100%);
+	display: none;
+	flex-direction: column;
+	align-items: center;
+	overflow-y: auto;
+	padding: 16px 18px 26px;
+	box-sizing: border-box;
+	font-family: var(--hand-font);
+	color: #262220;
+}
+#mp-overlay.is-open {
+	display: flex;
+}
+
+.mp-sheet {
+	width: 100%;
+	max-width: 960px;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.mp-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+	padding-bottom: 8px;
+	border-bottom: 2.5px dashed rgba(38, 34, 32, 0.25);
+}
+
+.mp-title-block h2 {
+	margin: 0;
+	font-size: 36px;
+	line-height: 1.05;
+	font-weight: normal;
+	text-shadow: 1px 0 0 currentColor;
+}
+.mp-title-block p {
+	margin: 3px 0 0;
+	font-size: 18px;
+	color: #666;
+}
+
+.mp-subtabs {
+	display: flex;
+	gap: 10px;
+}
+
+.mp-sketch-card {
+	background: #fffdf9;
+	border: 2.5px solid #262220;
+	border-radius: 255px 16px 225px 16px / 16px 225px 16px 255px;
+	box-shadow: 4px 4px 0 #262220;
+	padding: 16px 20px;
+}
+
+/* Hat / Character Selector Strip */
+.mp-players-setup {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px;
+}
+.mp-players-setup.cols-4 {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.mp-pcard {
+	background: #ffffff;
+	border: 2px solid #262220;
+	border-radius: 18px 225px 18px 255px / 255px 18px 225px 18px;
+	padding: 12px 14px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	box-shadow: 2px 2px 0 rgba(38, 34, 32, 0.8);
+}
+
+.mp-peep-preview {
+	width: 105px;
+	height: 114px;
+	background: url(../assets/tournament/peep_characters.png);
+	background-size: auto 100%;
+	transform: scale(0.84);
+	margin: -10px 0 -12px;
+}
+.mp-peep-preview.flip {
+	transform: scale(-0.84, 0.84);
+}
+
+.mp-hat-dots {
+	display: flex;
+	gap: 5px;
+	flex-wrap: wrap;
+	justify-content: center;
+}
+.mp-hat-btn {
+	width: 27px;
+	height: 27px;
+	border-radius: 50%;
+	border: 2px solid transparent;
+	background-color: #f3f0e6;
+	cursor: pointer;
+	padding: 0;
+	display: grid;
+	place-items: center;
+}
+.mp-hat-btn.active {
+	border-color: #262220;
+	background-color: #ffe663;
+	transform: scale(1.1);
+}
+.mp-hat-icon {
+	width: 22px;
+	height: 22px;
+	background: url(../assets/ui/sandbox_hats.png);
+	background-size: auto 100%;
+	display: block;
+}
+
+.mp-name-input {
+	font-family: var(--hand-font);
+	font-size: 20px;
+	text-align: center;
+	width: 100%;
+	max-width: 165px;
+	border: none;
+	border-bottom: 2px dashed #262220;
+	background: transparent;
+	color: #262220;
+	padding: 2px 6px;
+	outline: none;
+}
+
+.mp-role-toggle {
+	font-family: var(--hand-font);
+	font-size: 15px;
+	padding: 2px 10px;
+	border-radius: 999px;
+	border: 1.5px solid #262220;
+	background: #f1f3f5;
+	cursor: pointer;
+}
+.mp-role-toggle.is-human {
+	background: #d3f9d8;
+}
+
+/* Match Rules Row */
+.mp-rules-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin-top: 12px;
+}
+.mp-rule-chips {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+	font-size: 18px;
+}
+.mp-chip {
+	font-family: var(--hand-font);
+	font-size: 17px;
+	padding: 4px 12px;
+	border: 2px solid #262220;
+	border-radius: 999px;
+	background: #fff;
+	cursor: pointer;
+}
+.mp-chip.active {
+	background: #ffe663;
+}
+
+/* Live Duel Stage */
+.mp-stage-box {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+}
+
+.mp-scoreboard-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	max-width: 760px;
+	gap: 12px;
+}
+
+.mp-fighter-tag {
+	font-size: 24px;
+	min-width: 150px;
+}
+.mp-fighter-tag.right {
+	text-align: right;
+}
+
+.mp-center-score {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+}
+.mp-big-score {
+	padding: 4px 22px;
+	background: url(../assets/iterated/iterated_scoreboard.png) center/100% 100% no-repeat;
+	min-width: 170px;
+	height: 78px;
+	display: flex;
+	align-items: center;
+	justify-content: space-around;
+	font-size: 42px;
+	color: #555;
+}
+.mp-round-pill {
+	font-size: 17px;
+	color: #555;
+}
+
+/* Animated Hand-Drawn Machine Stage in Multiplayer */
+.mp-arena-visual {
+	position: relative;
+	width: 700px;
+	max-width: 100%;
+	height: 220px;
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	padding: 0 36px 14px;
+	background:
+		radial-gradient(ellipse at 50% 88%, rgba(0, 0, 0, 0.07) 0%, transparent 65%);
+}
+
+.mp-actor {
+	position: relative;
+	z-index: 4;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	transition: transform 0.35s cubic-bezier(0.3, 0.9, 0.35, 1.1);
+}
+.mp-actor.step-in-left { transform: translateX(58px); }
+.mp-actor.step-in-right { transform: translateX(-58px); }
+
+.mp-actor-sprite {
+	width: 105px;
+	height: 114px;
+	background: url(../assets/tournament/peep_characters.png);
+	background-size: auto 100%;
+}
+.mp-actor-sprite.flip {
+	transform: scaleX(-1);
+}
+
+.mp-move-bubble {
+	position: absolute;
+	top: -42px;
+	z-index: 25;
+	white-space: nowrap;
+	padding: 4px 12px;
+	border: 2.5px solid #262220;
+	border-radius: 999px;
+	background: #fff;
+	font-size: 18px;
+	box-shadow: 2px 2px 0 #262220;
+	opacity: 0;
+	transform: translateY(8px);
+	transition: all 0.2s ease;
+}
+.mp-move-bubble.show {
+	opacity: 1;
+	transform: translateY(0);
+}
+.mp-move-bubble.coop { background: #ffe663; }
+.mp-move-bubble.cheat { background: #ff8787; color: #fff; }
+
+/* Minimalist Single-Player-Style Multiplayer Duel Stage */
+.mp-clean-stage {
+	width: 100%;
+	max-width: 820px;
+	margin: 0 auto;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	padding-top: 2px;
+}
+
+.mp-clean-topbar {
+	width: 100%;
+	min-height: 36px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+
+.mp-clean-top-left,
+.mp-clean-top-right {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.mp-chat-trigger-wrap {
+	position: relative;
+}
+
+.mp-chat-popover {
+	position: absolute;
+	top: calc(100% + 6px);
+	right: 0;
+	z-index: 60;
+	min-width: 196px;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 8px;
+	background: #fffdf9;
+	border: 2.5px solid #262220;
+	border-radius: 14px;
+	box-shadow: 3px 3px 0 #262220;
+}
+
+.mp-chat-item {
+	font-family: var(--hand-font);
+	font-size: 17px;
+	color: #262220;
+	text-align: left;
+	padding: 5px 10px;
+	border: none;
+	border-radius: 8px;
+	background: transparent;
+	cursor: pointer;
+	white-space: nowrap;
+}
+.mp-chat-item:hover {
+	background: #ffe663;
+}
+
+.mp-clean-arena {
+	position: relative;
+	width: 680px;
+	max-width: 100%;
+	height: 238px;
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	padding: 0 38px 6px;
+	box-sizing: border-box;
+}
+
+.mp-hand-machine-svg {
+	width: 312px;
+	max-width: 50%;
+	height: auto;
+	display: block;
+	z-index: 2;
+	margin-bottom: -3px;
+	flex-shrink: 0;
+}
+
+.mp-floor-line {
+	position: absolute;
+	left: 16px;
+	right: 16px;
+	bottom: 6px;
+	height: 3.5px;
+	background: #262220;
+	border-radius: 999px;
+	z-index: 1;
+}
+
+.mp-clean-actions {
+	display: flex;
+	justify-content: center;
+	gap: 24px;
+	margin-top: 12px;
+}
+
+.mp-sketch-choice {
+	font-family: var(--hand-font);
+	font-size: 25px;
+	min-width: 156px;
+	padding: 8px 28px;
+	background: #ffffff;
+	color: #262220;
+	border: 3px solid #262220;
+	border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
+	box-shadow: 3px 3px 0 #262220;
+	cursor: pointer;
+	transition: transform 0.12s ease, background 0.15s ease;
+}
+.mp-sketch-choice:hover {
+	background: #ffe663;
+	transform: translate(-1px, -1px);
+}
+.mp-sketch-choice:active {
+	transform: translate(1.5px, 1.5px);
+	box-shadow: 1px 1px 0 #262220;
+}
+
+.mp-clean-status {
+	font-size: 19px;
+	color: #666;
+	text-align: center;
+	margin-top: 6px;
+	min-height: 26px;
+}
+.mp-clean-status.is-ready {
+	font-size: 22px;
+	color: #2b8a3e;
+	margin-top: 16px;
+}
+
+/* Party Leaderboard Table */
+.mp-standings {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 19px;
+}
+.mp-standings th,
+.mp-standings td {
+	padding: 7px 10px;
+	border-bottom: 1.5px dashed rgba(38, 34, 32, 0.25);
+	text-align: left;
+}
+
+@media (max-width: 780px) {
+	.mp-players-setup,
+	.mp-players-setup.cols-4 {
+		grid-template-columns: 1fr;
+	}
+	.mp-clean-arena {
+		height: 204px;
+		padding: 0 8px 6px;
+	}
+	.mp-hand-machine-svg {
+		width: 220px;
+	}
+	.mp-fighter-tag {
+		font-size: 19px;
+		min-width: 90px;
+	}
+	.mp-sketch-choice {
+		font-size: 22px;
+		min-width: 132px;
+		padding: 7px 18px;
+	}
+}

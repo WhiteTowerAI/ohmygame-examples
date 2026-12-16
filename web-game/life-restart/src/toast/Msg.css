@@ -1,0 +1,35 @@
+.msg-toast-container {
+    position: fixed;
+    width: min(calc(100dvw - 2rem), 40rem);
+    top: 5.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 65;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    pointer-events: none;
+    user-select: none;
+}
+.msg-toast-container .toast-item {
+    display: flex;
+    position: absolute;
+    opacity: 1;
+}
+.msg-toast-container .toast-item.visible {
+    animation: msg-slide-in 0.18s steps(4) forwards;
+}
+.msg-toast-container .toast-item.hidden {
+    animation: msg-fade-out 0.18s steps(4) forwards;
+}
+
+@keyframes msg-slide-in {
+    0% { opacity: 0; transform: translateY(-20px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes msg-fade-out {
+    0% { opacity: 1; }
+    100% { opacity: 0; }
+}

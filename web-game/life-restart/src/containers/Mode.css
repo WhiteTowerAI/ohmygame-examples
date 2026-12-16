@@ -1,0 +1,138 @@
+.mode-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: safe center;
+    gap: 16px;
+    padding: 10px 24px 24px;
+}
+
+.mode-heading {
+    text-align: center;
+    padding: 10px 24px;
+    flex-shrink: 0;
+}
+.mode-heading h2 {
+    margin: 0 0 4px;
+    font-size: 20px;
+    font-weight: 900;
+    color: #fff6e0;
+}
+.mode-heading p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--px-text-sub);
+}
+
+.mode-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 320px));
+    gap: 16px;
+    width: 100%;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.mode-plaque {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    gap: 10px;
+    padding: 16px 20px;
+}
+.mode-plaque:hover {
+    background-color: #261f3b;
+    transform: translateY(-2px);
+}
+.mode-plaque:active {
+    transform: translateY(1px);
+}
+
+.plaque-tag {
+    padding: 2px 8px;
+    background: #b83730;
+    border: 1px solid #ffe08a;
+    color: #fff6e0;
+    font-size: 11px;
+    font-weight: 800;
+}
+.plaque-tag--jade {
+    background: #2b7352;
+    border-color: #84f0b5;
+}
+
+.plaque-emblem {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 2px 0;
+}
+
+.plaque-title {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 900;
+    color: #fff6e0;
+}
+
+.plaque-desc {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--px-text-sub);
+}
+
+.plaque-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.plaque-pills span {
+    padding: 2px 7px;
+    background: #141020;
+    border: 1px solid #4d416e;
+    font-size: 11px;
+    font-weight: 700;
+    color: #d6c8eb;
+}
+
+.plaque-cta {
+    margin-top: auto;
+    padding-top: 8px;
+    width: 100%;
+    border-top: 2px solid #2d2542;
+    font-size: 13.5px;
+    font-weight: 900;
+    color: var(--px-text-gold);
+}
+
+@media (max-width: 720px) {
+    .mode-cards {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-height: 640px) {
+    .mode-body {
+        justify-content: flex-start;
+        gap: 10px;
+        padding: 4px 16px 16px;
+    }
+    .mode-heading {
+        padding: 7px 18px;
+    }
+    .mode-heading h2 {
+        font-size: 17px;
+    }
+    .mode-plaque {
+        padding: 12px 15px;
+        gap: 7px;
+    }
+    .plaque-title {
+        font-size: 18px;
+    }
+}
