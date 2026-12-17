@@ -7,6 +7,14 @@ to build on it.
 
 | Example | Type | What it shows |
 | --- | --- | --- |
+| [Toy Stunt Park (Folio 2019)](web-game/folio-2019) | Web Game | A 180m × 180m seven-district 3D clay driving playground with Cannon.js vehicle physics, ten stunt gates, turbo pads, ramps, bowling pins and stylized matcap shaders |
+| [The Evolution of Trust](web-game/evolution-of-trust) | Web Game | A hand-drawn interactive game-theory adventure with randomized NPC personalities, reputation events, `@ohmygame/game-sdk` online friend rooms (2-4 players) and sandbox mode |
+| [BrowserQuest](web-game/browser-quest) | Web Game | A 2D pixel-art HTML5 Canvas action RPG with NPCs, chests, monsters, loot and a built-in single-player world server |
+| [Life Restart · Pixel Chronicles](web-game/life-restart) | Web Game | A Chinese life simulator on a WebGL2 2D normal-lit six-era pixel street with talent drafting, mid-life dilemma choices, 1,700+ branching events and 165 achievements |
+| [KUZUSHI](web-game/kuzushi) | Web Game | A sakuga-styled top-down high-speed action game with dash-cancels, precision parries, focus finishers and boss encounters (PixiJS 3D + Ritmo ECS) |
+| [Night Run](web-game/night-run) | Web Game | A neon synthwave 3D truck drift racer with launch-boost timing, AI rivals and browser-hosted multiplayer rooms (PixiJS 3D) |
+| [Bubbo Bubbo](web-game/bubbo-bubbo) | Web Game | A space arcade bubble shooter with wall ricochets, chain clears, bomb explosions and piercing lasers (PixiJS v8) |
+| [Puzzling Potions](web-game/puzzling-potions) | Web Game | A witch's alchemy match-3 puzzle game with 4-match and 5-match explosive potions, Spine animations and combo multipliers (PixiJS v8 + Spine) |
 | [Operation Ironhold](web-game/operation-ironhold) | Web Game | An open-source first-person shooter built by an AI agent from five prompts: three.js, enemy AI with cover and flanking, all art and sound generated in code |
 | [Voxel Vanguard](web-game/voxel-vanguard) | Web Game | An open-source voxel Three Kingdoms action game: seven officers, hundreds of instanced soldiers, story chapters, ranked trials and Node simulation checks |
 | [Cloud Step Farm](web-game/cloud-step-farm) | Web Game | A Community game: pixel-art idle farming with Sprout helpers, weather, a goal chain and English/Chinese UI in one HTML file |
@@ -16,14 +24,6 @@ to build on it.
 | [Ember Route](web-game/ember-route) | Web Game | Roguelike deckbuilding, Heat and Vent combat, a branching twelve-floor route and seeded saves |
 | [Wetland Birdwatching](web-game/wetland-birdwatching) | Web Game | Procedural Three.js wetland, bird AI that reacts to the player, a photo journal with guided onboarding |
 | [Last Bus](web-game/last-bus) | Web Game | A 39-Scene interactive film in Chinese with a story map and an in-game menu, plus the design canvas, storyboard and generation history behind it |
-| [Toy Stunt Park (Folio 2019)](web-game/folio-2019) | Web Game | A 180m × 180m seven-district 3D clay driving playground with Cannon.js vehicle physics, ten stunt gates, turbo pads, ramps, bowling pins and stylized matcap shaders |
-| [The Evolution of Trust](web-game/evolution-of-trust) | Web Game | A hand-drawn interactive game-theory adventure with randomized NPC personalities, reputation events, `@ohmygame/game-sdk` online friend rooms (2-4 players) and sandbox mode |
-| [BrowserQuest](web-game/browser-quest) | Web Game | A 2D pixel-art HTML5 Canvas action RPG with NPCs, chests, monsters, loot and a built-in single-player world server |
-| [Life Restart · Pixel Chronicles](web-game/life-restart) | Web Game | A Chinese life simulator on a WebGL2 2D normal-lit six-era pixel street with talent drafting, mid-life dilemma choices, 1,700+ branching events and 165 achievements |
-| [KUZUSHI](web-game/kuzushi) | Web Game | A sakuga-styled top-down high-speed action game with dash-cancels, precision parries, focus finishers and boss encounters (PixiJS 3D + Ritmo ECS) |
-| [Night Run](web-game/night-run) | Web Game | A neon synthwave 3D truck drift racer with launch-boost timing, AI rivals and browser-hosted multiplayer rooms (PixiJS 3D) |
-| [Bubbo Bubbo](web-game/bubbo-bubbo) | Web Game | A space arcade bubble shooter with wall ricochets, chain clears, bomb explosions and piercing lasers (PixiJS v8) |
-| [Puzzling Potions](web-game/puzzling-potions) | Web Game | A witch's alchemy match-3 puzzle game with 4-match and 5-match explosive potions, Spine animations and combo multipliers (PixiJS v8 + Spine) |
 
 ## How OhMyGame uses this repository
 
