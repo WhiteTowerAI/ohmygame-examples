@@ -6,8 +6,37 @@ import { init, isOhMyGameError } from "../../ohmygame/client.js";
 import { createMultiplayerClient } from "../../ohmygame/multiplayer.js";
 import rules from "../../server/rules.js";
 
+const OFFICIAL_ONLINE_URL = "https://ohmygame.ai/g/25zcxg";
+const OFFICIAL_GAME_ID = "e0a44dc1-e948-4a6b-8805-3ff0aa4f65ff";
+const OFFICIAL_CLOUD_MANIFEST = {
+  multiplayer: {
+    enabled: true,
+    gameId: OFFICIAL_GAME_ID,
+    deploymentId: "d-2f9622e7076634155f18",
+    protocolVersion: 1,
+    serverUrl: "https://games.ohmygame.ai/",
+    mode: "turn-based",
+    adapterId: "host",
+    maxClients: 4,
+    roomPolicy: "invite-or-public",
+    reconnectSeconds: 120,
+    authPolicy: "guest-or-account",
+  },
+};
+
+function isLocalHostname(hostname) {
+  return ["localhost", "127.0.0.1", "[::1]", ""].includes(String(hostname || ""));
+}
+
+function isUsingOfficialCloud() {
+  return MP.sdkGame?.multiplayer?.gameId === OFFICIAL_GAME_ID;
+}
+
 function buildInviteUrl(roomCode) {
-  const url = new URL(window.location.href);
+  const baseHref = isUsingOfficialCloud()
+    ? OFFICIAL_ONLINE_URL
+    : window.location.href;
+  const url = new URL(baseHref);
   if (roomCode) {
     url.searchParams.set("room", roomCode);
   } else {
@@ -178,6 +207,12 @@ function isServiceUnreachable(err) {
 function localizeSdkError(err, fallbackMsg) {
   if (!err) return fallbackMsg;
   if (isServiceUnreachable(err)) {
+    if (isUsingOfficialCloud()) {
+      return t(
+        "暂时无法连接云端联机房间服务（games.ohmygame.ai），请检查网络连接后重试",
+        "Could not reach OhMyGame Cloud Room Service — please check your internet connection"
+      );
+    }
     return t(
       "当前预览未挂载房间服务：请点击「以此示例创建项目」（或重启 OhMyGame 客户端）开启联机房间！",
       "Local Room Service not ready: create a project from this example (or restart OhMyGame) to start multiplayer"
@@ -199,10 +234,37 @@ function localizeSdkError(err, fallbackMsg) {
   return msg || fallbackMsg;
 }
 
+async function resolveSdkGame() {
+  const params = new URLSearchParams(window.location.search);
+  const forceLocal = params.has("ohmygamePlaytest") || params.has("localRooms");
+  const baseGame = await init({ allowLocalhost: true }).catch(() => null);
+  const serverHost = (() => {
+    try {
+      return baseGame?.multiplayer?.serverUrl
+        ? new URL(baseGame.multiplayer.serverUrl).hostname
+        : "";
+    } catch (_e) {
+      return "";
+    }
+  })();
+
+  // Keep any published fork's own remote cloud deployment untouched
+  if (baseGame && serverHost && !isLocalHostname(serverHost)) {
+    return baseGame;
+  }
+  // In template preview or un-published local runs (when online & not automated playtest),
+  // connect to the official published cloud rooms so remote invite links work out of the box.
+  if (!forceLocal && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+    return await init({ manifest: OFFICIAL_CLOUD_MANIFEST, allowLocalhost: true });
+  }
+  if (baseGame) return baseGame;
+  return await init({ manifest: OFFICIAL_CLOUD_MANIFEST, allowLocalhost: true });
+}
+
 async function bootSdk() {
   if (MP.sdkClient) return MP.sdkClient;
   try {
-    const game = await init({ allowLocalhost: true });
+    const game = await resolveSdkGame();
     MP.sdkGame = game;
     MP.sdkError = "";
 
@@ -485,12 +547,7 @@ MP.createRoom = async function () {
     if (isServiceUnreachable(err)) {
       MP.serviceOffline = true;
       MP.render();
-      showToast(
-        t(
-          "当前预览未挂载房间服务：请点击「以此示例创建项目」（或重启 OhMyGame 客户端）开启联机房间！",
-          "Create a project from this example (or restart OhMyGame) to start LocalGameService!"
-        )
-      );
+      showToast(localizeSdkError(err, t("创建房间失败", "Failed to create room")));
       return;
     }
     showToast(localizeSdkError(err, t("创建房间失败", "Failed to create room")));
@@ -526,12 +583,7 @@ MP.joinRoom = async function (rawCode) {
     if (isServiceUnreachable(err)) {
       MP.serviceOffline = true;
       MP.render();
-      showToast(
-        t(
-          "当前预览未挂载房间服务：请点击「以此示例创建项目」（或重启 OhMyGame 客户端）连接多人房间！",
-          "Create a project from this example first to connect to Room Service"
-        )
-      );
+      showToast(localizeSdkError(err, t("无法加入该房间", "Could not join room")));
       return;
     }
     showToast(localizeSdkError(err, t("无法加入该房间，请确认邀请码是否正确", "Could not join room")));
@@ -564,12 +616,7 @@ MP.joinPublicRoom = async function (rawRoomId) {
     if (isServiceUnreachable(err)) {
       MP.serviceOffline = true;
       MP.render();
-      showToast(
-        t(
-          "当前预览未挂载房间服务：请点击「以此示例创建项目」（或重启 OhMyGame 客户端）连接多人房间！",
-          "Create a project from this example first to connect to Room Service"
-        )
-      );
+      showToast(localizeSdkError(err, t("无法加入该房间", "Could not join room")));
       return;
     }
     showToast(
@@ -735,10 +782,15 @@ function renderHome() {
   if (MP.sdkError || MP.serviceOffline) {
     publicListHtml =
       '<div style="padding:12px;border:2px dashed #c92a2a;border-radius:12px;color:#a61e1e;font-size:17px">' +
-      t(
-        "提示：当前预览尚未连接本地多人房间服务；请点击「以此示例创建项目」（或重启 OhMyGame 客户端后重新打开），即可开启多人房间并生成邀请码！",
-        "Tip: Local Multiplayer Room Service is not attached yet. Create a project from this example (or restart OhMyGame) to start rooms!"
-      ) +
+      (isUsingOfficialCloud()
+        ? t(
+            "提示：暂时无法连接 OhMyGame 云端房间服务，请检查当前网络后点击「刷新列表」重试。",
+            "Tip: Could not reach OhMyGame Cloud Room Service. Check your connection and click Refresh."
+          )
+        : t(
+            "提示：当前预览尚未连接本地多人房间服务；请点击「以此示例创建项目」（或重启 OhMyGame 客户端后重新打开），即可开启多人房间并生成邀请码！",
+            "Tip: Local Multiplayer Room Service is not attached yet. Create a project from this example (or restart OhMyGame) to start rooms!"
+          )) +
       "</div>";
   } else if (MP.loadingRooms) {
     publicListHtml =
@@ -781,8 +833,8 @@ function renderHome() {
     "</h2>" +
     "<p>" +
     t(
-      "定制你的形象，创建房间把邀请码或链接发给朋友，也可直接加入下方公开等候房间（本地同机双人测试请用两个不同浏览器或无痕窗口）。",
-      "Customize your character, create a room to share an invite code or link with friends, or join an open room below."
+      "定制你的形象，创建云端房间把邀请链接或邀请码发给任意设备上的好友，也可直接加入下方公开等候房间。",
+      "Customize your character, create an online room to share an invite link or code with friends on any device, or join an open room below."
     ) +
     "</p>" +
     "</div>" +
