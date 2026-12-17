@@ -5,7 +5,7 @@
     padding: 6px 14px;
     min-height: 36px;
     gap: 12px;
-    font-size: 13px;
+    font-size: 12px;
     color: #fff6e0;
     background: #1c162b;
     border: 2px solid #0a0810;
@@ -22,7 +22,7 @@
     height: 16px;
 }
 .achievement-item .name {
-    font-weight: 900;
+    font-weight: 400;
     color: var(--grade-color, #ffe08a);
 }
 .achievement-item .description {

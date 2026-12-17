@@ -46,8 +46,8 @@
 }
 
 .fate-rank {
-    font-size: 11px;
-    font-weight: 800;
+    font-size: 12px;
+    font-weight: 400;
     color: var(--grade-color, #a89ec2);
     letter-spacing: 0.08em;
 }
@@ -57,25 +57,25 @@
     background: #b83730;
     border: 1px solid #ffe08a;
     color: #fff6e0;
-    font-size: 10px;
-    font-weight: 800;
+    font-size: 12px;
+    font-weight: 400;
 }
 
 .fate-name {
-    font-size: 14px;
-    font-weight: 900;
+    font-size: 12px;
+    font-weight: 400;
     color: #fff5df;
     letter-spacing: 0.04em;
 }
 .fate-card.is-compact .fate-name {
-    font-size: 13px;
+    font-size: 12px;
 }
 
 .fate-desc {
-    font-size: 11.5px;
+    font-size: 12px;
     line-height: 1.45;
     color: var(--px-text-sub);
 }
 .fate-card.is-compact .fate-desc {
-    font-size: 11px;
+    font-size: 12px;
 }

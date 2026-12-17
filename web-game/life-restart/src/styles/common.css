@@ -2,24 +2,27 @@
     --ratio: 1;
     --ratio-font: 1;
     --font-ui:
-        "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC",
-        "Source Han Sans SC", "Microsoft YaHei UI", "Microsoft YaHei",
-        system-ui, -apple-system, sans-serif;
+        "Ark Pixel 12px Proportional", "Ark Pixel 12px Supplement",
+        "PingFang SC", monospace;
     --font-story:
-        "Songti SC", "Hiragino Mincho ProN", "Noto Serif CJK SC",
-        "Source Han Serif SC", "STSong", "SimSun", Georgia, serif;
+        "Ark Pixel 12px Proportional", "Ark Pixel 12px Supplement",
+        "PingFang SC", monospace;
     --font-num:
-        "SF Pro Rounded", "DIN Alternate", "Bahnschrift", "PingFang SC",
-        ui-sans-serif, system-ui, sans-serif;
+        "Ark Pixel 12px Monospaced", "Ark Pixel 12px Supplement",
+        ui-monospace, monospace;
+    --font-micro:
+        "Ark Pixel 10px Proportional", "Ark Pixel 10px Monospaced",
+        "Ark Pixel 12px Proportional", "Ark Pixel 12px Supplement", monospace;
     color: var(--px-text-main);
 }
 
 *, *::before, *::after {
     box-sizing: border-box;
     border-radius: 0 !important;
+    font-synthesis: none;
 }
 
-html, body, #root {
+html, body, #root, #remake {
     width: 100%;
     height: 100%;
     margin: 0;
@@ -38,29 +41,35 @@ html, body, #root {
     display: none;
 }
 
-html, body, button, input, select, textarea {
+html, body, button, input, select, textarea, h1, h2, h3, h4, strong, b, small {
     font-family: var(--font-ui);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
+    font-weight: 400;
+    font-synthesis: none;
+    -webkit-font-smoothing: none;
+    -moz-osx-font-smoothing: unset;
+    text-rendering: optimizeSpeed;
+    letter-spacing: 1px;
 }
 
 .font-serif-title {
-    font-family: var(--font-story);
-    letter-spacing: 0.04em;
-    text-shadow: 0 2px 0 rgba(9, 7, 15, 0.92);
+    font-family: var(--font-ui);
+    font-weight: 400;
+    letter-spacing: 2px;
+    text-shadow: 2px 2px 0 #09070f;
 }
 
 .font-story-prose {
     font-family: var(--font-story);
-    letter-spacing: 0.025em;
-    text-shadow: 0 1.5px 0 rgba(8, 6, 14, 0.9);
+    font-weight: 400;
+    letter-spacing: 1px;
+    text-shadow: none;
 }
 
 .font-mono {
     font-family: var(--font-num);
+    font-weight: 400;
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.02em;
+    letter-spacing: 0;
 }
 
 button {
@@ -80,15 +89,13 @@ kbd.px-kbd {
     align-items: center;
     justify-content: center;
     padding: 1px 6px;
-    background: rgba(15, 11, 24, 0.72);
+    background: rgba(15, 11, 24, 0.78);
     border: 1px solid rgba(255, 228, 158, 0.55);
     box-shadow: 0 1px 0 rgba(9, 7, 15, 0.9);
     color: #ffe8ad;
-    font-family: var(--font-num);
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    line-height: 1.3;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    line-height: 14px;
 }
 
 ul {
@@ -134,10 +141,10 @@ ul {
     justify-content: center;
     gap: 8px;
     padding: 9px 18px;
-    font-size: 13.5px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-shadow: 0 1.5px 0 rgba(9, 7, 15, 0.85);
+    font-size: 12px;
+    line-height: 18px;
+    letter-spacing: 1px;
+    text-shadow: none;
     border: 2px solid var(--px-ink);
     transition: filter 0.12s ease;
 }
@@ -243,10 +250,10 @@ ul {
         inset 0 0 0 2px var(--px-rim-gold),
         0 3px 0 var(--px-ink);
     color: var(--px-text-gold);
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    text-shadow: 0 1.5px 0 rgba(9, 7, 15, 0.9);
+    font-size: 12px;
+    line-height: 18px;
+    letter-spacing: 1px;
+    text-shadow: none;
 }
 
 @media (max-height: 660px) {
@@ -255,7 +262,7 @@ ul {
     }
     .g-btn {
         padding: 7px 14px;
-        font-size: 12.5px;
+        font-size: 12px;
     }
     .g-step-badge {
         padding: 4px 12px;

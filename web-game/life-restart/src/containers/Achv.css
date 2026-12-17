@@ -29,17 +29,17 @@
     gap: 4px;
 }
 .achv-metric span {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--px-text-sub);
 }
 .achv-metric strong {
-    font-size: 19px;
+    font-size: 24px;
     color: #fff6e0;
 }
 .achv-metric small {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--grade-color, var(--px-text-gold));
-    font-weight: 800;
+    font-weight: 400;
 }
 
 .achv-pbar {
@@ -85,12 +85,12 @@
     gap: 7px;
 }
 .trophy-name {
-    font-size: 13.5px;
+    font-size: 12px;
     color: #fff6e0;
 }
 .trophy-desc {
     margin: 0;
-    font-size: 11.5px;
+    font-size: 12px;
     line-height: 1.45;
     color: var(--px-text-sub);
 }

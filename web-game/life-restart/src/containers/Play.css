@@ -45,13 +45,13 @@
 }
 
 .hero-age {
-    font-size: 16.5px;
-    font-weight: 900;
+    font-size: 12px;
+    font-weight: 400;
     color: #fff8ea;
 }
 
 .hero-year {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--px-text-muted);
 }
 
@@ -59,13 +59,13 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-size: 11.5px;
-    font-weight: 800;
+    font-size: 12px;
+    font-weight: 400;
     color: var(--px-text-gold);
 }
 
 .era-caret {
-    font-size: 10px;
+    font-size: 12px;
     opacity: 0.85;
 }
 
@@ -83,8 +83,8 @@
 }
 
 .era-popover-title {
-    font-size: 11.5px;
-    font-weight: 800;
+    font-size: 12px;
+    font-weight: 400;
     color: var(--px-text-gold);
     padding-bottom: 4px;
     border-bottom: 1px solid #352b4d;
@@ -104,8 +104,8 @@
     padding: 5px 8px;
     background: #1b162b;
     border: 1px solid #3f355c;
-    font-size: 11.5px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 400;
     color: #dfd5c5;
 }
 .era-pop-btn:hover,
@@ -120,7 +120,7 @@
     color: #ffe08a;
 }
 .era-pop-btn small {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--px-text-muted);
 }
 
@@ -129,8 +129,8 @@
     background: #2b7352;
     border: 1px solid #84f0b5;
     color: #f0fff6;
-    font-size: 11.5px;
-    font-weight: 800;
+    font-size: 12px;
+    font-weight: 400;
     text-align: center;
 }
 
@@ -156,7 +156,7 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    font-size: 11.5px;
+    font-size: 12px;
 }
 
 .crystal-seal {
@@ -165,21 +165,21 @@
     justify-content: center;
     width: 16px;
     height: 16px;
-    font-size: 10px;
-    font-weight: 900;
+    font-size: 12px;
+    font-weight: 400;
     color: #fff;
     border: 1px solid #0a0810;
 }
 
 .crystal-name {
     color: var(--px-text-sub);
-    font-weight: 700;
+    font-weight: 400;
 }
 
 .crystal-val {
     margin-left: auto;
-    font-size: 13px;
-    font-weight: 800;
+    font-size: 12px;
+    font-weight: 400;
     color: #fff8ea;
 }
 
@@ -232,7 +232,7 @@
     background: #171324;
     border: 2px solid #0a0810;
     font-size: 12px;
-    font-weight: 900;
+    font-weight: 400;
     box-shadow: 0 2px 0 #0a0810;
 }
 .px-popup-tag.is-pos {
@@ -272,7 +272,7 @@
     background: #241c38;
     border-bottom: 2px solid #0a0810;
     color: var(--px-text-gold);
-    font-size: 13px;
+    font-size: 12px;
 }
 
 .chronicle-close-btn {
@@ -280,8 +280,8 @@
     background: #33294d;
     border: 1px solid #6b5c91;
     color: #f3ead8;
-    font-size: 11.5px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 400;
 }
 .chronicle-close-btn:hover {
     background: #b83730;
@@ -305,7 +305,7 @@
     padding: 7px 9px;
     background: #1c162b;
     border: 2px solid #0a0810;
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--px-text-sub);
 }
 .chronicle-row:hover,
@@ -316,7 +316,7 @@
 }
 .chron-age {
     color: var(--px-text-gold);
-    font-weight: 800;
+    font-weight: 400;
     flex-shrink: 0;
     min-width: 42px;
 }
@@ -385,8 +385,8 @@
     padding: 1px 6px;
     background: #261f3b;
     border: 1px solid #524575;
-    font-size: 10.5px;
-    font-weight: 800;
+    font-size: 12px;
+    font-weight: 400;
     color: #ffe299;
     white-space: nowrap;
 }
@@ -414,14 +414,14 @@
     padding: 1px 8px;
     background: #36284a;
     border: 1px solid #e0a84c;
-    font-size: 13px;
-    font-weight: 900;
+    font-size: 12px;
+    font-weight: 400;
     color: #ffe49c;
 }
 
 .story-year {
     color: var(--px-text-muted);
-    font-size: 11.5px;
+    font-size: 12px;
 }
 
 .story-era-name {
@@ -429,8 +429,8 @@
     background: #241d38;
     border: 1px solid #4d416e;
     color: #dcd0f0;
-    font-size: 11px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 400;
 }
 
 .story-milestone {
@@ -438,14 +438,14 @@
     background: rgba(43, 115, 82, 0.35);
     border: 1px solid #58b88a;
     color: #9bf2c6;
-    font-size: 11px;
-    font-weight: 800;
+    font-size: 12px;
+    font-weight: 400;
 }
 
 .story-inline-delta {
     padding: 1px 6px;
-    font-size: 11px;
-    font-weight: 800;
+    font-size: 12px;
+    font-weight: 400;
     border: 1px solid transparent;
 }
 .story-inline-delta.is-pos {
@@ -465,8 +465,8 @@
     background: #b83730;
     border: 1px solid #ffe08a;
     color: #fff8ea;
-    font-size: 11px;
-    font-weight: 800;
+    font-size: 12px;
+    font-weight: 400;
 }
 
 .story-end-seal {
@@ -475,8 +475,8 @@
     background: #6e1a19;
     border: 1px solid #ff8a7a;
     color: #ffe2dc;
-    font-size: 11px;
-    font-weight: 900;
+    font-size: 12px;
+    font-weight: 400;
 }
 
 .story-scroll-body {
@@ -506,7 +506,7 @@
 }
 .trail-age {
     flex-shrink: 0;
-    font-size: 11px;
+    font-size: 12px;
     color: rgba(224, 168, 76, 0.72);
 }
 .trail-text {
@@ -520,8 +520,8 @@
 
 .story-main {
     margin: 0;
-    font-size: 16.5px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 400;
     line-height: 1.52;
     color: #fff8ec;
 }
@@ -548,7 +548,7 @@
 
 .story-post {
     margin: 2px 0 0;
-    font-size: 13.5px;
+    font-size: 12px;
     line-height: 1.45;
     color: #dfd2bc;
 }
@@ -565,7 +565,7 @@
     align-items: baseline;
     flex-wrap: wrap;
     gap: 7px;
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--px-text-sub);
 }
 .story-tag-line strong {
@@ -576,8 +576,8 @@
     background: #2b2342;
     border: 1px solid var(--grade-color, #7a6d99);
     color: var(--grade-color, #ffe08a);
-    font-size: 10.5px;
-    font-weight: 800;
+    font-size: 12px;
+    font-weight: 400;
 }
 
 .story-choice-entry {
@@ -592,18 +592,18 @@
     padding: 1px 6px;
     background: #b83730;
     color: #fff6e0;
-    font-size: 10.5px;
-    font-weight: 800;
+    font-size: 12px;
+    font-weight: 400;
     flex-shrink: 0;
 }
 .choice-entry-body strong {
     display: block;
-    font-size: 12.5px;
+    font-size: 12px;
     color: #ffe08a;
 }
 .choice-entry-body p {
     margin: 2px 0 0;
-    font-size: 12.5px;
+    font-size: 12px;
     color: #ebe0cd;
 }
 
@@ -640,16 +640,16 @@
     gap: 3px;
 }
 .dice-btn-text strong {
-    font-size: 16px;
+    font-size: 12px;
     letter-spacing: 0.06em;
 }
 .dice-btn-text small {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 11px;
+    font-size: 12px;
     color: rgba(255, 244, 214, 0.88);
-    font-weight: 700;
+    font-weight: 400;
 }
 
 .dice-sub-controls {
@@ -664,12 +664,12 @@
 .speed-btn {
     width: 54px;
     padding: 6px 0;
-    font-size: 12.5px;
-    font-weight: 800;
+    font-size: 12px;
+    font-weight: 400;
 }
 .summary-enter-btn {
     justify-content: center;
-    font-size: 15px;
+    font-size: 12px;
 }
 
 /* Compact Mode for Short Viewport Heights (zero clipping or street occlusion!) */
@@ -681,7 +681,7 @@
         padding: 3px 9px 3px 5px;
     }
     .hero-age {
-        font-size: 15px;
+        font-size: 12px;
     }
     .hud-crystals {
         padding: 4px 10px;
@@ -689,7 +689,7 @@
     }
     .hud-tool-btn {
         padding: 4px 9px;
-        font-size: 11.5px;
+        font-size: 12px;
     }
     .play-story-dock {
         padding: 4px 10px 7px;
@@ -704,12 +704,12 @@
         height: 42px !important;
     }
     .story-main {
-        font-size: 15px;
+        font-size: 12px;
         line-height: 1.42;
     }
     .story-prev-trail,
     .story-atmosphere {
-        font-size: 11px;
+        font-size: 12px;
     }
     .dice-console {
         width: 176px;
@@ -719,12 +719,12 @@
         padding: 5px 10px;
     }
     .dice-btn-text strong {
-        font-size: 14.5px;
+        font-size: 12px;
     }
     .auto-btn,
     .speed-btn {
         padding: 4px 8px;
-        font-size: 11.5px;
+        font-size: 12px;
     }
 }
 
@@ -737,7 +737,7 @@
         display: none;
     }
     .story-main {
-        font-size: 14px;
+        font-size: 12px;
     }
 }
 

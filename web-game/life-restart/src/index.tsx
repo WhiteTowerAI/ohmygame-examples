@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { StrictMode } from 'react'
 import { Game } from './Game'
+import './styles/ark-pixel.css'
 import './styles/colors.css'
 import './styles/common.css'
 

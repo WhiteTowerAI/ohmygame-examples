@@ -20,12 +20,13 @@
     align-items: center;
     gap: 10px;
     padding: 7px 14px;
-    font-size: 12.5px;
+    font-size: 12px;
+    line-height: 18px;
     color: var(--px-text-sub);
 }
 .home-stats-ribbon strong {
     color: var(--px-text-gold);
-    font-size: 14px;
+    font-size: 12px;
 }
 .home-stats-ribbon .dot {
     color: #5b4f7a;
@@ -34,7 +35,7 @@
     width: 8px;
     height: 8px;
     background: #f0ad45;
-    box-shadow: 0 0 6px #f0ad45;
+    box-shadow: 2px 2px 0 #0a0810;
 }
 
 .home-hero {
@@ -47,7 +48,7 @@
 
 .home-title-window {
     pointer-events: auto;
-    width: min(560px, 94vw);
+    width: min(600px, 94vw);
     padding: 18px 22px 20px;
     display: flex;
     flex-direction: column;
@@ -61,9 +62,10 @@
     border: 2px solid var(--px-ink);
     box-shadow: inset 0 0 0 1px var(--px-rim-gold);
     color: var(--px-text-gold);
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    line-height: 14px;
+    letter-spacing: 1px;
 }
 
 .home-title-row {
@@ -75,24 +77,39 @@
 .home-title-copy {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
 }
 
 .home-logo {
     margin: 0;
-    font-size: clamp(25px, 3.4vw, 35px);
-    font-weight: 900;
-    color: #fff8ea;
+    font-family: var(--font-ui);
+    font-size: 36px;
+    line-height: 42px;
+    font-weight: 400;
+    font-synthesis: none;
+    -webkit-font-smoothing: none;
+    letter-spacing: 3px;
+    color: #ffe896;
     text-shadow:
-        2px 2px 0 #0a0810,
-        0 3px 0 #6e1a19;
+        -2px 0 0 #0a0810,
+         2px 0 0 #0a0810,
+         0 -2px 0 #0a0810,
+         0  2px 0 #0a0810,
+        -2px -2px 0 #0a0810,
+         2px -2px 0 #0a0810,
+        -2px  2px 0 #0a0810,
+         2px  2px 0 #0a0810,
+         0  4px 0 #9c2c24,
+        -2px 4px 0 #0a0810,
+         2px 4px 0 #0a0810,
+         0  6px 0 #0a0810;
 }
 
 .home-tagline {
     margin: 0;
-    font-size: 13px;
+    font-size: 12px;
     color: #e6dac5;
-    line-height: 1.5;
+    line-height: 18px;
 }
 
 .home-menu-bar {
@@ -107,16 +124,16 @@
 .home-start-btn {
     flex: 1 1 180px;
     padding: 11px 20px;
-    font-size: 15px;
+    font-size: 12px;
 }
 
 .home-bottom-hint {
     padding: 8px 18px 12px;
     text-align: center;
     font-size: 12px;
-    font-weight: 700;
-    color: rgba(246, 238, 220, 0.85);
-    text-shadow: 0 1.5px 2px #09070f, 1px 1px 0 #0a0810;
+    line-height: 18px;
+    color: rgba(246, 238, 220, 0.9);
+    text-shadow: 0 2px 0 #0a0810;
     flex-shrink: 0;
 }
 
@@ -132,14 +149,16 @@
         gap: 10px;
     }
     .home-logo {
-        font-size: 23px;
+        font-size: 24px;
+        line-height: 30px;
     }
     .home-start-btn {
         padding: 9px 16px;
-        font-size: 14px;
+        font-size: 12px;
     }
     .home-bottom-hint {
         padding: 4px 12px 8px;
-        font-size: 11px;
+        font-family: var(--font-ui);
+        font-size: 12px;
     }
 }
