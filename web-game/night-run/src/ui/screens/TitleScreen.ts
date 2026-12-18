@@ -1,6 +1,8 @@
 import type { Container, Text } from 'pixi.js';
 import { Rectangle, Sprite, Texture } from 'pixi.js';
 
+import { isZh, toggleLang, tr } from '../../i18n';
+import { ohmygameBridge } from '../../services/ohmygameBridge';
 import { iconSvg } from '../art/icons';
 import type { LogoOptions } from '../art/logo';
 import { logoSvg } from '../art/logo';
@@ -18,14 +20,8 @@ import { centrePivot } from './ScreenView';
 
 type TitleData = Extract<Screen, { id: 'title' }>;
 
-/** The pit board's button height and the space between rows, px, with a rail midway in each gap. */
 const ROW_HEIGHT = 50;
 const ROW_GAP = 26;
-
-/**
- * How far the sign's rods and the board's pole run past the screen edge, px: more than the enter's 40 px slide, the
- * exit's 60 px whip and the lean and punch, so their cut ends never come into view.
- */
 const OVERHANG = 72;
 
 interface Sign {
@@ -37,10 +33,11 @@ interface Sign {
 }
 
 /**
- * The title over the attract race: the NIGHT RUN sign powers up (it flickers on, its three start lamps light left to
- * right, its wet reflection fades in last, then it breathes), and the pit board holds the four ways in, picked by tap,
- * by 1 to 4, or by arrows and Enter. The driver chip opens the name sheet; the track chip, beside it, names the track
- * racing behind the title (the one Quick race races) and opens My tracks.
+ * The title over the attract race:
+ * - NIGHT RUN neon cabinet sign
+ * - 4 clean pit-board actions: Quick race, My tracks (Track Forge), Garage & Laps, Cloud Leaderboard
+ * - Top-right language switcher (中文 / EN) + Sound toggle
+ * - Driver & Track chips at the bottom
  */
 export class TitleScreen extends MenuScreen<TitleData> {
   private _rows: Button[] = [];
@@ -51,14 +48,12 @@ export class TitleScreen extends MenuScreen<TitleData> {
   private _powered = false;
   private _edit: Button | null = null;
   private _sound: Button | null = null;
+  private _langBtn: Button | null = null;
   private _chipName: Text | null = null;
-  /** The name just saved: the chip's name punches in once the title is back */
   private _saved = false;
   private _closing = false;
-  /** Where build left a phone's toasts room; {@link toastBottom} returns it. */
   private _toastAt: number | null = null;
 
-  /** Opens the name sheet. */
   public editName(): void {
     this._editing = true;
     this._draft = this.data.name;
@@ -74,20 +69,14 @@ export class TitleScreen extends MenuScreen<TitleData> {
     this.host.kit.sound.play('whooshUp');
   }
 
-  /**
-   * Phones: over the sign's reflection, above the brand (portrait), or on the board's chequer under the sign
-   * (landscape), so a toast never hides a way in.
-   */
   public override toastBottom(): number | null {
     return this._toastAt;
   }
 
-  /** Desktop: top right under the sound button, since the middle of the top edge would clip the sign's corner. */
   public override toastHang(): ToastHang {
     return { side: 'right', top: this.S.t + 56 };
   }
 
-  /** Landscape: the right, over the brand row, where the sign and the board leave the scene empty. */
   public override toastSide(): 'left' | 'right' {
     return 'right';
   }
@@ -95,32 +84,30 @@ export class TitleScreen extends MenuScreen<TitleData> {
   public override back(): boolean {
     if (!this._editing) return false;
     this._closeSheet(false);
-
     return true;
   }
 
-  /** Keys wait while the name sheet drops away. */
   public override navigate(input: NavInput): boolean {
     if (this._closing) return true;
-
     return super.navigate(input);
   }
 
   public override key(key: string): boolean {
     if (this._editing) return false;
     const row = this._rows[Number(key) - 1];
-
     if (!row) return false;
     this.focus.focus(row);
     row.activate();
-
     return true;
   }
 
   protected override build(): void {
     const { k, W, H, S } = this;
     const name = this.data.name;
-    const tagline = 'Race up to three friends.';
+    const tagline = tr(
+      `雨夜霓虹街机漂移 · ${this.data.laps} 圈竞速与 14×9 赛道工坊`,
+      `Neon rain drift · ${this.data.laps}-lap arcade racing & 14×9 track forge`,
+    );
 
     this._rows = [];
     this._edit = null;
@@ -131,12 +118,14 @@ export class TitleScreen extends MenuScreen<TitleData> {
       this.scrim('bottom', 0.95, 0.62);
       this.scrim('top', 0.85, 0.42);
     } else this.scrim('left', 0.92, 0.72);
+
     this.begin();
     this._toastAt = null;
+
     if (k === 'd') {
       this._drawSign({ size: 58 }, 64, 74);
       this.begin();
-      this.text(tagline, 70 + 400 / 2, 236, { s: 19, w: 500, c: COLORS.mist, a: 'c' });
+      this.text(tagline, 70 + 400 / 2, 236, { s: 17, w: 600, c: COLORS.mist, a: 'c', max: 420 });
       this.begin();
       this._pitMenu(70, 272, 400, ROW_HEIGHT, ROW_GAP, 'left');
 
@@ -145,19 +134,15 @@ export class TitleScreen extends MenuScreen<TitleData> {
       this.begin();
       this._trackChip(386, H - S.b - 62, 300);
       this.begin();
-      this._sound = this.iconBtn(this.data.sound ? 'sound' : 'mute', W - S.r - 56, S.t, 44, 'secondary', () =>
-        this._toggleSound(),
-      );
-      const brand = this.collab(34, 'right', H - S.b);
+      this._topControls(W - S.r, S.t);
 
       if (!this.host.kit.touch) {
-        this.text('Press 1 to 4, or use the arrow keys and Enter', W - S.r, brand.f.y - 28, {
-          s: 13,
-          w: 500,
-          c: WHITE80,
-          a: 'r',
-          glow: true,
-        });
+        this.text(
+          tr('按数字键 1–4，或方向键 + Enter 快速选择', 'Press 1 to 4, or use the arrow keys and Enter'),
+          W - S.r,
+          H - S.b - 20,
+          { s: 13, w: 500, c: WHITE80, a: 'r', glow: true },
+        );
       }
     } else if (k === 'p') {
       const sign: LogoOptions = { layout: 'stack', size: 36 };
@@ -167,15 +152,11 @@ export class TitleScreen extends MenuScreen<TitleData> {
       const half = (bw - 10) / 2;
 
       this._drawSign(sign, (W - logoSvg(sign).face!.w) / 2, S.t + 26);
+      this._toastAt = by - 110;
       this.begin();
-      // Over the tagline, clear of the sign's reflection; toasts queue over the reflection's faded tail.
-      this._toastAt = this.collab(22, 'centre', by - 96 - 22).f.y - 12;
+      this._topControls(W - S.r, S.t - 4);
       this.begin();
-      this._sound = this.iconBtn(this.data.sound ? 'sound' : 'mute', W - S.r - 54, S.t - 4, 44, 'secondary', () =>
-        this._toggleSound(),
-      );
-      this.begin();
-      this.text(tagline, W / 2, by - 96, { s: 15, w: 500, c: WHITE80, a: 'c', glow: true });
+      this.text(tagline, W / 2, by - 96, { s: 14, w: 600, c: WHITE80, a: 'c', glow: true, max: bw });
       this.begin();
       this._driverChip(S.l, by - 64, half, name);
       this.begin();
@@ -187,7 +168,6 @@ export class TitleScreen extends MenuScreen<TitleData> {
       const board = pitBoardSvg({ width: 330, rows: 4, rowHeight: 44, gap: 12, handle: 'left' });
       const by = H - S.b - board.face!.h;
 
-      // Sign and board stand together on the safe bottom, like the chips; a taller box shows more of the rods.
       this._drawSign(sign, S.l, Math.max(S.t, by - 20 - logoSvg(sign).face!.h));
       this.begin();
       this._pitMenu(S.l, by, 330, 44, 12, 'left');
@@ -195,24 +175,40 @@ export class TitleScreen extends MenuScreen<TitleData> {
       this._driverChip(W - S.r - 270, H - S.b - 120, 270, name);
       this.begin();
       this._trackChip(W - S.r - 270, H - S.b - 56, 270);
+      this._toastAt = H - S.b - 138;
       this.begin();
-      this._toastAt = this.collab(22, 'right', H - S.b - 120 - 16).f.y - 12;
-      this.begin();
-      this._sound = this.iconBtn(this.data.sound ? 'sound' : 'mute', W - S.r - 54, S.t, 44, 'secondary', () =>
-        this._toggleSound(),
-      );
+      this._topControls(W - S.r, S.t);
     }
+
     if (this._editing) this._buildSheet();
+  }
+
+  private _topControls(rightX: number, topY: number): void {
+    this._sound = this.iconBtn(this.data.sound ? 'sound' : 'mute', rightX - 54, topY, 44, 'secondary', () =>
+      this._toggleSound(),
+    );
+    const langW = 74;
+    this._langBtn = this.button(
+      isZh() ? 'EN' : '中文',
+      rightX - 54 - 12 - langW,
+      topY,
+      langW,
+      44,
+      'secondary',
+      null,
+      () => {
+        this.host.kit.sound.play('tick');
+        toggleLang();
+        ohmygameBridge.scheduleCloudSync();
+      },
+    );
+    this.explain(this._langBtn, tr('切换为英文界面', 'Switch to Chinese'));
   }
 
   protected override entered(): void {
     this._powerUp();
   }
 
-  /**
-   * The sign, its cabinet's top-left at `x`, `y` and its rods up past the screen's top: unlit cabinet under the lit
-   * one, plus the reflected version that fades in last.
-   */
   private _drawSign(sign: LogoOptions, x: number, y: number): void {
     const options = { ...sign, hang: y + OVERHANG };
     const art = logoSvg(options);
@@ -231,10 +227,8 @@ export class TitleScreen extends MenuScreen<TitleData> {
     }
   }
 
-  /** Flickers the sign on (lit at 60 ms, off at 140, lit at 260), lights the lamps 80 ms apart, then the reflection. */
   private _powerUp(): void {
     const sign = this._sign;
-
     if (!sign || this._powered) return;
     this._powered = true;
     const { lit, final } = sign;
@@ -242,7 +236,6 @@ export class TitleScreen extends MenuScreen<TitleData> {
     if (this.motion.reduced) {
       this.motion.to(lit, { alpha: 1, duration: 0.15 });
       if (final) this.motion.to(final, { alpha: 1, duration: 0.15 });
-
       return;
     }
     const sound = this.host.kit.sound;
@@ -257,7 +250,6 @@ export class TitleScreen extends MenuScreen<TitleData> {
       .call(() => sound.play('clack'), undefined, 0.26);
     const cabinet = lit.parent;
 
-    // The current takes hold: the cabinet jolts as the letters catch.
     if (cabinet) tl.call(() => this.motion.punch(cabinet.scale, 1.035, 0.5), undefined, 0.26);
     const covers = this._lampCovers();
 
@@ -266,7 +258,6 @@ export class TitleScreen extends MenuScreen<TitleData> {
       tl.call(() => sound.play('tick', 0.7 + i * 0.15), undefined, 0.34 + i * 0.08);
     });
     if (final) tl.to(final, { alpha: 1, duration: 0.5, ease: 'sine.out' }, 0.62);
-    // The board's first row catches the light as the sign settles: the one to press.
     tl.call(() => this._rows[0]?.sweep(), undefined, 0.78);
     tl.call(() => {
       for (const c of covers) {
@@ -281,10 +272,8 @@ export class TitleScreen extends MenuScreen<TitleData> {
     });
   }
 
-  /** The sign breathes: the lit faces dip toward unlit and back, so it reads as live neon. */
   private _breathe(): void {
     const sign = this._sign;
-
     if (!sign || this.motion.reduced) return;
     const top = sign.final ?? sign.lit;
 
@@ -297,11 +286,9 @@ export class TitleScreen extends MenuScreen<TitleData> {
     if (sign.final) sign.lit.visible = false;
   }
 
-  /** Crops of the unlit sign over each start lamp, so the lamps can light one by one. */
   private _lampCovers(): Sprite[] {
     const sign = this._sign!;
     const src = sign.unlit.texture;
-
     if (src === Texture.EMPTY) return [];
     const size = sign.options.size ?? 96;
     const f = sign.unlit.art.face!;
@@ -329,27 +316,48 @@ export class TitleScreen extends MenuScreen<TitleData> {
     return covers;
   }
 
-  /** The pit board, its face's top-left at `x`, `y`, its pole run out past the screen edge it points at. */
   private _pitMenu(x: number, y: number, w: number, rh: number, gap: number, handle: 'left' | 'bottom'): Placed {
     const reach = (handle === 'left' ? x : this.H - y) + OVERHANG;
     const p = this.put(pitBoardSvg({ width: w, rows: 4, rowHeight: rh, gap, handle, reach }), x, y);
     const a = this.host.actions;
 
     this._rows = [
-      this.button('Quick race', p.c.x, p.c.y, p.c.w, rh, 'primary', 'play', () => a.quickRace(), true),
-      this.button('Host a party', p.c.x, p.c.y + rh + gap, p.c.w, rh, 'secondary', 'crown', () => a.host()),
-      this.button('Join with a code', p.c.x, p.c.y + (rh + gap) * 2, p.c.w, rh, 'secondary', 'link', () =>
-        this.host.showLocal({ id: 'join', code: '', error: null, busy: false }),
+      this.button(tr('快速竞速', 'Quick race'), p.c.x, p.c.y, p.c.w, rh, 'primary', 'play', () => a.quickRace(), true),
+      this.button(
+        tr('赛道工坊', 'My tracks'),
+        p.c.x,
+        p.c.y + rh + gap,
+        p.c.w,
+        rh,
+        'secondary',
+        'track',
+        () => (this.data.hasTracks ? a.openTracks('library') : a.newTrack('oval')),
       ),
-      this.button('My tracks', p.c.x, p.c.y + (rh + gap) * 3, p.c.w, rh, 'secondary', 'track', () =>
-        this.data.hasTracks ? a.openTracks('library') : a.newTrack('oval'),
+      this.button(
+        tr('车库与赛制', 'Garage & laps'),
+        p.c.x,
+        p.c.y + (rh + gap) * 2,
+        p.c.w,
+        rh,
+        'secondary',
+        'sliders',
+        () => this.host.openSelect(),
+      ),
+      this.button(
+        tr('云端排行榜', 'Leaderboard'),
+        p.c.x,
+        p.c.y + (rh + gap) * 3,
+        p.c.w,
+        rh,
+        'secondary',
+        'trophy',
+        () => a.openLeaderboard(),
       ),
     ];
 
     return p;
   }
 
-  /** The track chip: the track behind the title, which Quick race races; it opens My tracks. */
   private _trackChip(x: number, y: number, w: number): void {
     const h = this.k === 'p' ? 52 : 56;
     const track = this.data.track;
@@ -359,13 +367,13 @@ export class TitleScreen extends MenuScreen<TitleData> {
     chip.sprite.cursor = 'pointer';
     chip.sprite.on('pointertap', () => this.host.actions.openTracks('library'));
     this.put(iconSvg('track', { size: 24, color: COLORS.cyan, accent: COLORS.magenta }), x + 14, y + (h - 24) / 2);
-    this.label('Track', x + 50, y + (h / 2 - 14));
+    this.label(tr('当前赛道', 'Track'), x + 50, y + (h / 2 - 14));
 
-    // A half-width chip on a tall phone is pressed whole: a chevron says so instead of a button.
     const narrow = w < 220;
+    const displayName = track.builtIn ? tr('Night Run (官方雨夜)', 'Night Run') : track.name || tr('未命名赛道', 'Untitled');
 
-    this.text(track.name || 'Untitled', x + 50, y + h / 2 + 1, {
-      s: 18,
+    this.text(displayName, x + 50, y + h / 2 + 1, {
+      s: 17,
       w: 600,
       i: true,
       max: w - (narrow ? 76 : 112),
@@ -382,15 +390,17 @@ export class TitleScreen extends MenuScreen<TitleData> {
     const h = this.k === 'p' ? 52 : 56;
     const color = RACERS[this.host.memory.car];
 
-    this.panel(x, y, w, h, { tone: 'card', chamfer: 12 });
+    const chip = this.panel(x, y, w, h, { tone: 'card', chamfer: 12 });
+    chip.sprite.eventMode = 'static';
+    chip.sprite.cursor = 'pointer';
+    chip.sprite.on('pointertap', () => this.host.openSelect());
     this.put(iconSvg('driver', { size: 26, color: color.main, accent: COLORS.ink900 }), x + 14, y + (h - 26) / 2);
-    this.label('Racing as', x + 52, y + (h / 2 - 14));
+    this.label(tr('出赛车手', 'Racing as'), x + 52, y + (h / 2 - 14));
     this._chipName = this.text(name, x + 52, y + h / 2 + 1, { s: 18, w: 600, i: true, max: w - 116 });
     this._edit = this.iconBtn('edit', x + w - 58, y + (h - 44) / 2, 44, 'secondary', () => this.editName());
     if (this._saved) {
       this._saved = false;
       const t = this._chipName;
-
       t.anchor.y = 0.5;
       t.y += t.height / 2;
       this.motion.punch(t.scale, 1.35);
@@ -413,11 +423,13 @@ export class TitleScreen extends MenuScreen<TitleData> {
     const y = k === 'p' ? S.t + 80 : (H - h) / 2;
     const p = this.panel(x, y, w, h, { accent: COLORS.cyan });
 
-    this.title('Your name', p.c.x + 24, p.c.y + 26, k === 'd' ? 36 : 30);
-    this.text('Shown over your truck and in the results.', p.c.x + 24, p.c.y + (k === 'd' ? 70 : 64), {
-      s: 15,
-      c: COLORS.mist,
-    });
+    this.title(tr('车手昵称', 'Your name'), p.c.x + 24, p.c.y + 26, k === 'd' ? 36 : 30);
+    this.text(
+      tr('将显示在你的赛车头顶与完赛成绩榜中。', 'Shown over your truck and in the results.'),
+      p.c.x + 24,
+      p.c.y + (k === 'd' ? 70 : 64),
+      { s: 15, c: COLORS.mist },
+    );
     const field = this.nameField(
       p.c.x + 24,
       p.c.y + (k === 'd' ? 100 : 94),
@@ -431,14 +443,15 @@ export class TitleScreen extends MenuScreen<TitleData> {
     );
     const by = p.c.y + h - 76;
 
-    this.button('Cancel', p.c.x + 24, by, (w - 64) / 2, 52, 'secondary', null, () => this._closeSheet(false));
-    this.button('Save name', p.c.x + 40 + (w - 64) / 2, by, (w - 64) / 2, 52, 'primary', null, () =>
+    this.button(tr('取消', 'Cancel'), p.c.x + 24, by, (w - 64) / 2, 52, 'secondary', null, () =>
+      this._closeSheet(false),
+    );
+    this.button(tr('保存昵称', 'Save name'), p.c.x + 40 + (w - 64) / 2, by, (w - 64) / 2, 52, 'primary', null, () =>
       this._closeSheet(true),
     );
     field.focus();
   }
 
-  /** The sheet drops away (the dim fades, the panel sinks and shrinks), then the title is back with keys on Edit. */
   private _closeSheet(save: boolean): void {
     if (this._closing) return;
     const name = this._draft.trim();
@@ -464,7 +477,6 @@ export class TitleScreen extends MenuScreen<TitleData> {
 
     if (this.motion.reduced || !sheet.length) {
       done();
-
       return;
     }
     for (const g of sheet) g.eventMode = 'none';
@@ -479,7 +491,6 @@ export class TitleScreen extends MenuScreen<TitleData> {
     this.motion.delay(0.19, done);
   }
 
-  /** Turns the sound on or off; keys stay on the switch, which redraws with its other icon */
   private _toggleSound(): void {
     const on = !this.data.sound;
     const held = this.focus.current === this._sound;

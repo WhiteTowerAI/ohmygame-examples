@@ -1,6 +1,7 @@
 import type { Text } from 'pixi.js';
 import { Container, Sprite } from 'pixi.js';
 
+import { tr } from '../../i18n';
 import type { UiActions } from '../contract';
 import { ordinal } from './Callouts';
 import { HudButton } from './HudButton';
@@ -8,12 +9,6 @@ import type { HudScene, HudServices } from './scene';
 import { atFace, faceOf } from './sprites';
 import { BODY, BOARD_800, fit, hudText, INK, LABEL, MIST, NAME, place } from './text';
 
-/**
- * What a spectator sees in place of the HUD: the watching chip at the top ("Watching Jun, 1st"), arrows to switch
- * who they watch, and the line saying they race in the next one. The line sits between the arrows at the bottom, under
- * the watched truck; on a phone in landscape, where the truck fills the bottom of a short screen, it goes under the
- * chip instead. A switch whips the name out and slots the new one in.
- */
 export class SpectatePanel extends Container {
   private readonly _chip = new Container();
   private readonly _plate = new Sprite();
@@ -37,7 +32,7 @@ export class SpectatePanel extends Container {
   constructor(services: HudServices, actions: Pick<UiActions, 'spectateNext'>) {
     super();
     this._services = services;
-    this._label = hudText(LABEL, 12, MIST, 'Spectating');
+    this._label = hudText(LABEL, 12, MIST, tr('观战视角', 'Spectating'));
     this._watching = hudText(NAME, 19);
     this._chip.addChild(this._plate, this._label, this._watching);
     const next = (): void => actions.spectateNext();
@@ -46,7 +41,7 @@ export class SpectatePanel extends Container {
     this._forward = new HudButton(next);
     this._back.label = 'previous racer';
     this._forward.label = 'next racer';
-    this._line = hudText(BOARD_800, 24, 0xffffff, 'You race in the next one.');
+    this._line = hudText(BOARD_800, 24, 0xffffff, tr('下一局将直接上场。', 'You race in the next one.'));
     this._help = hudText(BODY, 14);
     this._help.alpha = 0.85;
     this._help.style.dropShadow = { color: INK, alpha: 0.9, blur: 9, distance: 1, angle: Math.PI / 2 };
@@ -66,6 +61,8 @@ export class SpectatePanel extends Container {
     const f = faceOf(art);
     const c = art.content ?? f;
 
+    this._label.text = tr('观战视角', 'Spectating');
+    this._line.text = tr('下一局将直接上场。', 'You race in the next one.');
     this._plate.texture = hud.texture('spec');
     atFace(this._plate, art, 0, 0);
     this._chip.position.set(d ? (W - sizes.specW) / 2 : s.left, s.top);
@@ -77,7 +74,6 @@ export class SpectatePanel extends Container {
     place(this._watching, this._textX, this._textY);
     const by = box.height - s.bottom - sizes.arrow;
     const bw = sizes.arrow;
-    // On desktop the arrows flank the lines between them, with room either side of the 340 px help line
     const spread = 240;
 
     this._back.setArt(hud.art('back'), hud.texture('back'), hud.texture('backDown'), d ? W / 2 - spread : s.left, by);
@@ -111,7 +107,6 @@ export class SpectatePanel extends Container {
     this._name = '';
   }
 
-  /** Shows or hides the panel */
   public setShown(on: boolean): void {
     const motion = this._services.motion;
 
@@ -123,25 +118,21 @@ export class SpectatePanel extends Container {
     } else motion.fadeOut(this);
   }
 
-  /**
-   * Who is being watched and in what place; a new name whips the old one out.
-   * @param name - Their name.
-   * @param place - Their place.
-   * @param animate - A switch rather than the first show.
-   */
-  public watch(name: string, place: number, animate: boolean): void {
-    if (name === this._name && place === this._place) return;
+  public watch(name: string, placeNum: number, animate: boolean): void {
+    if (name === this._name && placeNum === this._place) return;
     const switched = animate && this._name !== '' && name !== this._name;
 
     this._name = name;
-    this._place = place;
-    const value = place > 0 ? `Watching ${name}, ${ordinal(place)}` : `Watching ${name}`;
+    this._place = placeNum;
+    const value =
+      placeNum > 0
+        ? tr(`正在跟随 ${name} · 第 ${placeNum} 名`, `Watching ${name}, ${ordinal(placeNum)}`)
+        : tr(`正在跟随 ${name}`, `Watching ${name}`);
     const motion = this._services.motion;
     const t = this._watching;
 
     if (!switched) {
       fit(t, value, Number(t.style.fontSize), this._textMax);
-
       return;
     }
     motion.kill(t, t.position, t.skew);
@@ -157,13 +148,16 @@ export class SpectatePanel extends Container {
     });
   }
 
-  /** The lap line, and how to switch: tap the arrows on touch, click them or press V with a mouse and keys */
   public setLap(lap: number, laps: number, touch: boolean): void {
     if (lap === this._lap && laps === this._laps && touch === this._touch) return;
     this._lap = lap;
     this._laps = laps;
     this._touch = touch;
 
-    this._help.text = `Lap ${Math.max(1, Math.min(lap, laps))} of ${laps}. ${touch ? 'Tap the arrows to switch.' : 'Click the arrows or press V to switch.'}`;
+    const cur = Math.max(1, Math.min(lap, laps));
+    this._help.text = tr(
+      `第 ${cur} / ${laps} 圈 · ${touch ? '点击左右箭头切换跟随车辆' : '点击箭头或按 V 键切换跟随车辆'}`,
+      `Lap ${cur} of ${laps}. ${touch ? 'Tap the arrows to switch.' : 'Click the arrows or press V to switch.'}`,
+    );
   }
 }

@@ -1,13 +1,13 @@
 import type { Text } from 'pixi.js';
 import { CanvasTextMetrics, Container, Sprite } from 'pixi.js';
 
+import { tr } from '../../i18n';
 import type { IconName } from '../art/icons';
 import type { ToastTone } from '../art/panels';
 import { toastSvg } from '../art/panels';
 import type { SvgArt } from '../art/svg';
 import type { SvgTextures } from '../art/svgTexture';
 import type { RacerColor } from '../art/tokens';
-import { RACERS } from '../art/tokens';
 import type { Toast, UiCue } from '../contract';
 import { landscapePauseX } from './layout';
 import type { HudScene, HudServices } from './scene';
@@ -17,11 +17,8 @@ import { fit, hudText, LABEL, place, placeMiddle, resize } from './text';
 const HOLD = 3.2;
 const STACK = 3;
 const GAP = 10;
-/** A message toast wraps to at most this many lines before its words shrink */
 const MAX_LINES = 3;
-/** Box px over and under a wrapped message's lines */
 const WRAP_PAD = { desktop: 16, phone: 13 } as const;
-/** Narrowest landscape toast that still fits a name and "joined the party" on one line */
 const MIN_ROW_W = 240;
 
 interface Slot {
@@ -32,7 +29,6 @@ interface Slot {
   art: SvgArt | null;
   scale: number;
   busy: boolean;
-  /** Its plate's height, box px: taller than the layout's for a message that wraps */
   h: number;
 }
 
@@ -42,38 +38,18 @@ interface ToastLook {
   readonly color?: RacerColor;
   readonly icon?: IconName;
   readonly cue: UiCue;
-  /** A message to read in full, so it wraps instead of being cut short */
   readonly wrap?: boolean;
 }
 
 function look(toast: Toast): ToastLook {
   switch (toast.kind) {
-    case 'joined':
-      return { tone: 'join', text: `${toast.name} joined the party`, color: RACERS[toast.car], cue: 'join' };
-    case 'left':
-      return { tone: 'leave', text: `${toast.name} left the race`, cue: 'leave' };
-    case 'colorReassigned':
-      return {
-        tone: 'info',
-        text: `${RACERS[toast.from].name} was taken, so you're ${RACERS[toast.to].name.toLowerCase()}`,
-        color: RACERS[toast.to],
-        icon: 'driver',
-        cue: 'pluck',
-        wrap: true,
-      };
     case 'linkCopied':
-      return { tone: 'info', text: 'Link copied', icon: 'copy', cue: 'copySnap' };
+      return { tone: 'info', text: tr('链接已复制', 'Link copied'), icon: 'copy', cue: 'copySnap' };
     default:
       return { tone: 'warn', text: toast.text, cue: 'warn', wrap: true };
   }
 }
 
-/**
- * Toasts during a race. On desktop they stack under the timing plate, up to three, newest on top, sliding in from the
- * right; on phones one compact toast shows at a time, from the top, with a "+N more" line for the queue. Each holds
- * 3.2 s, then whips out; its plate is drawn when it shows and freed when it leaves. A message (a notice, a colour
- * swap) wraps onto a taller plate, so it reads in full.
- */
 export class RaceToasts extends Container {
   private readonly _slots: Slot[] = [];
   private readonly _order: number[] = [];
@@ -108,11 +84,6 @@ export class RaceToasts extends Container {
     this.addChild(this._more);
   }
 
-  /**
-   * Lays the toasts out.
-   * @param scene - The layout.
-   * @param plateRight - Right edge of the timing plate, for landscape.
-   */
   public layout(scene: HudScene, plateRight: number): void {
     this._scene = scene;
     const { box, spec } = scene;
@@ -130,7 +101,6 @@ export class RaceToasts extends Container {
       this._x = s.left;
       this._y = s.top + 70;
     } else {
-      // Beside the timing plate when the top row has room before the pause button, else under the plate
       const x = plateRight + 7;
       const room = landscapePauseX(box, spec) - 8 - x;
 
@@ -148,7 +118,6 @@ export class RaceToasts extends Container {
     this._updateMore();
   }
 
-  /** Whether a box (box px) meets a toast that shows, its plate art's shadow included, so name tags keep off them */
   public blocks(left: number, top: number, w: number, h: number): boolean {
     for (const index of this._order) {
       const slot = this._slots[index];
@@ -165,13 +134,11 @@ export class RaceToasts extends Container {
     return false;
   }
 
-  /** Queues a toast */
   public show(toast: Toast): void {
     this._queue.push(toast);
     this._pump();
   }
 
-  /** Drops every toast */
   public clear(): void {
     this._queue.length = 0;
     for (let i = 0; i < this._slots.length; i++) this._free(i);
@@ -228,12 +195,6 @@ export class RaceToasts extends Container {
     });
   }
 
-  /**
-   * Sets a toast's words, draws its plate and centres the words on it. A name or a short line fits one line; a message
-   * wraps at its normal size, on a plate tall enough for its lines, and only shrinks when even {@link MAX_LINES} lines
-   * don't hold it. Its icon cell keeps a one-line toast's size, but a taller plate leans further, so each line count is
-   * measured against its own plate.
-   */
   private _dress(slot: Slot, l: ToastLook): SvgArt {
     const word = slot.word;
     const size = this._compact ? 15 : 16;
@@ -300,7 +261,6 @@ export class RaceToasts extends Container {
     if (at >= 0) this._order.splice(at, 1);
   }
 
-  /** A toast's top: under the newer toasts above it, each as tall as its own plate */
   private _slotY(index: number): number {
     let y = this._y;
 
@@ -327,13 +287,12 @@ export class RaceToasts extends Container {
     }
   }
 
-  /** The "+N more" line, under the toast that shows */
   private _updateMore(): void {
     const more = this._compact ? this._queue.length : 0;
     const shown = this._order.length ? this._slots[this._order[0]].h : this._h;
 
     this._more.visible = more > 0;
-    if (more > 0) this._more.text = `+${more} more`;
+    if (more > 0) this._more.text = tr(`还有 +${more} 条`, `+${more} more`);
     place(this._more, this._x + 6, this._y + shown + 16);
   }
 }

@@ -1,13 +1,7 @@
-/**
- * The loading screen and the can't-run screens. `index.html` paints `#boot` before any script runs: the NIGHT RUN
- * wordmark over three start lamps. The game fades it out once the title is up, or swaps it for a screen that says why
- * the race can't start.
- */
+import { tr } from './i18n';
 
-/** Which can't-run screen to show */
 export type BootFailure = 'unsupported' | 'error';
 
-/** True when this browser can draw the game with the renderer asked for: a WebGL 2 context, or WebGPU. */
 export function canRun(webgpu: boolean): boolean {
   if (webgpu) return 'gpu' in navigator;
 
@@ -18,18 +12,15 @@ export function canRun(webgpu: boolean): boolean {
   return gl !== null;
 }
 
-/** Fades the loading screen out over the title, then removes it. */
 export function bootDone(): void {
   const boot = document.getElementById('boot');
 
   if (!boot) return;
   boot.classList.add('out');
   boot.addEventListener('transitionend', () => boot.remove(), { once: true });
-  // A tab in the background never ends the transition; the node goes anyway.
   setTimeout(() => boot.remove(), 800);
 }
 
-/** Swaps the loading screen for one that says why the race can't start, with a way out. */
 export function bootFail(kind: BootFailure, detail = ''): void {
   const boot = document.getElementById('boot');
 
@@ -37,26 +28,26 @@ export function bootFail(kind: BootFailure, detail = ''): void {
   const headline = document.createElement('h1');
   const body = document.createElement('p');
   const actions = document.createElement('div');
-  const back = document.createElement('a');
 
-  headline.textContent = kind === 'unsupported' ? "The lights won't come on here" : 'Something went wrong';
+  headline.textContent =
+    kind === 'unsupported'
+      ? tr('当前环境未开启 3D 硬件加速', "The lights won't come on here")
+      : tr('启动时遇到问题', 'Something went wrong');
   body.className = 'body';
   body.textContent =
     kind === 'unsupported'
-      ? 'NIGHT RUN needs WebGL 2 or WebGPU, and this browser has them turned off or blocked. Try a recent Chrome, Edge, Firefox or Safari, and check that hardware acceleration is on.'
-      : 'NIGHT RUN hit an error while starting.';
+      ? tr(
+          'Night Run 需要 WebGL 2 或 WebGPU 渲染能力。请在 Chrome、Edge、Firefox 或 Safari 中开启硬件加速后重试。',
+          'NIGHT RUN needs WebGL 2 or WebGPU, and this browser has them turned off or blocked. Try a recent browser with hardware acceleration enabled.',
+        )
+      : tr('Night Run 在初始化渲染引擎时遇到异常。', 'NIGHT RUN hit an error while starting.');
   actions.className = 'actions';
-  if (kind === 'error') {
-    const reload = document.createElement('button');
 
-    reload.type = 'button';
-    reload.textContent = 'Reload';
-    reload.addEventListener('click', () => location.reload(), { once: true });
-    actions.appendChild(reload);
-  }
-  back.href = 'https://github.com/pixijs/open-games';
-  back.textContent = 'More PixiJS open games';
-  actions.appendChild(back);
+  const reload = document.createElement('button');
+  reload.type = 'button';
+  reload.textContent = tr('重新加载', 'Reload');
+  reload.addEventListener('click', () => location.reload(), { once: true });
+  actions.appendChild(reload);
 
   const parts: HTMLElement[] = [headline, body];
 
@@ -71,5 +62,5 @@ export function bootFail(kind: BootFailure, detail = ''): void {
   boot.classList.add('fail');
   boot.querySelector('.lamps')?.remove();
   boot.querySelector('.message')?.replaceChildren(...parts);
-  (actions.firstElementChild as HTMLElement).focus();
+  (actions.firstElementChild as HTMLElement | null)?.focus();
 }

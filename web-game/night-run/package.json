@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "Night Run: an online arcade truck race for up to four friends on a rain-soaked night track, built with PixiJS and @pixi/3d.",
+  "description": "Night Run: a rain-soaked neon synthwave arcade truck racer and 14x9 custom circuit forge with CMA-ES AI racing lines and @ohmygame/game-sdk cloud saves & leaderboards.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -14,18 +14,11 @@
     "format:check": "prettier --check \"{src,scripts}/**/*.{ts,mjs}\" index.html vite.config.ts"
   },
   "dependencies": {
-    "@colyseus/core": "0.18.25",
-    "@colyseus/schema": "5.0.43",
-    "@colyseus/sdk": "0.18.9",
-    "@pmndrs/klipp": "0.18.0",
     "@pixi/3d": "0.1.0",
-    "@trystero-p2p/ws-relay": "0.26.0",
-    "buffer": "6.0.3",
+    "@pmndrs/klipp": "0.18.0",
     "crashcat": "0.0.4",
-    "events": "3.3.0",
     "gsap": "3.15.0",
-    "pixi.js": "8.23.0",
-    "trystero": "0.26.0"
+    "pixi.js": "8.23.0"
   },
   "devDependencies": {
     "@types/node": "26.5.1",

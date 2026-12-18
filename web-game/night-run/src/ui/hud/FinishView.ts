@@ -1,6 +1,7 @@
 import type { Text } from 'pixi.js';
 import { Container, Sprite, Texture, TilingSprite } from 'pixi.js';
 
+import { tr } from '../../i18n';
 import { chequerSvg } from '../art/motifs';
 import { ordinalSvg } from '../art/numerals';
 import type { SvgTextures } from '../art/svgTexture';
@@ -12,30 +13,13 @@ import { BOARD_800, BOARD_900, CYAN, hudText, INK, place, placeMiddle, resize } 
 const CONFETTI = 96;
 const GRAVITY = 900;
 const LIFE = 2.8;
-/** Seconds after the finish the FINISHED plate slams down: right behind the chequer's leading edge */
 const SLAM_AT = 0.12;
 const SLAM_DURATION = 0.2;
 
-/**
- * Box px from the safe top to the FINISHED plate: under the top row's plates, and on a phone where the map was. In
- * landscape the place beside the plate stands taller than it, so the row starts low enough for the place's top to clear
- * the timing plate.
- */
 const PLATE_TOP = { desktop: 52, portrait: 84, landscape: 80 } as const;
-/** Box px between the plate and the place under it (or beside it, in landscape) */
 const GAP = 12;
-/** A place numeral's extruded depth, as a share of its size (`ordinalSvg`) */
 const ORDINAL_DEPTH = 0.075;
 
-/**
- * Your finish: a chequered band wipes across the screen and dims it, the FINISHED plate slams down from 1.3x with a
- * white flash and a jolt, your place punches in big under it and a glint sweeps it, then your time. A win fires a
- * big burst of confetti in your colour from the place and from both bottom corners.
- *
- * The photo finish holds your truck's middle at 0.6 to 0.7 of the height, so all of it stays in the top 55 %: stacked
- * down from the top on desktop and in portrait, and in one row (place, then plate, the time under the plate) on a
- * phone in landscape, where the screen is too short for a stack.
- */
 export class FinishView extends Container {
   private readonly _dim = new Sprite(Texture.WHITE);
   private readonly _wipe = new TilingSprite();
@@ -59,11 +43,9 @@ export class FinishView extends Container {
   private _plateY = 0;
   private _timeX = 0;
   private _timeY = 0;
-  /** Width of the place numeral's face, box px, for the landscape row */
   private _ordinalW = 0;
   private _flying = 0;
   private _won = false;
-  /** Called as the FINISHED plate lands, so the HUD can jolt */
   public onSlam: (() => void) | null = null;
 
   constructor(services: HudServices, textures: SvgTextures) {
@@ -72,7 +54,7 @@ export class FinishView extends Container {
     this._ordinalTexture = new ArtTexture(textures, this._ordinal);
     this._chequerTexture = new ArtTexture(textures, this._wipe);
     this._dim.tint = INK;
-    this._word = hudText({ ...BOARD_900, spacing: 2 }, 50, 0xffffff, 'FINISHED');
+    this._word = hudText({ ...BOARD_900, spacing: 2 }, 50, 0xffffff, tr('冲线完赛', 'FINISHED'));
     this._time = hudText(BOARD_800, 30);
     this._ordinal.anchor.set(0.5);
     this._ordinalMask.anchor.set(0.5);
@@ -102,6 +84,7 @@ export class FinishView extends Container {
     const f = faceOf(art);
     const c = art.content ?? f;
 
+    this._word.text = tr('冲线完赛', 'FINISHED');
     this._dim.width = box.width;
     this._dim.height = box.height;
     this._plateSprite.texture = callouts.texture('finish');
@@ -125,18 +108,18 @@ export class FinishView extends Container {
     void this._chequerTexture.set(chequerSvg(32, 2, 16), Math.max(1, box.scale));
   }
 
-  /**
-   * Plays the finish.
-   * @param place - Your place.
-   * @param time - The line under your place.
-   * @param car - Your colour, for a winner's confetti.
-   */
-  public play(place: number, time: string, car: number): void {
+  public play(placeNum: number, time: string, car: number): void {
     const scene = this._scene;
 
     if (!scene) return;
     const motion = this._services.motion;
     const box = scene.box;
+
+    this._word.text = tr('冲线完赛', 'FINISHED');
+    const artPlate = scene.callouts.art('finish');
+    const fp = faceOf(artPlate);
+    const cp = artPlate.content ?? fp;
+    placeMiddle(this._word, this._plateSprite.x + cp.x + cp.w / 2, this._plateSprite.y + cp.y + cp.h / 2 + 2);
 
     this.visible = true;
     this._services.sound.play('finishStab');
@@ -161,8 +144,8 @@ export class FinishView extends Container {
     this._time.visible = false;
     this._time.text = time;
     this._ordinalDue = false;
-    this._won = place === 1;
-    const art = ordinalSvg(place, { size: scene.sizes.finishOrdinal });
+    this._won = placeNum === 1;
+    const art = ordinalSvg(placeNum, { size: scene.sizes.finishOrdinal });
     const f = faceOf(art);
     const ax = (f.x + f.w / 2) / art.width;
     const ay = (f.y + f.h / 2) / art.height;
@@ -181,7 +164,6 @@ export class FinishView extends Container {
     }
   }
 
-  /** Hides it */
   public clear(): void {
     const motion = this._services.motion;
 
@@ -206,7 +188,6 @@ export class FinishView extends Container {
     for (const c of this._confetti) c.visible = false;
   }
 
-  /** Per frame: the confetti */
   public update(dt: number): void {
     if (this._flying <= 0) return;
     const s = this._state;
@@ -243,7 +224,6 @@ export class FinishView extends Container {
     super.destroy({ children: true });
   }
 
-  /** Puts the plate, the place and the time at their homes for this layout and the place showing */
   private _arrange(): void {
     const scene = this._scene;
 
@@ -276,7 +256,6 @@ export class FinishView extends Container {
     this._timeY = this._time.y;
   }
 
-  /** FINISHED slams down from 1.3x; as it lands the screen flashes white and the HUD jolts */
   private readonly _showPlate = (): void => {
     const motion = this._services.motion;
     const plate = this._plate;
@@ -319,7 +298,6 @@ export class FinishView extends Container {
     this._services.motion.slot(this._time, this._timeX, this._timeY, 0, 16, 0.3);
   };
 
-  /** Punches the place in once it is both due and drawn, then sweeps the glint across it */
   private readonly _popOrdinal = (): void => {
     const box = this._ordinalBox;
 
@@ -331,7 +309,6 @@ export class FinishView extends Container {
     this._services.motion.delay(0.32, this._sweepPlace);
   };
 
-  /** A sheen sweeps across the place inside its shape: white light over a winner's gold, cyan over a white place */
   private readonly _sweepPlace = (): void => {
     const motion = this._services.motion;
     const g = this._glint;
@@ -361,7 +338,6 @@ export class FinishView extends Container {
     this._glint.mask = null;
   };
 
-  /** Three cannons: up and out from the place, and in from each bottom corner */
   private readonly _burst = (): void => {
     const box = this._scene?.box;
 

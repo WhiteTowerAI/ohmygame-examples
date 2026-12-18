@@ -1,5 +1,6 @@
 import { Container, Sprite, Text, Texture } from 'pixi.js';
 
+import { tr } from '../../i18n';
 import { vignetteSvg } from '../art/motifs';
 import type { SvgArt } from '../art/svg';
 import type { SvgTextures } from '../art/svgTexture';
@@ -383,7 +384,7 @@ export class RaceHud implements RaceHudApi {
         if (this._scene.box.kind === 'landscape') this._motion.whip(this._placeGroup, -80, 0);
         this._finish.play(
           callout.place,
-          `${formatTime(callout.time)}${callout.personalBest ? ', a new best' : ''}`,
+          `${formatTime(callout.time)}${callout.personalBest ? tr(' · 刷新最佳纪录！', ', a new best') : ''}`,
           this._youCar(),
         );
         break;

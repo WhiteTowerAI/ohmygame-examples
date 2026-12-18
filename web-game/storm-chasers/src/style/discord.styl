@@ -1,0 +1,76 @@
+.discord
+    .content
+        > .title
+            text-align center
+            margin-bottom 1.2rem
+
+        .optional
+            @media only screen and (max-width 870px)
+                display none
+
+        .items
+            display flex
+            gap 24px
+
+            @media only screen and (orientation portrait)
+                flex-direction column
+        
+        .item
+            display flex
+            flex-direction column
+            align-items center
+            justify-content center
+            position relative
+            width 280px
+            padding 20px 20px 44px 20px
+            margin-bottom 24px
+            text-align center
+            padding-top 1.4rem
+            border-radius 12px
+            border 1px solid rgba(125, 211, 252, 0.28)
+            background rgba(15, 23, 38, 0.65)
+
+            @media only screen and (orientation portrait)
+                width auto
+        
+            .title-container
+                display flex
+                position absolute
+                top 0
+                left 0
+                right 0
+                height 0
+                align-items center
+                gap 10px
+
+                .line
+                    flex 1
+                    height 1px
+                    background rgba(125, 211, 252, 0.3)
+
+                .title
+                    flex 1
+                    font-size 1.05rem
+                    color #7dd3fc
+                    white-space nowrap
+                    margin-bottom 0
+
+            .button-container
+                display flex
+                position absolute
+                bottom 0
+                left 0
+                right 0
+                height 0
+                align-items center
+                justify-content center
+
+                .button
+                    background #101928
+                    opacity 1
+                    color #5eead4
+                    border-color rgba(94, 234, 212, 0.45)
+                    
+                    html:not(.is-mode-touch) &:hover
+                        color #ffffff
+                        border-color #5eead4

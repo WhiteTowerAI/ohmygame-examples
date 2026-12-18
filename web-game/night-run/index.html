@@ -1,17 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <!-- The phone's own width, reaching under the notch: the interface reads the safe area -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Night Run &mdash; PixiJS 3D</title>
+    <title>Night Run · 霓虹夜驰</title>
     <meta
       name="description"
-      content="Night Run: an online arcade truck race for up to four friends on a rain-soaked night track. Race bots now, or host a party and share the code. Made with PixiJS, PixiJS 3D and Colyseus."
+      content="Night Run (霓虹夜驰): 雨夜霓虹街机卡车漂移竞速与 14×9 自定义赛道工坊，支持 CMA-ES 智能走线 AI 与 OhMyGame 云端存档及排行榜。"
     />
     <meta name="theme-color" content="#060920" />
-    <link rel="preload" href="/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <link rel="preload" href="./fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./fonts/fonts.css" />
     <style>
       html,
       body {
@@ -28,7 +27,6 @@
         display: block;
       }
 
-      /* The loading screen and the can't-run screens, painted before any script runs */
       #boot {
         position: fixed;
         inset: 0;
@@ -59,6 +57,8 @@
         gap: 0.32em;
         font:
           900 clamp(56px, 15vw, 132px) / 0.9 'Big Shoulders Display',
+          'PingFang SC',
+          'Microsoft YaHei',
           'Arial Narrow',
           sans-serif;
         letter-spacing: 0.02em;
@@ -81,7 +81,6 @@
           0 0 42px rgba(255, 46, 151, 0.55);
       }
 
-      /* The start lamps: two reds, then green, lighting in turn while the game loads */
       #boot .lamps {
         display: flex;
         gap: 18px;
@@ -129,6 +128,8 @@
         margin: 0;
         font:
           800 clamp(28px, 6vw, 44px) / 1 'Big Shoulders Display',
+          'PingFang SC',
+          'Microsoft YaHei',
           'Arial Narrow',
           sans-serif;
         letter-spacing: 0.03em;
@@ -142,6 +143,8 @@
         text-wrap: pretty;
         font:
           500 16px/1.5 Kanit,
+          'PingFang SC',
+          'Microsoft YaHei',
           'Segoe UI',
           sans-serif;
         color: #a3afe0;
@@ -180,6 +183,8 @@
         color: #f4f7ff;
         font:
           italic 700 16px Kanit,
+          'PingFang SC',
+          'Microsoft YaHei',
           'Segoe UI',
           sans-serif;
         letter-spacing: 0.06em;
@@ -199,24 +204,68 @@
         outline-offset: 3px;
       }
 
-      #boot .collab {
-        position: absolute;
-        bottom: calc(52px + env(safe-area-inset-bottom));
-        width: min(300px, 72vw);
-        height: auto;
-      }
-
       #boot .credit {
         position: absolute;
-        bottom: calc(20px + env(safe-area-inset-bottom));
+        bottom: calc(22px + env(safe-area-inset-bottom));
         margin: 0;
         font:
-          italic 600 13px Kanit,
+          600 13px Kanit,
+          'PingFang SC',
+          'Microsoft YaHei',
           'Segoe UI',
           sans-serif;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.1em;
         text-transform: uppercase;
-        color: #59648a;
+        color: #6b79a8;
+      }
+
+      .nr-cover-hero {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 42px 50px;
+        background:
+          radial-gradient(circle at 16% 88%, rgba(6, 9, 32, 0.86) 0%, rgba(6, 9, 32, 0.48) 36%, rgba(6, 9, 32, 0) 66%),
+          linear-gradient(0deg, rgba(6, 9, 32, 0.62) 0%, rgba(6, 9, 32, 0) 34%);
+        font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      }
+
+      .nr-cover-kicker {
+        display: inline-flex;
+        align-items: center;
+        width: fit-content;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: rgba(12, 18, 52, 0.82);
+        border: 1px solid rgba(44, 232, 255, 0.52);
+        color: #2ce8ff;
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        margin-bottom: 12px;
+      }
+
+      .nr-cover-title {
+        margin: 0 0 8px 0;
+        font-size: 54px;
+        font-weight: 900;
+        line-height: 1.04;
+        letter-spacing: -0.02em;
+        color: #f8fafc;
+        text-shadow: 0 6px 28px rgba(3, 6, 22, 0.78);
+      }
+
+      .nr-cover-sub {
+        font-size: 18px;
+        font-weight: 600;
+        color: #cbd5e1;
+        letter-spacing: 0.03em;
+        text-shadow: 0 3px 14px rgba(3, 6, 22, 0.76);
       }
 
       @keyframes boot-lamp {
@@ -229,14 +278,6 @@
         70% {
           background: var(--off);
           box-shadow: inset 0 0 0 2px #060920;
-        }
-      }
-
-      /* A landscape phone: the row stays clear of the lamps */
-      @media (max-height: 480px) {
-        #boot .collab {
-          bottom: calc(44px + env(safe-area-inset-bottom));
-          width: 210px;
         }
       }
 
@@ -258,8 +299,7 @@
       </p>
       <div class="lamps" role="progressbar" aria-label="Loading"><i></i><i></i><i></i></div>
       <div class="message"></div>
-      <img class="collab" src="/src/ui/art/collab.svg" alt="Colyseus × PixiJS" />
-      <p class="credit">Made with PixiJS and PixiJS 3D</p>
+      <p class="credit">霓虹夜驰 · NEON DRIFT &amp; CIRCUIT FORGE</p>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

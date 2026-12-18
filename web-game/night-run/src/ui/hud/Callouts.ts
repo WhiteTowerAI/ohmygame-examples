@@ -1,6 +1,7 @@
 import type { Text, Texture } from 'pixi.js';
 import { Container, Sprite, TilingSprite } from 'pixi.js';
 
+import { tr } from '../../i18n';
 import { hazardSvg } from '../art/motifs';
 import type { SvgArt } from '../art/svg';
 import type { SvgTextures } from '../art/svgTexture';
@@ -13,12 +14,10 @@ import { BOARD_800, BOARD_900, fit, hudText, INK, NAME, place, placeMiddle, resi
 
 const HAZARD_STRIPE = 7.0710678;
 const ORDINALS = ['th', 'st', 'nd', 'rd', 'th'];
-/** Seconds FINAL LAP holds, and LAP RECORD (shorter when FINAL LAP waits behind it) */
 const FINAL_HOLD = 1.6;
 const RECORD_HOLD = 1.9;
 const RECORD_HOLD_SHORT = 1.1;
 
-/** A chip: a callout plate with its words, seated by its face's top-left */
 interface Chip {
   readonly view: Container;
   readonly plate: Sprite;
@@ -27,15 +26,10 @@ interface Chip {
   y: number;
 }
 
-/** 1st, 2nd, 3rd, 4th */
 export function ordinal(place: number): string {
   return `${place}${ORDINALS[Math.min(4, Math.max(0, place))]}`;
 }
 
-/**
- * The race callouts: the centre banners (final lap, wrong way, lap record) and the chips round the place and the
- * timing plate (ULTRA BOOST, UP 1, the lap split, back on track, someone finished and the race-closing timer).
- */
 export class Callouts extends Container {
   private readonly _banner = new Container();
   private readonly _bannerPlate = new Sprite();
@@ -61,9 +55,7 @@ export class Callouts extends Container {
   private readonly _hazard: ArtTexture;
   private _scene: HudScene | null = null;
   private _bannerKind: 'final' | 'wrong' | 'record' | '' = '';
-  /** performance.now() time the banner showing has left the screen */
   private _bannerEndsAt = 0;
-  /** A banner waiting for the one on screen to leave, and the record's time for it */
   private _queued: 'final' | 'record' | '' = '';
   private _queuedTime = '';
   private _bannerX = 0;
@@ -110,7 +102,7 @@ export class Callouts extends Container {
     this._finTime = hudText(BOARD_800, 22);
     this._fin.view.addChild(this._finFlag, this._finTime);
     this._closing = this._chip(hudText({ ...NAME, weight: '700', flat: true }, 17, INK));
-    this._back = this._chip(hudText(NAME, 18, WHITE, 'Back on track'));
+    this._back = this._chip(hudText(NAME, 18, WHITE, tr('已重回赛道', 'Back on track')));
     this._back.view.addChild(this._backIcon);
     this.addChild(this._banner);
   }
@@ -123,6 +115,7 @@ export class Callouts extends Container {
     const s = box.safe;
     const W = box.width;
 
+    this._back.word.text = tr('已重回赛道', 'Back on track');
     this._bannerX = W / 2;
     this._bannerY = sizes.bannerY + sizes.bannerH / 2;
     this._services.motion.kill(this._banner.position, this._banner.skew);
@@ -149,8 +142,6 @@ export class Callouts extends Container {
     resize(this._ultra.word, d ? 36 : 28);
     this._centreWord(this._ultra, callouts.art('ultra'));
 
-    // In landscape the chips sit in the top row between the timing plate and the pause button when they fit there,
-    // else under the place
     const besidePlate = !d && !p && s.left + 290 + Math.max(sizes.upW, sizes.backW) + 8 <= landscapePauseX(box, spec);
     const upX = d ? s.left + 150 : p || !besidePlate ? s.left : s.left + 290;
     const upY = d ? s.top + 20 : p ? s.top + 66 : besidePlate ? s.top + 4 : s.top + 64;
@@ -209,7 +200,6 @@ export class Callouts extends Container {
     placeMiddle(this._back.word, bc.x - bf.x + (d ? 36 : 30), sizes.backH / 2, 'left');
   }
 
-  /** FINAL LAP with its bell: whips in from the left, holds 1.6 s, whips out right; after any banner on screen */
   public finalLap(): void {
     const motion = this._services.motion;
     const b = this._banner;
@@ -235,7 +225,6 @@ export class Callouts extends Container {
     this._leaveAfter(0.35 + FINAL_HOLD, (this._scene?.box.width ?? 1280) * 0.8, 0);
   }
 
-  /** WRONG WAY on or off; it shows only if it's still on 0.4 s later */
   public wrongWay(on: boolean): void {
     if (on === this._wrong) return;
     this._wrong = on;
@@ -245,7 +234,6 @@ export class Callouts extends Container {
 
     if (on) {
       motion.delay(0.4, this._showWrong);
-
       return;
     }
     motion.kill(this._showWrong);
@@ -254,10 +242,6 @@ export class Callouts extends Container {
     if (this._bannerKind === 'wrong') motion.whip(b, 0, -40);
   }
 
-  /**
-   * Whether a box (box px) meets the centre banner (its line under it included) or a chip at its home while they
-   * show, so name tags keep off them. Each counts its whole plate art, depth and shadow too, as the HUD's plates do.
-   */
   public blocks(left: number, top: number, w: number, h: number): boolean {
     const meets = (x: number, y: number, rw: number, rh: number): boolean =>
       left < x + rw && left + w > x && top < y + rh && top + h > y;
@@ -284,16 +268,10 @@ export class Callouts extends Container {
     return false;
   }
 
-  /** Whether the wrong-way banner is up */
   public get wrongShowing(): boolean {
     return this._wrong && this._bannerKind === 'wrong' && this._banner.visible;
   }
 
-  /**
-   * LAP RECORD with its chime, the time under it, a glint and gold sparkles; after any banner on screen.
-   * @param timeText - The lap's time.
-   * @param short - FINAL LAP follows it, so it holds for less.
-   */
   public lapRecord(timeText: string, short = false): void {
     const motion = this._services.motion;
     const b = this._banner;
@@ -336,12 +314,12 @@ export class Callouts extends Container {
     this._leaveAfter(0.3 + (short ? RECORD_HOLD_SHORT : RECORD_HOLD), 0, -40);
   }
 
-  /** ULTRA BOOST, as a held slide's charge fires */
   public ultraBoost(): void {
     const motion = this._services.motion;
     const v = this._ultra.view;
 
-    this._ultra.word.text = 'ULTRA BOOST';
+    this._ultra.word.text = tr('极限氮气喷射', 'ULTRA BOOST');
+    if (this._scene) this._centreWord(this._ultra, this._scene.callouts.art('ultra'));
     motion.kill(v, v.position, v.scale, v.skew);
     v.position.set(this._ultra.x, this._ultra.y);
     v.visible = true;
@@ -350,11 +328,10 @@ export class Callouts extends Container {
     motion.whip(v, 0, -30, 1.1);
   }
 
-  /** UP 1 by the place, with who you passed on desktop */
   public positionGained(by: number, passed: string): void {
     const c = this._up;
 
-    c.word.text = `UP ${by}`;
+    c.word.text = tr(`上升 ${by} 名`, `UP ${by}`);
     if (this._scene) this._centreWord(c, this._scene.callouts.art('up'));
     this.setPassed(passed);
     this._services.motion.kill(this._back.view);
@@ -362,12 +339,10 @@ export class Callouts extends Container {
     this._pop(c, 1.6);
   }
 
-  /** Who you passed, under UP 1 on desktop; the HUD fills it in once the frame's places agree */
   public setPassed(name: string): void {
-    this._upLine.text = name ? `You passed ${name}` : '';
+    this._upLine.text = name ? tr(`超越了 ${name}`, `You passed ${name}`) : '';
   }
 
-  /** The split chip by the timing plate: green under your best, red over it */
   public lapSplit(split: number, lap: number, lapTime: string): void {
     const scene = this._scene;
 
@@ -381,32 +356,36 @@ export class Callouts extends Container {
 
     this._split.plate.texture = scene.callouts.texture(key);
     this._split.word.tint = gain ? INK : WHITE;
-    this._split.word.text = desktop ? `LAP ${lap}  ${delta}` : delta;
+    this._split.word.text = desktop ? tr(`第 ${lap} 圈  ${delta}`, `LAP ${lap}  ${delta}`) : delta;
     this._centreWord(this._split, art);
     this._splitLine.text = lapTime
-      ? `Lap ${lap} in ${lapTime}, ${abs.toFixed(2)} ${gain ? 'under' : 'over'} your best`
-      : `${abs.toFixed(2)} ${gain ? 'under' : 'over'} your best`;
+      ? tr(
+          `第 ${lap} 圈 ${lapTime}，比最佳单圈${gain ? '快' : '慢'} ${abs.toFixed(2)}s`,
+          `Lap ${lap} in ${lapTime}, ${abs.toFixed(2)} ${gain ? 'under' : 'over'} your best`,
+        )
+      : tr(
+          `比最佳单圈${gain ? '快' : '慢'} ${abs.toFixed(2)}s`,
+          `${abs.toFixed(2)} ${gain ? 'under' : 'over'} your best`,
+        );
     this._pop(this._split, 2);
   }
 
-  /** Back on track, under the place for 1.2 s */
   public backOnTrack(): void {
+    this._back.word.text = tr('已重回赛道', 'Back on track');
     this._services.motion.kill(this._up.view);
     this._up.view.visible = false;
     this._pop(this._back, 1.2);
   }
 
-  /**
-   * Someone finished: who, in what place, and the timer to the race closing, which stays until you finish.
-   * @param name - Who finished.
-   * @param place - Their place.
-   * @param time - Their time, shown on desktop.
-   * @param closesAt - performance.now() time the race closes.
-   */
   public someoneFinished(name: string, place: number, time: string, closesAt: number): void {
     const c = this._fin;
 
-    fit(c.word, `${name} finished ${ordinal(place)}`, Number(c.word.style.fontSize), this._finWordMax);
+    fit(
+      c.word,
+      tr(`${name} 第 ${place} 名冲线`, `${name} finished ${ordinal(place)}`),
+      Number(c.word.style.fontSize),
+      this._finWordMax,
+    );
     placeMiddle(c.word, this._finWordX, (this._scene?.sizes.finH ?? 52) / 2, 'left');
     this._finTime.text = time;
     this._pop(c, 5);
@@ -418,7 +397,6 @@ export class Callouts extends Container {
     }
   }
 
-  /** Your finish takes the screen: the race-closing timer stops, and every chip still up whips out */
   public yieldToFinish(): void {
     this._closesAt = 0;
     for (const chip of this._chips) {
@@ -426,7 +404,6 @@ export class Callouts extends Container {
     }
   }
 
-  /** Per frame: the wrong-way pulse and tape, and the closing timer */
   public update(dt: number, now: number): void {
     if (this.wrongShowing) {
       this._wrongTime += dt;
@@ -439,7 +416,6 @@ export class Callouts extends Container {
     if (this._closesAt) this._tickClosing(now);
   }
 
-  /** Hides every callout at once */
   public clear(): void {
     const motion = this._services.motion;
 
@@ -473,7 +449,7 @@ export class Callouts extends Container {
     this._queued = '';
     this._bannerEndsAt = 0;
     this._setBanner('wrong');
-    this._sub.text = 'Turn around';
+    this._sub.text = tr('请立即掉头', 'Turn around');
     this._sub.visible = true;
     motion.kill(b, b.position, b.scale, b.skew);
     b.position.set(this._bannerX, this._bannerY);
@@ -486,7 +462,6 @@ export class Callouts extends Container {
     this._services.sound.loop('buzzerLoop', true);
   };
 
-  /** Whether a banner is on screen still; if so `kind` waits its turn and plays once that one has left */
   private _wait(kind: 'final' | 'record', time: string): boolean {
     const left = this._bannerEndsAt - performance.now();
 
@@ -508,7 +483,6 @@ export class Callouts extends Container {
     else if (kind === 'record') this.lapRecord(this._queuedTime);
   };
 
-  /** Holds the banner `hold` seconds from now, then whips it out toward dx, dy */
   private _leaveAfter(hold: number, dx: number, dy: number): void {
     this._services.motion.whip(this._banner, dx, dy, hold);
     this._bannerEndsAt = performance.now() + (hold + MOTION.whip.duration) * 1000;
@@ -530,7 +504,12 @@ export class Callouts extends Container {
     atFace(this._bannerPlate, art, -sizes.bannerW / 2, -sizes.bannerH / 2);
     this._inkWord.visible = ink;
     this._whiteWord.visible = !ink;
-    word.text = kind === 'final' ? 'FINAL LAP' : kind === 'wrong' ? 'WRONG WAY' : 'LAP RECORD';
+    word.text =
+      kind === 'final'
+        ? tr('最后一圈', 'FINAL LAP')
+        : kind === 'wrong'
+          ? tr('逆行警告', 'WRONG WAY')
+          : tr('刷新最快单圈', 'LAP RECORD');
     placeMiddle(word, this._bannerPlate.x + c.x + c.w / 2, this._bannerPlate.y + c.y + c.h / 2 + 2);
     this._sub.visible = kind !== 'final';
     place(this._sub, 0, sizes.bannerH / 2 + (scene.box.kind === 'desktop' ? 22 : 16), 'center');
@@ -567,7 +546,6 @@ export class Callouts extends Container {
     return chip;
   }
 
-  /** Seats a chip at its home for this layout; one already showing stops travelling and stays, at its new home */
   private _seat(chip: Chip, art: SvgArt, texture: Texture, x: number, y: number): void {
     chip.plate.texture = texture;
     atFace(chip.plate, art, 0, 0);
@@ -585,7 +563,6 @@ export class Callouts extends Container {
     placeMiddle(chip.word, c.x - f.x + c.w / 2, c.y - f.y + c.h / 2 + 1);
   }
 
-  /** Slots a chip in from the left and whips it out after `hold` seconds (0 keeps it) */
   private _pop(chip: Chip, hold: number, delay = 0): void {
     const motion = this._services.motion;
 
@@ -601,8 +578,9 @@ export class Callouts extends Container {
     this._closingShown = left;
     const m = Math.floor(left / 60);
     const s = left % 60;
+    const clockStr = `${m}:${s < 10 ? '0' : ''}${s}`;
 
-    this._closing.word.text = `Race closes in ${m}:${s < 10 ? '0' : ''}${s}`;
+    this._closing.word.text = tr(`比赛将在 ${clockStr} 后结束`, `Race closes in ${clockStr}`);
     const art = this._scene?.callouts.art('closing');
 
     if (art) this._centreWord(this._closing, art);

@@ -1,23 +1,6 @@
 /**
- * NIGHT RUN: an online arcade truck race on a rain-soaked night track, for up to four racers, with every camera
- * directed by klipp. A port of the three.js Starter-Kit-Racing.
- *
- * It opens on the title over the attract race: four bots lapping the track under a chase camera. A quick race
- * puts you against bots; hosting a party gives you a five-letter code and a link for friends, whose browsers reach
- * yours over WebRTC, with your tab running the room. The README lists the URL switches a harness uses.
- *
- * Shows off PBR on wet surfaces with screen-space reflections, up to 27 dynamic lights with tiled culling, cascaded and
- * spot shadows, glTF loading, a procedural night sky and reflection cube, GPU-driven rain lit by the scene's lights,
- * light trails, volumetric headlight beams, and a post chain (depth of field, bloom and a custom lens pass: flares,
- * raindrops, streaks, grade) under a 2D HUD.
- *
- * Controls: WASD or arrow keys, gamepad, or touch joystick. C switches camera, R puts you back on the track, V watches
- * another truck while spectating, Esc opens the race menu.
- *
- * `index.html` paints the loading screen before this runs; it fades out once the title is up. The game draws with WebGL,
- * or WebGPU with `?renderer=webgpu`. Nothing here awaits at the top level: a production build hoists pixi's shared code
- * into this entry, and the renderer's init imports chunks that import that code back, so an entry awaiting at its top
- * level would never finish evaluating.
+ * NIGHT RUN (霓虹夜驰): an arcade drift truck race on a rain-soaked night circuit for up to four racers,
+ * featuring a 14×9 custom track forge, CMA-ES AI racing-line solver, and @ohmygame/game-sdk cloud saves & leaderboards.
  */
 
 import type { Scene3DSource } from '@pixi/3d';
@@ -31,6 +14,7 @@ import { CameraRig } from './CameraRig';
 import { DriftMarks } from './DriftMarks';
 import { Flow } from './Flow';
 import { Game } from './Game';
+import { getLang } from './i18n';
 import { LensFx } from './look/LensFx';
 import { NightLook } from './look/NightLook';
 import { HORIZON } from './look/NightSky';
@@ -58,21 +42,8 @@ import type { CarColor } from './ui/contract';
 import { createGameUI } from './ui/GameUI';
 import { Venue } from './Venue';
 
-/**
- * The most drawing-buffer pixels per CSS pixel: the screen's own, up to 1.5. At a 2x or 3x screen's own ratio, every
- * pass of the post chain would shade 1.8 or 4 times the pixels, for detail nobody sees. The resolution governor starts
- * here and never climbs past it.
- */
 const MAX_RESOLUTION = 1.5;
-/**
- * The governor's floor: a quarter of a 1x screen's pixels, where the frame is soft but still reads. A GPU too slow for
- * that is better off at a lower frame rate.
- */
 const MIN_RESOLUTION = 0.75;
-/**
- * A frame longer than this is a hitch, not the renderer's pace: a tab coming back, or the assets or the online code
- * arriving. The governor leaves it out.
- */
 const HITCH_MS = 100;
 
 const ASSET_KEYS = [
@@ -84,19 +55,19 @@ const ASSET_KEYS = [
   'decoration-empty',
   'decoration-forest',
   'decoration-tents',
-  'colyseus-logo',
-  'pixijs-logo',
 ];
 
 async function start(params: URLSearchParams, webgpu: boolean): Promise<void> {
+  const isCover = params.has('cover');
   const app = new Application();
-  // `?resolution=N` pins the drawing buffer for a harness, with the governor off; otherwise it starts at the screen's.
   const pinned = params.has('resolution');
   const pin = Number(params.get('resolution'));
   const resolution =
     pin > 0
       ? Math.min(MAX_RESOLUTION, Math.max(MIN_RESOLUTION, pin))
-      : Math.min(window.devicePixelRatio || 1, MAX_RESOLUTION);
+      : isCover
+        ? MAX_RESOLUTION
+        : Math.min(window.devicePixelRatio || 1, MAX_RESOLUTION);
 
   await app.init({
     resizeTo: window,
@@ -108,7 +79,6 @@ async function start(params: URLSearchParams, webgpu: boolean): Promise<void> {
 
   document.body.appendChild(app.canvas);
 
-  // The models, sprites and sounds are in `public/racing/`, under whatever base path the site is served from.
   await Assets.init({ basePath: import.meta.env.BASE_URL });
 
   const [smokeTexture, ...sourceList] = await Promise.all([
@@ -122,44 +92,33 @@ async function start(params: URLSearchParams, webgpu: boolean): Promise<void> {
     sources[key] = sourceList[i];
   });
 
-  // -- The view: the night look owns the moon, sky, fog and post chain --
-
   const look = new NightLook();
-  // What the effects ask of the lens each frame; the look reads and clears it.
   const fx = new LensFx();
   const view3d = new View3D({ autoResize: true, ...look.viewOptions, passes: look.passes });
 
   app.stage.addChild(view3d);
 
-  // The track raced, which every part that needs the road reads as it goes.
   const course = new Course(BASE_TRACK, BASE_ROUTE, baseLine());
-  // What the cameras see past: the track and the set add their trees, poles, beams and arch as they're built.
   const occluders = new Occluders(course);
 
-  // `?debug` times the cameras' sight checks, for `__track.occluderTime()`.
   occluders.timing = params.has('debug');
   const rig = new CameraRig(view3d, occluders, course);
 
   look.attach(view3d, rig.klipp, fx);
 
-  // -- The venue: the grass and the night set's lights now, ahead of the trucks'; the track once the game exists --
-
   const physics = new PhysicsWorld();
   const venue = new Venue({ view: view3d, sources, physics, occluders, fx, course });
-
-  // -- The race: trucks, their effects and lamps --
 
   const effects = new CarEffects(view3d.root, smokeTexture);
   const marks = new DriftMarks(view3d.root, MAX_RACERS * 2);
   const lights = new TruckLights(view3d.root, fx);
   const race = new Race({ parent: view3d.root, sources, physics, effects, marks, lights, course });
-  // The rain falls round the camera, so it runs after the camera has moved.
   const weather = new Weather(view3d.root, view3d.camera, smokeTexture, fx);
   const pyro = new Pyro(view3d.root, fx);
   const audio = new GameAudio();
   const lines = new LineService(localStore(), params);
 
-  void audio.load();
+  if (!isCover) void audio.load();
 
   const game = new Game({
     app,
@@ -182,19 +141,14 @@ async function start(params: URLSearchParams, webgpu: boolean): Promise<void> {
 
   if (Number.isInteger(treeSeed)) game.treeSeed = treeSeed;
 
-  // -- The interface: the one place it's made --
-
   const flow = new Flow({ app, resolution, view: view3d, game, audio, params, createUI: createGameUI });
 
   game.setTrack(initialTrack(params));
 
-  // The title waits for the UI's fonts (or gives up on them after 2.5 s), so its sign never shows in a fallback face.
   await flow.ui.ready;
   flow.open();
   bootDone();
 
-  // A results moment without racing first, for checking the podium's staging: the attract field in a shuffled order,
-  // under the results screen as a quick race's end shows it.
   if (params.has('podium')) {
     const order = race.racers.map((racer) => racer.id).sort(() => Math.random() - 0.5);
     const names = ['Viper', 'Nova', 'Blaze', 'Rook'];
@@ -203,8 +157,6 @@ async function start(params: URLSearchParams, webgpu: boolean): Promise<void> {
     flow.ui.show({
       id: 'results',
       role: 'solo',
-      hostName: '',
-      lobbyAt: 0,
       rows: order.map((id, i) => ({
         id,
         place: i + 1,
@@ -219,10 +171,9 @@ async function start(params: URLSearchParams, webgpu: boolean): Promise<void> {
     });
   }
 
-  const scale = governResolution(app, resolution, !pinned);
+  const scale = governResolution(app, resolution, !pinned && !isCover);
   const onTrackBuilt = game.onTrackBuilt;
 
-  // The build's long frame says nothing of the GPU, and the frames round it are the new track's.
   game.onTrackBuilt = (def) => {
     onTrackBuilt?.(def);
     scale.restart();
@@ -232,13 +183,73 @@ async function start(params: URLSearchParams, webgpu: boolean): Promise<void> {
   installTrackHooks({ app, view: view3d, game, venue });
   installNetHooks(flow);
   installLineHooks(lines, race);
+
+  Object.assign(window, {
+    __OHMYGAME_PLAYTEST__: {
+      getState: () => ({
+        screen: flow.screen,
+        phase: game.phase,
+        lang: getLang(),
+        racers: race.racers.length,
+        track: game.course.def.name || 'Night Run',
+      }),
+      quickRace: () => flow.quickRace(),
+      openTracks: () => flow.openTracks('library'),
+      openLeaderboard: () => flow.openLeaderboard(),
+    },
+  });
+
+  if (isCover) {
+    audio.setSound(false);
+    flow.ui.container.visible = false;
+
+    const boot = document.getElementById('boot');
+    if (boot) boot.style.display = 'none';
+
+    const hero = document.createElement('div');
+    hero.className = 'nr-cover-hero';
+    hero.innerHTML = `
+      <div class="nr-cover-kicker">3D SYNTHWAVE ARCADE · TRACK FORGE</div>
+      <h1 class="nr-cover-title">NIGHT RUN</h1>
+      <div class="nr-cover-sub">霓虹夜驰 · 雨夜漂移竞速与 14×9 赛道工坊</div>
+    `;
+    document.body.appendChild(hero);
+
+    // Stage 4 colorful trucks battling closely ahead of the attract chase camera under floodlights
+    game.showAttract(4);
+    const route = game.course.route;
+    const baseS = (venue.plan?.attractStart ?? 0) + 1.5;
+    const offsets: readonly [number, number][] = [
+      [0, 0.9],
+      [4.2, -1.05],
+      [8.4, 0.95],
+      [12.8, -0.85],
+    ];
+    const spot = { x: 0, y: 0, z: 0 };
+    race.racers.forEach((racer, idx) => {
+      const [ds, lane] = offsets[idx] ?? [idx * 4, 0];
+      const s = baseS + ds;
+      const yaw = route.point(s, lane, spot);
+      race.resume(racer.id, spot.x, spot.y, spot.z, yaw, s, 0);
+    });
+
+    let simElapsed = 0;
+    let settledFrames = 0;
+    const waitCover = (): void => {
+      simElapsed += Math.min(app.ticker.deltaMS / 1000, 1 / 30);
+      if (simElapsed >= 0.72) {
+        game.setPaused(true);
+        settledFrames++;
+        if (settledFrames >= 4) {
+          app.ticker.remove(waitCover);
+          document.documentElement.dataset.coverReady = 'true';
+        }
+      }
+    };
+    app.ticker.add(waitCover);
+  }
 }
 
-/**
- * The track the page opens on: `?track=CODE`, named by `tn=`, or Night Run.
- * @param params - The page's URL switches.
- * @returns A valid track; Night Run, with a warning, for a code that isn't one.
- */
 function initialTrack(params: URLSearchParams): TrackDef {
   const code = params.get('track') ?? '';
   const def = decodeTrack(code, params.get('tn') ?? undefined);
@@ -250,7 +261,6 @@ function initialTrack(params: URLSearchParams): TrackDef {
   return BASE_TRACK;
 }
 
-/** The page's local storage, or null where the browser blocks it. */
 function localStore(): Storage | null {
   try {
     return window.localStorage;
@@ -259,18 +269,7 @@ function localStore(): Storage | null {
   }
 }
 
-/**
- * Runs a {@link ResolutionGovernor} on every frame, so the drawing buffer's resolution follows the frame rate between
- * {@link MIN_RESOLUTION} and the display's. Only the buffer moves: the UI and the effects' quality tiers keep to the
- * display's resolution, which `Game` and `Flow` are given.
- * @param app - The app whose renderer it resizes.
- * @param display - The resolution the app started at, and the most the governor climbs to.
- * @param governed - False when `?resolution=` pins the buffer; then only the test hooks move it.
- * @returns The buffer's resolution, for the test hooks, and a way to forget the frame times so far.
- */
 function governResolution(app: Application, display: number, governed: boolean): RenderScale & { restart(): void } {
-  // The window's size, which is what `resizeTo` fills. `app.screen` is the buffer's rounded size over its resolution,
-  // so feeding it back would walk the canvas a fraction of a pixel off the window at every step.
   const apply = (scale: number): void => app.renderer.resize(window.innerWidth, window.innerHeight, scale);
   let governor = new ResolutionGovernor(MIN_RESOLUTION, display, display, apply);
   const restart = (scale: number): void => {
@@ -278,10 +277,7 @@ function governResolution(app: Application, display: number, governed: boolean):
   };
 
   if (governed) {
-    // The browser stops or throttles a hidden tab's frames; the half second that spans that says nothing of the GPU.
     document.addEventListener('visibilitychange', () => restart(governor.scale));
-    // Ahead of the game's frame and the render, so a step reaches the whole frame at once. `elapsedMS` is the real time
-    // between frames; `deltaMS` is capped at 100 ms and scaled by the ticker's speed.
     app.ticker.add(
       () => {
         const ms = app.ticker.elapsedMS;
@@ -301,7 +297,6 @@ function governResolution(app: Application, display: number, governed: boolean):
       restart(scale);
       apply(scale);
     },
-    /** Forget the frame times so far, keeping the resolution. */
     restart() {
       restart(governor.scale);
     },

@@ -167,6 +167,11 @@ export class Library {
     return this._selected;
   }
 
+  /** Re-reads the selected entry id from storage after a cloud sync merge. */
+  public refreshSelection(): void {
+    this._selected = this._read(SELECTED_KEY) ?? BASE_ID;
+  }
+
   /**
    * Every entry, newest first.
    * @returns The entries.

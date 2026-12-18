@@ -1,5 +1,6 @@
 import type { Container } from 'pixi.js';
 
+import { feelLabel, tr } from '../../i18n';
 import type { IconName } from '../art/icons';
 import { iconSvg } from '../art/icons';
 import type { SvgArt } from '../art/svg';
@@ -17,28 +18,14 @@ import { MenuScreen, planPoints } from './MenuScreen';
 type TracksData = Extract<Screen, { id: 'tracks' }>;
 type Slot = TrackCard | 'new';
 
-/** How long Delete stays armed, as the lobby's Remove does. */
 const ARM_MS = 3000;
-/**
- * Tiles a page, columns by rows, beside the shown track's board (over it on a tall phone). A landscape box too narrow
- * for three columns of {@link TILE_L} shows two.
- */
 const GRID = { d: [3, 3], p: [2, 2], l: [3, 2] } as const;
-/** A tall phone's tile height. */
 const TILE_P = 170;
-/**
- * The narrowest a landscape board gets: its name, best time and Edit beside the three tools still fit. A narrower box
- * (a 16:9 phone, a notch) narrows the grid instead.
- */
 const BOARD_L = 320;
-/** The narrowest landscape tile: a name and its Draft tag still fit along its foot. */
 const TILE_L = 130;
-/** Between tiles: desktop, and both phone layouts. */
 const GAP = { d: 16, p: 12, l: 12 } as const;
-/** A mouse wheel turns at most one page this often. */
 const WHEEL_MS = 300;
 
-/** A box in screen px. */
 interface Rect {
   readonly x: number;
   readonly y: number;
@@ -46,15 +33,6 @@ interface Rect {
   readonly h: number;
 }
 
-/**
- * My tracks, as a track select: a grid of tiles, each the track's plan in neon on a slate with its name, New track
- * first, then Night Run, then yours newest first, a page at a time; and beside them (under them on a tall phone) the
- * pit board of the track shown, with its length, lap and your best, and what it can do: race it, edit it, share,
- * duplicate or delete it (Delete arms for 3 s and asks again). Tapping a tile shows it and selects it when it can be
- * raced (Quick race and the title follow the selection); coming back from the editor shows the track just edited.
- * Paste (a link or a bare code) is in the header. Over the lobby, the host's picker: the same tiles and board, with
- * Pick, which makes the shown track the party's.
- */
 export class TracksScreen extends MenuScreen<TracksData> {
   private _page: number;
   private _focusId: string;
@@ -77,13 +55,8 @@ export class TracksScreen extends MenuScreen<TracksData> {
     document.addEventListener('paste', this._onPaste);
   }
 
-  private get _pick(): boolean {
-    return this.data.mode === 'pick';
-  }
-
-  /** New track first in the library; the picker has only tracks. */
   private get _slots(): Slot[] {
-    return this._pick ? [...this.data.cards] : ['new', ...this.data.cards];
+    return ['new', ...this.data.cards];
   }
 
   private get _grid(): readonly [number, number] {
@@ -94,7 +67,6 @@ export class TracksScreen extends MenuScreen<TracksData> {
     return [Math.min(cols, Math.floor((this._gridW + GAP.l) / (TILE_L + GAP.l))), rows];
   }
 
-  /** A landscape grid's width: 450, less on a narrower box so the board keeps {@link BOARD_L}. */
   private get _gridW(): number {
     const { W, S } = this;
 
@@ -111,7 +83,6 @@ export class TracksScreen extends MenuScreen<TracksData> {
     return Math.max(1, Math.ceil(this._slots.length / this._perPage));
   }
 
-  /** The page a track's tile is on, at this layout's grid. */
   private _pageOf(id: string): number {
     return Math.max(0, Math.floor(this._slots.findIndex((s) => s !== 'new' && s.id === id) / this._perPage));
   }
@@ -128,13 +99,11 @@ export class TracksScreen extends MenuScreen<TracksData> {
     this.rebuild();
   }
 
-  /** Another grid: the page goes to the picked track's tile. */
   public override relayout(): void {
     this._page = this._pageOf(this._focusId);
     this.rebuild();
   }
 
-  /** A tall phone's toasts sit under the header, over the tiles, clear of the board and its Race it. */
   public override toastBottom(): number | null {
     return this.k === 'p' ? this.S.t + 106 : null;
   }
@@ -167,15 +136,13 @@ export class TracksScreen extends MenuScreen<TracksData> {
     const k = key.toLowerCase();
     const card = this._focused();
 
-    if (k === 'n' && !this._pick) {
+    if (k === 'n') {
       this._openNew();
-
       return true;
     }
 
-    if (k === 'e' && card && !this._pick) {
+    if (k === 'e' && card) {
       this.host.actions.editTrack(card.id);
-
       return true;
     }
 
@@ -184,7 +151,6 @@ export class TracksScreen extends MenuScreen<TracksData> {
 
   protected override build(): void {
     const { k, W, H, S } = this;
-    const pick = this._pick;
     const pages = this._pages;
 
     this._tiles.clear();
@@ -195,19 +161,17 @@ export class TracksScreen extends MenuScreen<TracksData> {
 
     this.begin();
     this.iconBtn('back', S.l, S.t, 44, 'secondary', () => void this.back());
-    this.title(pick ? 'Pick a track' : 'My tracks', S.l + 44 + leanShift(44, 12) + 16, S.t + 2, k === 'd' ? 40 : 30);
+    this.title(tr('赛道工坊', 'My tracks'), S.l + 44 + leanShift(44, 12) + 16, S.t + 2, k === 'd' ? 40 : 30);
 
-    if (!pick) {
-      const pw = k === 'p' ? 104 : 120;
-      const paste = this.button('Paste', W - S.r - pw, S.t, pw, 44, 'secondary', 'paste', () => this._pasteClipboard());
-
-      this.explain(paste, 'Paste a track link or code', ['Ctrl', 'V']);
-    }
+    const pw = k === 'p' ? 116 : 136;
+    const paste = this.button(tr('粘贴赛道', 'Paste'), W - S.r - pw, S.t, pw, 44, 'secondary', 'paste', () =>
+      this._pasteClipboard(),
+    );
+    this.explain(paste, tr('粘贴赛道链接或分享码', 'Paste a track link or code'), ['Ctrl', 'V']);
 
     const [cols, rows] = this._grid;
     const top = S.t + (k === 'd' ? 68 : 56);
     const gap = GAP[k];
-    // A tall phone with one page shows only the rows it fills, and the board comes up under them.
     const shown = k === 'p' && pages === 1 ? Math.min(rows, Math.ceil(this._slots.length / cols)) : rows;
     let grid: Rect;
     let board: Rect;
@@ -226,8 +190,7 @@ export class TracksScreen extends MenuScreen<TracksData> {
       board = { x: S.l, y: by, w: grid.w, h: H - S.b - by };
     } else {
       grid = { x: S.l, y: top, w: this._gridW, h: H - S.b - top };
-      // The pager sits in the header, left of Paste.
-      pager = { x: W - S.r - (pick ? 0 : 136) - 180, y: S.t, w: 180, h: 44 };
+      pager = { x: W - S.r - (pw + 16) - 180, y: S.t, w: 180, h: 44 };
       board = { x: S.l + grid.w + 20, y: top, w: W - S.r - S.l - grid.w - 20, h: H - S.b - top };
     }
 
@@ -258,15 +221,15 @@ export class TracksScreen extends MenuScreen<TracksData> {
     if (this._sheet) this._buildSheet();
   }
 
-  /** One track's tile: its plan, its name along the bottom, and Draft on one not yet a track. */
   private _tile(card: TrackCard, x: number, y: number, w: number, h: number): void {
     const kit = this.host.kit;
     const lit = card.id === this._focusId;
     const strip = this.k === 'd' ? 38 : 34;
+    const displayName = card.builtIn ? tr('Night Run (官方)', 'Night Run') : card.name || tr('未命名赛道', 'Untitled');
     const b = new Button(kit, {
       art: (state) => trackTileSvg(w, h, strip, state, lit),
       outline: chamferRect(16, 16, w, h, [12, 3.6, 12, 3.6]),
-      name: card.name,
+      name: displayName,
       glint: false,
       lift: 0,
       onPress: () => this._press(card),
@@ -275,10 +238,6 @@ export class TracksScreen extends MenuScreen<TracksData> {
     b.placeFace(x, y);
     this.add(b, lit);
     this._tiles.set(card.id, b);
-    if (this._pick && !card.ready) {
-      b.setDisabled(true);
-      b.alpha = 0.5;
-    }
 
     const res = this.L.textResolution;
     const pad = 16;
@@ -290,10 +249,10 @@ export class TracksScreen extends MenuScreen<TracksData> {
       pad + 7,
     );
     const draft = !card.ready
-      ? makeText('Draft', pad + w - 12, pad + h - strip / 2 - 6, { s: 12, w: 700, c: COLORS.amber, a: 'r' }, res)
+      ? makeText(tr('草稿', 'Draft'), pad + w - 12, pad + h - strip / 2 - 6, { s: 12, w: 700, c: COLORS.amber, a: 'r' }, res)
       : null;
     const name = makeText(
-      card.name || 'Untitled',
+      displayName,
       pad + 12,
       pad + h - strip / 2 - (this.k === 'd' ? 9 : 8),
       { f: 'b', s: this.k === 'd' ? 18 : 16, w: 900, max: w - 24 - (draft ? draft.width + 8 : 0) },
@@ -305,16 +264,12 @@ export class TracksScreen extends MenuScreen<TracksData> {
     if (draft) b.addChild(draft);
   }
 
-  /**
-   * New track: a dashed tile with a plus over its label, the pair centred, first in the grid. Draw your first track
-   * takes two lines so it fits a phone's narrow tile whole.
-   */
   private _newTile(x: number, y: number, w: number, h: number): void {
     const first = !this.data.cards.some((c) => !c.builtIn);
     const size = this.k === 'd' ? 40 : 34;
     const s = this.k === 'd' ? 18 : 15;
     const lh = 1.15;
-    const lines = first ? ['Draw your', 'first track'] : ['New track'];
+    const lines = first ? [tr('绘制首条', 'Draw your'), tr('专属赛道', 'first track')] : [tr('新建赛道', 'New track')];
     const gap = 14;
     const top = (h - size - gap - lines.length * s * lh) / 2;
     const b = new Button(this.host.kit, {
@@ -328,7 +283,6 @@ export class TracksScreen extends MenuScreen<TracksData> {
     b.placeFace(x, y);
     this.add(b, !this._focusId);
     this._artChild(b, iconSvg('plus', { size, color: COLORS.cyan, accent: COLORS.cyan }), (w - size) / 2, top);
-    // The tile's own text, not a button label: a label goes back to the middle of the plate on hover, over the plus.
     b.addChild(
       makeText(
         lines.join('\n'),
@@ -338,10 +292,9 @@ export class TracksScreen extends MenuScreen<TracksData> {
         this.L.textResolution,
       ),
     );
-    this.explain(b, 'New track', ['N']);
+    this.explain(b, tr('新建赛道', 'New track'), ['N']);
   }
 
-  /** Page turns, and which page this is. */
   private _pager(r: Rect, pages: number): void {
     this.begin();
 
@@ -350,8 +303,8 @@ export class TracksScreen extends MenuScreen<TracksData> {
       this._turn(1),
     );
 
-    prev.label = 'Previous page';
-    next.label = 'Next page';
+    prev.label = tr('上一页', 'Previous page');
+    next.label = tr('下一页', 'Next page');
     prev.setDisabled(this._page === 0);
     next.setDisabled(this._page >= pages - 1);
     this.inbox(
@@ -361,10 +314,6 @@ export class TracksScreen extends MenuScreen<TracksData> {
     );
   }
 
-  /**
-   * The shown track's pit board: its plan, name and where it's from, its length, lap and your best, then Race it, and
-   * Edit with Share, Duplicate and Delete under it; over the lobby, Pick.
-   */
   private _board(card: TrackCard, r: Rect): void {
     const { k } = this;
     const raceH = k === 'd' ? 60 : k === 'p' ? 52 : 48;
@@ -372,44 +321,49 @@ export class TracksScreen extends MenuScreen<TracksData> {
 
     this.trackBoard(card, r, {
       ...this._sub(card),
-      actionsH: this._pick ? raceH : raceH + 10 + toolH,
-      actions: (x, y, w) =>
-        this._pick ? this._pickButton(card, x, y, w, raceH) : this._actions(card, x, y, w, raceH, toolH),
+      actionsH: raceH + 10 + toolH,
+      actions: (x, y, w) => this._actions(card, x, y, w, raceH, toolH),
     });
   }
 
-  /** Under the name: who it's from, or that it's the original, or how it feels; a draft says what it needs. */
   private _sub(card: TrackCard): Pick<TrackBoard, 'sub' | 'subColor'> {
-    if (this._armedUntil > performance.now()) return { sub: 'Press again to delete it.', subColor: COLORS.danger };
-    if (!card.ready) return { sub: 'Draft: close its loop to race it.', subColor: COLORS.amber };
-    if (card.builtIn) return { sub: 'The original circuit' };
-    if (card.from) return { sub: `Shared by ${card.from}` };
+    if (this._armedUntil > performance.now())
+      return { sub: tr('再按一次删除按钮即可彻底移除。', 'Press again to delete it.'), subColor: COLORS.danger };
+    if (!card.ready)
+      return { sub: tr('草稿：在工坊闭合环线后即可开始竞速。', 'Draft: close its loop to race it.'), subColor: COLORS.amber };
+    if (card.builtIn) return { sub: tr('官方经典雨夜霓虹赛道', 'The original circuit') };
+    if (card.from) return { sub: tr(`来自 ${card.from} 的分享`, `Shared by ${card.from}`) };
 
-    return { sub: `${card.feel}, ${card.corners} ${card.corners === 1 ? 'corner' : 'corners'}` };
+    return {
+      sub: tr(
+        `${feelLabel(card.feel)} · ${card.corners} 个弯道`,
+        `${card.feel}, ${card.corners} ${card.corners === 1 ? 'corner' : 'corners'}`,
+      ),
+    };
   }
 
-  /** Over the lobby: Pick makes the shown track the party's. */
-  private _pickButton(card: TrackCard, x: number, y: number, w: number, h: number): void {
-    const pick = this.button('Pick', x, y, w, h, 'go', 'check', () => this.host.actions.selectTrack(card.id), true);
-
-    pick.setDisabled(!card.ready);
-    this.explain(pick, 'Race this track in the party');
-  }
-
-  /** Race it across the board, then Edit, and Share, Duplicate and Delete for your own tracks. */
   private _actions(card: TrackCard, x: number, y: number, w: number, raceH: number, toolH: number): void {
     const a = this.host.actions;
     const armed = this._armedUntil > performance.now();
-    const race = this.button('Race it', x, y, w, raceH, 'go', 'play', () => a.raceTrack(card.id, true), true);
+    const race = this.button(
+      tr('开始竞速', 'Race it'),
+      x,
+      y,
+      w,
+      raceH,
+      'go',
+      'play',
+      () => a.raceTrack(card.id, true),
+      true,
+    );
 
     race.setDisabled(!card.ready);
-    this.explain(race, 'Race three bots on it');
+    this.explain(race, tr('与 3 名 AI 车手同场竞速', 'Race three bots on it'));
 
     const ty = y + raceH + 10;
     const bw = toolH + leanShift(toolH, 12);
-    // Night Run has no tools, so its Edit a copy takes the row, as TrackLink's buttons fill theirs.
     const edit = this.button(
-      card.builtIn ? 'Edit a copy' : 'Edit',
+      card.builtIn ? tr('编辑副本', 'Edit a copy') : tr('编辑赛道', 'Edit'),
       x,
       ty,
       card.builtIn ? w : w - 3 * (bw + 10),
@@ -419,16 +373,20 @@ export class TracksScreen extends MenuScreen<TracksData> {
       () => a.editTrack(card.id),
     );
 
-    this.explain(edit, card.builtIn ? 'Edit a copy of Night Run' : 'Edit it', ['E']);
+    this.explain(
+      edit,
+      card.builtIn ? tr('基于官方赛道创建副本并编辑', 'Edit a copy of Night Run') : tr('进入工坊修改此赛道', 'Edit it'),
+      ['E'],
+    );
 
     if (card.builtIn) return;
 
     const tools: [IconName, string, string[], () => void, boolean, 'secondary' | 'danger'][] = [
-      ['share', 'Share a link to it', [], () => this._share(card), card.ready, 'secondary'],
-      ['copy', 'Duplicate it', [], () => a.duplicateTrack(card.id), true, 'secondary'],
+      ['share', tr('复制赛道分享链接', 'Share a link to it'), [], () => this._share(card), card.ready, 'secondary'],
+      ['copy', tr('复制副本', 'Duplicate it'), [], () => a.duplicateTrack(card.id), true, 'secondary'],
       [
         'trash',
-        armed ? 'Press again to delete' : 'Delete it',
+        armed ? tr('再按一次确认删除', 'Press again to delete') : tr('删除赛道', 'Delete it'),
         ['Del'],
         () => this._delete(card),
         true,
@@ -440,7 +398,12 @@ export class TracksScreen extends MenuScreen<TracksData> {
     tools.forEach(([icon, label, keys, fn, on, variant], i) => {
       const b = this.add(iconButton(this.host.kit, icon, toolH, variant, fn).placeFace(left + i * (bw + 10), ty));
 
-      b.label = icon === 'copy' ? 'Duplicate' : icon === 'trash' ? 'Delete' : 'Share';
+      b.label =
+        icon === 'copy'
+          ? tr('复制', 'Duplicate')
+          : icon === 'trash'
+            ? tr('删除', 'Delete')
+            : tr('分享', 'Share');
       b.setDisabled(!on);
       this.explain(b, label, keys);
     });
@@ -449,18 +412,15 @@ export class TracksScreen extends MenuScreen<TracksData> {
   private _press(card: TrackCard): void {
     const a = this.host.actions;
 
-    // A second press on the track already shown picks it over the lobby, or races it.
-    if (card.id === this._focusId && card.ready && (this._pick || card.selected)) {
-      if (this._pick) a.selectTrack(card.id);
-      else a.raceTrack(card.id, true);
-
+    if (card.id === this._focusId && card.ready && card.selected) {
+      a.raceTrack(card.id, true);
       return;
     }
 
     this._focusId = card.id;
     this._armedUntil = 0;
     this.host.kit.sound.play('pluck');
-    if (!this._pick) a.selectTrack(card.id);
+    a.selectTrack(card.id);
     this.rebuild();
     const b = this._tiles.get(card.id);
 
@@ -507,10 +467,15 @@ export class TracksScreen extends MenuScreen<TracksData> {
       .call(this.host.actions, card.id)
       .then((how) =>
         this.host.toast(
-          how === 'shared' ? { kind: 'shared' } : { kind: 'notice', text: 'Track link copied. Paste it to a friend.' },
+          how === 'shared'
+            ? { kind: 'shared' }
+            : {
+                kind: 'notice',
+                text: tr('赛道链接已复制，发给好友即可试跑！', 'Track link copied. Paste it to a friend.'),
+              },
         ),
       )
-      .catch(() => this.host.toast({ kind: 'notice', text: "Couldn't copy the link." }));
+      .catch(() => this.host.toast({ kind: 'notice', text: tr('无法复制链接。', "Couldn't copy the link.") }));
   }
 
   private _openNew(): void {
@@ -519,13 +484,11 @@ export class TracksScreen extends MenuScreen<TracksData> {
     this.rebuild();
   }
 
-  /** Paste reads the clipboard where the browser lets it, else opens a field to paste into. */
   private _pasteClipboard(): void {
     const read = navigator.clipboard?.readText?.bind(navigator.clipboard);
 
     if (!read) {
       this._openPaste();
-
       return;
     }
 
@@ -563,18 +526,16 @@ export class TracksScreen extends MenuScreen<TracksData> {
     this.begin(true);
     const backdrop = this.dim(0.7);
 
-    // A tap on the dimmed screen round the sheet closes it.
     backdrop.on('pointertap', () => void this.back());
     this.begin();
 
     if (this._sheet === 'new') {
       this.startsSheet({
-        title: 'New track',
-        note: 'Start from one of these. Shuffle rolls a random one.',
+        title: tr('新建赛道', 'New track'),
+        note: tr('选择基础模板开始绘制，或点击随机生成赛道。', 'Start from one of these. Shuffle rolls a random one.'),
         pick: (start) => {
           this._sheet = null;
           this.host.actions.newTrack(start);
-          // A full library keeps this screen up, with its toast: the sheet still goes.
           if (!this.destroyed) this.rebuild();
         },
         close: () => void this.back(),
@@ -591,11 +552,15 @@ export class TracksScreen extends MenuScreen<TracksData> {
     const p = this.panel(x, y, w, h, { accent: COLORS.cyan });
 
     p.sprite.eventMode = 'static';
-    this.title('Paste a track', p.c.x + 24, p.c.y + 22, k === 'd' ? 32 : 26);
-    this.text('A track link, or its code.', p.c.x + 24, p.c.y + 64, { s: 14, c: COLORS.mist });
+    this.title(tr('粘贴赛道', 'Paste a track'), p.c.x + 24, p.c.y + 22, k === 'd' ? 32 : 26);
+    this.text(tr('支持粘贴赛道分享链接或纯分享码。', 'A track link, or its code.'), p.c.x + 24, p.c.y + 64, {
+      s: 14,
+      c: COLORS.mist,
+    });
 
+    const placeholder = tr('在此粘贴赛道代码…', 'Paste here');
     const well = this.panel(p.c.x + 24, p.c.y + 92, w - 48, 52, { tone: 'well', chamfer: 10 });
-    const shown = this.text(this._paste || 'Paste here', well.c.x + 16, well.c.y + 16, {
+    const shown = this.text(this._paste || placeholder, well.c.x + 16, well.c.y + 16, {
       s: 18,
       w: 600,
       c: this._paste ? COLORS.white : COLORS.mist,
@@ -607,7 +572,7 @@ export class TracksScreen extends MenuScreen<TracksData> {
       capitalize: 'off',
       onChange: (v) => {
         this._paste = v;
-        shown.text = v || 'Paste here';
+        shown.text = v || placeholder;
         shown.style.fill = v ? COLORS.white : COLORS.mist;
       },
       onEnter: () => this._import(this._paste),
@@ -617,14 +582,22 @@ export class TracksScreen extends MenuScreen<TracksData> {
     well.sprite.eventMode = 'static';
     well.sprite.on('pointertap', () => field.focus());
     this.onDispose(() => field.destroy());
-    this.button('Cancel', p.c.x + 24, p.c.y + h - 72, (w - 64) / 2, 50, 'secondary', null, () => void this.back());
-    this.button('Add track', p.c.x + 40 + (w - 64) / 2, p.c.y + h - 72, (w - 64) / 2, 50, 'primary', 'plus', () =>
-      this._import(this._paste),
+    this.button(tr('取消', 'Cancel'), p.c.x + 24, p.c.y + h - 72, (w - 64) / 2, 50, 'secondary', null, () =>
+      void this.back(),
+    );
+    this.button(
+      tr('导入赛道', 'Add track'),
+      p.c.x + 40 + (w - 64) / 2,
+      p.c.y + h - 72,
+      (w - 64) / 2,
+      50,
+      'primary',
+      'plus',
+      () => this._import(this._paste),
     );
     field.focus();
   }
 
-  /** Art drawn into a tile as its child, at a point in the tile's own px. */
   private _artChild(parent: Container, art: SvgArt, x: number, y: number): Container {
     const prev = this.target;
 
@@ -646,7 +619,7 @@ export class TracksScreen extends MenuScreen<TracksData> {
       return;
     }
 
-    if ((e.key === 'Delete' || e.key === 'Backspace') && !this._pick) {
+    if (e.key === 'Delete' || e.key === 'Backspace') {
       const card = this._focused();
 
       if (card && !card.builtIn) {
@@ -656,7 +629,6 @@ export class TracksScreen extends MenuScreen<TracksData> {
     }
   };
 
-  /** The wheel turns pages, one a notch. */
   private readonly _onWheel = (e: WheelEvent): void => {
     const now = performance.now();
 
@@ -667,7 +639,7 @@ export class TracksScreen extends MenuScreen<TracksData> {
   };
 
   private readonly _onPaste = (e: ClipboardEvent): void => {
-    if (this._pick || e.target instanceof HTMLInputElement) return;
+    if (e.target instanceof HTMLInputElement) return;
 
     const text = e.clipboardData?.getData('text') ?? '';
 

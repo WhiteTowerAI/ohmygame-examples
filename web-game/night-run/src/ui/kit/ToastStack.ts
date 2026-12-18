@@ -1,32 +1,27 @@
 import { CanvasTextMetrics, Container, Rectangle, Sprite, Texture } from 'pixi.js';
 
+import { tr } from '../../i18n';
 import type { IconName } from '../art/icons';
 import type { ToastTone } from '../art/panels';
 import { toastSvg } from '../art/panels';
 import type { RacerColor } from '../art/tokens';
-import { COLORS, MOTION, RACERS } from '../art/tokens';
+import { COLORS, MOTION } from '../art/tokens';
 import type { Toast, UiCue } from '../contract';
 import { ArtSprite } from './ArtSprite';
 import type { UiKit } from './kit';
 import { Motion } from './Motion';
 import { fitText, makeText } from './text';
 
-/** The menu toasts: the game's, plus the share sheet's result, which only the UI knows about. */
 export type MenuToast = Toast | { kind: 'shared' };
 
-/** Where desktop toasts hang: a side of the box, or its middle, with the front toast's top edge at `top`. */
 export interface ToastHang {
   readonly side: 'left' | 'centre' | 'right';
   readonly top: number;
 }
 
-/** The screen showing, as far as its toasts care: the room it keeps clear for them. */
 export interface ToastScreen {
-  /** On a phone, the box y the front toast's bottom edge sits on, or null for the layout's own band */
   toastBottom(): number | null;
-  /** On desktop, where the toasts hang */
   toastHang(): ToastHang;
-  /** On a phone held sideways, the side of the box the toasts keep to */
   toastSide(): 'left' | 'right';
 }
 
@@ -35,9 +30,7 @@ interface Item {
   readonly node: Container;
   readonly motion: Motion;
   leaving: boolean;
-  /** Its time is running: it reached the front of the queue */
   shown: boolean;
-  /** performance.now() its time started, and when it runs out */
   shownAt: number;
   endsAt: number;
   timer: ReturnType<Motion['delay']> | null;
@@ -46,7 +39,6 @@ interface Item {
 interface ToastLook {
   readonly tone: ToastTone;
   readonly text: string;
-  /** A second line under the text, in mist */
   readonly sub?: string;
   readonly color?: RacerColor;
   readonly icon?: IconName;
@@ -54,7 +46,6 @@ interface ToastLook {
   readonly pitch: number;
 }
 
-/** Where a toast sits: its face's bottom-centre in box px, its scale and alpha. */
 interface Place {
   readonly x: number;
   readonly y: number;
@@ -63,41 +54,20 @@ interface Place {
 }
 
 const STAY_S = 3.2;
-/** A toast with another waiting behind it gives way after this long */
 const HURRY_S = 1.6;
-/** Toasts queued behind the one showing; the oldest waiting one drops out past this */
 const QUEUE_MAX = 3;
-/** How far each waiting toast peeks out above the one in front, how much smaller and fainter it is */
 const PEEK_Y = 7;
 const PEEK_SCALE = 0.05;
 const PEEK_ALPHA = [1, 0.8, 0.5, 0];
 
-/** What a toast says and how it looks. */
 function lookOf(toast: MenuToast, wide: boolean): ToastLook {
   switch (toast.kind) {
-    case 'joined':
-      return {
-        tone: 'join',
-        text: `${toast.name} joined the party`,
-        color: RACERS[toast.car],
-        cue: 'pluck',
-        pitch: 1.25,
-      };
-    case 'left':
-      return { tone: 'leave', text: `${toast.name} left the party`, cue: 'pluck', pitch: 0.8 };
-    case 'colorReassigned':
-      return {
-        tone: 'info',
-        text: `${RACERS[toast.from].name} was taken, so you're ${RACERS[toast.to].name.toLowerCase()}`,
-        color: RACERS[toast.to],
-        icon: 'driver',
-        cue: 'pluck',
-        pitch: 1,
-      };
     case 'linkCopied':
       return {
         tone: 'info',
-        text: wide ? 'Invite link copied. Paste it to your friends.' : 'Link copied',
+        text: wide
+          ? tr('赛道分享链接已复制，快发给好友吧！', 'Track link copied. Paste it to your friends.')
+          : tr('链接已复制', 'Link copied'),
         icon: 'copy',
         cue: 'pluck',
         pitch: 1.12,
@@ -105,8 +75,8 @@ function lookOf(toast: MenuToast, wide: boolean): ToastLook {
     case 'shared':
       return {
         tone: 'info',
-        text: 'Shared',
-        sub: 'Keep this page open while your friends join.',
+        text: tr('赛道已分享', 'Shared'),
+        sub: tr('好友打开链接即可直接试跑你的赛道。', 'Friends can open the link to race your track.'),
         icon: 'share',
         cue: 'pluck',
         pitch: 1.12,
@@ -116,22 +86,12 @@ function lookOf(toast: MenuToast, wide: boolean): ToastLook {
   }
 }
 
-/**
- * The menu toasts, one at a time, so a burst of them never covers more of a screen than one does. The one in front
- * slides in with its icon cell punching, stays 3.2 s and whips out; the rest queue behind it as smaller, fainter cards
- * peeking out past it, and while one waits the front gives way after 1.6 s. On desktop the queue hangs near the top
- * edge where the screen leaves room, and the waiting cards peek out below; on a phone it sits on a band the screen
- * keeps clear, and they peek out above. A resize redraws them for the new layout. In a race the HUD shows toasts
- * instead.
- */
 export class ToastStack {
   public readonly container = new Container();
   private readonly _kit: UiKit;
   private readonly _screen: () => ToastScreen | null;
-  /** Oldest first */
   private readonly _items: Item[] = [];
 
-  /** `screen` is the screen showing, which says where its toasts go. */
   constructor(kit: UiKit, screen: () => ToastScreen | null) {
     this._kit = kit;
     this._screen = screen;
@@ -166,7 +126,6 @@ export class ToastStack {
     } else this._toFront(item, true);
   }
 
-  /** Redraws every toast for the layout and puts it where the layout wants it (after a resize or rotation). */
   public relayout(): void {
     for (const item of this._live()) {
       item.motion.stop(item.node, item.node.scale);
@@ -175,7 +134,6 @@ export class ToastStack {
     this._restack(false);
   }
 
-  /** The screen changed: the toasts move to the band the new screen keeps for them. */
   public restack(): void {
     this._restack(true);
   }
@@ -200,14 +158,12 @@ export class ToastStack {
     item.timer = item.motion.delay(seconds, () => this._leave(item));
   }
 
-  /** `item` comes to the front: its time starts and its icon cell punches. */
   private _toFront(item: Item, entering: boolean): void {
     this._start(item, this._live().some((i) => !i.shown && i !== item) ? HURRY_S : STAY_S);
     this._restack(true, entering ? item : null);
     this._punchCell(item);
   }
 
-  /** Something waits behind the front toast: it gives way once it has shown for {@link HURRY_S}. */
   private _hurry(front: Item): void {
     const now = performance.now();
     const left = Math.max(0, HURRY_S - (now - front.shownAt) / 1000);
@@ -218,7 +174,6 @@ export class ToastStack {
     front.timer = front.motion.delay(left, () => this._leave(front));
   }
 
-  /** Draws the toast's plate and words into its node, its pivot at the face's bottom-centre. */
   private _paint(item: Item): void {
     const L = this._kit.layout;
     const look = lookOf(item.toast, L.kind === 'd');
@@ -233,7 +188,6 @@ export class ToastStack {
     let lines = 1;
     let line = size;
 
-    // Too long for one line: two smaller lines rather than an ellipsis, unless even two won't hold it
     if (text.width > max && !look.sub) {
       text.destroy();
       line = Math.round((size - 2) * 1.15);
@@ -282,10 +236,6 @@ export class ToastStack {
     return { w: 256, h: 46 + tall };
   }
 
-  /**
-   * Where every live toast goes, back to front. A waiting card's far edge peeks out {@link PEEK_Y} per place past the
-   * front one's (its bottom on desktop, its top on a phone), and a taller one never pokes out at the near edge.
-   */
   private _places(): [Item, Place][] {
     const L = this._kit.layout;
     const live = this._live();
@@ -315,15 +265,12 @@ export class ToastStack {
     return out;
   }
 
-  /** Which way a toast comes in from and goes out to: the edge its queue hangs from, up on desktop, down on a phone. */
   private get _edge(): number {
     return this._kit.layout.kind === 'd' ? -1 : 1;
   }
 
-  /** Moves every live toast to its place; `entering` slides in from the queue's edge. */
   private _restack(animate: boolean, entering: Item | null = null): void {
     for (const [item, at] of this._places()) {
-      // Back to front, so the toast in front draws on top.
       this.container.addChild(item.node);
       if (item === entering) this._enter(item, at);
       else this._move(item, at, animate);
@@ -361,7 +308,6 @@ export class ToastStack {
     m.fromTo(node, { y: at.y + 30 * this._edge, alpha: 0 }, { y: at.y, alpha: at.alpha, ...MOTION.slot });
   }
 
-  /** The icon cell punches: a crop of the toast's own cell scaled from 1.35 about its centre. */
   private _punchCell(item: Item): void {
     const plate = item.node.children[0];
 
@@ -391,7 +337,6 @@ export class ToastStack {
     });
   }
 
-  /** Whips a toast out toward its queue's edge; the next one waiting comes forward. */
   private _leave(item: Item): void {
     if (item.leaving) return;
     item.leaving = true;

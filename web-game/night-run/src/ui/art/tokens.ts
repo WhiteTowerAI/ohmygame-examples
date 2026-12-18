@@ -80,10 +80,12 @@ export const RACERS: readonly RacerColor[] = [
 
 /** The font families pixi Text uses; load them before the first Text is made. */
 export const FONTS = {
-  /** The board voice: numbers, places, times, callouts. Condensed, upright, signage. */
-  board: '"Big Shoulders Display", "Arial Narrow", sans-serif',
-  /** The driver voice: buttons, names, labels, body. Chunky, leans forward in italic. */
-  driver: 'Kanit, "Segoe UI", sans-serif',
+  /** The board voice: numbers, places, times, callouts. Condensed, upright, signage, with CJK sans fallback. */
+  board:
+    '"Big Shoulders Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Arial Narrow", sans-serif',
+  /** The driver voice: buttons, names, labels, body. Chunky, leans forward in italic, with CJK sans fallback. */
+  driver:
+    'Kanit, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", sans-serif',
   /** The stylesheet that loads every weight the UI uses, served from this site's `public/fonts/`. */
   url: `${import.meta.env.BASE_URL}fonts/fonts.css`,
 } as const;

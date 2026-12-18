@@ -1,19 +1,14 @@
 import type { Text } from 'pixi.js';
 import { Container, Sprite } from 'pixi.js';
 
+import { tr } from '../../i18n';
 import type { HudFrame } from '../contract';
 import { DigitReadout } from './DigitReadout';
 import type { HudScene, HudServices } from './scene';
 import { atFace, faceOf } from './sprites';
 import { AMBER, BOARD_700, hudText, LABEL, MIST, place, resize, WHITE } from './text';
 
-/**
- * The timing plate, top right on desktop and portrait (beside the place in landscape): the lap counter, the race time,
- * the current lap's time (desktop) and your best lap, with a gold star by the best for the lap after a record. The
- * counter punches on each lap and turns amber on the final lap.
- */
 export class TimingPlate extends Container {
-  /** Where the plate's face sits, in box px, for the parts placed beside it */
   public readonly face = { x: 0, y: 0, w: 0, h: 0 };
   private readonly _plate = new Sprite();
   private readonly _lapLabel: Text;
@@ -40,11 +35,11 @@ export class TimingPlate extends Container {
   constructor(services: HudServices) {
     super();
     this._services = services;
-    this._lapLabel = hudText(LABEL, 13, MIST, 'Lap');
-    this._raceLabel = hudText(LABEL, 13, MIST, 'Race');
-    this._lapTimeLabel = hudText(LABEL, 13, MIST, 'Lap');
-    this._bestLabel = hudText(LABEL, 13, MIST, 'Best');
-    this._bestWord = hudText(BOARD_700, 16, WHITE, 'Best');
+    this._lapLabel = hudText(LABEL, 13, MIST, tr('圈数', 'Lap'));
+    this._raceLabel = hudText(LABEL, 13, MIST, tr('总用时', 'Race'));
+    this._lapTimeLabel = hudText(LABEL, 13, MIST, tr('本圈', 'Lap'));
+    this._bestLabel = hudText(LABEL, 13, MIST, tr('最快', 'Best'));
+    this._bestWord = hudText(BOARD_700, 16, WHITE, tr('最快', 'Best'));
     this._bestWord.alpha = 0.8;
     this._lapTime.tint = MIST;
     this._star.visible = false;
@@ -71,6 +66,12 @@ export class TimingPlate extends Container {
     const f = faceOf(art);
     const x = kind === 'landscape' ? box.safe.left + 120 : box.width - box.safe.right - spec.plateW;
     const y = box.safe.top;
+
+    this._lapLabel.text = tr('圈数', 'Lap');
+    this._raceLabel.text = tr('总用时', 'Race');
+    this._lapTimeLabel.text = tr('本圈', 'Lap');
+    this._bestLabel.text = tr('最快', 'Best');
+    this._bestWord.text = tr('最快', 'Best');
 
     this._desktop = kind === 'desktop';
     this.face.x = x;
@@ -135,7 +136,6 @@ export class TimingPlate extends Container {
     this._bestShown = -1;
   }
 
-  /** Per frame: the counter and the clocks */
   public update(frame: HudFrame): void {
     if (frame.lap !== this._lap || frame.laps !== this._laps) {
       this._lap = frame.lap;
@@ -155,26 +155,22 @@ export class TimingPlate extends Container {
     }
   }
 
-  /** The counter punches from 1.3x; amber from the final lap on */
   public punchLap(final: boolean): void {
     this.setFinal(final);
     this._services.motion.punch(this._counterBox, 1.3);
   }
 
-  /** Amber counter on the final lap */
   public setFinal(final: boolean): void {
     if (final === this._final) return;
     this._final = final;
     this._counter.tint = final ? AMBER : WHITE;
   }
 
-  /** The gold star by the best lap, after a record, until the next lap */
   public showStar(on: boolean): void {
     if (on && !this._star.visible) this._services.motion.punch(this._star, 1.8, 0, this._star.scale.x);
     this._star.visible = on;
   }
 
-  /** Back to a race's start: white counter, no star */
   public reset(): void {
     this.setFinal(false);
     this._star.visible = false;

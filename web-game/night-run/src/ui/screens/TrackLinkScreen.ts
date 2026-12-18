@@ -1,16 +1,10 @@
+import { feelLabel, tr } from '../../i18n';
 import { leanShift } from '../art/svg';
 import type { Screen } from '../contract';
 import { MenuScreen } from './MenuScreen';
 
 type LinkData = Extract<Screen, { id: 'trackLink' }>;
 
-/**
- * A shared track's link, landed on: who shared it, then its pit board as My tracks shows it (its plan, name, length,
- * lap and your best, with its buttons on it; side by side on a phone held sideways) over the attract race already
- * running on it. Race it keeps it in My tracks "from" whoever shared
- * it and races it; Edit a copy keeps it and opens the editor (Edit, once it's in My tracks, opens that one); Save keeps
- * it; back is Not now, to the title.
- */
 export class TrackLinkScreen extends MenuScreen<LinkData> {
   public override back(): boolean {
     this.host.kit.sound.play('back');
@@ -36,21 +30,29 @@ export class TrackLinkScreen extends MenuScreen<LinkData> {
     this.begin();
     const back = this.iconBtn('back', S.l, S.t, 44, 'secondary', () => void this.back());
 
-    this.explain(back, 'Not now', ['Esc']);
-    this.text(from ? `${from} shared a track` : 'A shared track', tx, S.t + 2, {
-      f: 'b',
-      s: k === 'd' ? 40 : 28,
-      w: 900,
-      max: W - S.r - tx,
-    });
+    this.explain(back, tr('暂不', 'Not now'), ['Esc']);
+    this.text(
+      from ? tr(`${from} 分享了一条赛道`, `${from} shared a track`) : tr('分享的赛道', 'A shared track'),
+      tx,
+      S.t + 2,
+      {
+        f: 'b',
+        s: k === 'd' ? 40 : 28,
+        w: 900,
+        max: W - S.r - tx,
+      },
+    );
 
     const raceH = k === 'd' ? 60 : 52;
     const rowH = k === 'd' ? 48 : 44;
     const gap = k === 'l' ? 8 : 10;
     const top = S.t + (k === 'd' ? 68 : 56);
     const sub = card.builtIn
-      ? 'The original circuit'
-      : `${card.feel}, ${card.corners} ${card.corners === 1 ? 'corner' : 'corners'}`;
+      ? tr('官方经典雨夜霓虹赛道', 'The original circuit')
+      : tr(
+          `${feelLabel(card.feel)} · ${card.corners} 个弯道`,
+          `${card.feel}, ${card.corners} ${card.corners === 1 ? 'corner' : 'corners'}`,
+        );
 
     this.begin();
     this.trackBoard(
@@ -65,7 +67,6 @@ export class TrackLinkScreen extends MenuScreen<LinkData> {
     );
   }
 
-  /** Race it, then Edit a copy (Edit once it's in My tracks) and Save side by side under it. */
   private _buttons(x: number, y: number, w: number, raceH: number, rowH: number, gap: number): void {
     const { card, saved } = this.data;
     const a = this.host.actions;
@@ -73,7 +74,7 @@ export class TrackLinkScreen extends MenuScreen<LinkData> {
     const half = (w - gap) / 2;
 
     this.button(
-      'Race it',
+      tr('开始竞速', 'Race it'),
       x,
       y,
       w,
@@ -87,9 +88,8 @@ export class TrackLinkScreen extends MenuScreen<LinkData> {
       },
       true,
     );
-    // A track already in My tracks opens there; any other is kept as a copy first.
     this.button(
-      saved && !card.builtIn ? 'Edit' : 'Edit a copy',
+      saved && !card.builtIn ? tr('编辑赛道', 'Edit') : tr('编辑副本', 'Edit a copy'),
       x,
       y + raceH + gap,
       half,
@@ -104,7 +104,7 @@ export class TrackLinkScreen extends MenuScreen<LinkData> {
     );
 
     const save = this.button(
-      saved ? 'Saved' : 'Save',
+      saved ? tr('已收藏', 'Saved') : tr('收藏赛道', 'Save'),
       x + half + gap,
       y + raceH + gap,
       half,
@@ -112,7 +112,7 @@ export class TrackLinkScreen extends MenuScreen<LinkData> {
       'secondary',
       saved ? 'check' : 'plus',
       () => {
-        if (keep()) this.host.toast({ kind: 'notice', text: 'Saved to My tracks.' });
+        if (keep()) this.host.toast({ kind: 'notice', text: tr('已保存到赛道工坊。', 'Saved to My tracks.') });
       },
     );
 

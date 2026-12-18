@@ -1,20 +1,7 @@
-/**
- * The track editor: one board, one path, no tools to pick. What a press does depends on where
- * it lands; the start line places and hops itself; an open road's two ends pulse until the player draws the loop
- * closed, and only a closed loop with a start can be raced or shared; every change is saved as it's made and is one
- * undo step, and the history survives a test drive and a reload.
- *
- * Round the board sit back and the name, six icon tools, Drive alone and Race it, and, while the track can't be raced,
- * one line saying why with its one-press fix when there is one. A press that does nothing says so in a bubble on the
- * board; on a desktop each control names its key when the mouse is over it. The board is one long-lived view: the
- * controls round it rebuild as the track changes, the board only redraws. Keys come through one capture-phase listener
- * that stands aside for text fields and sheets, so typing a name is never a shortcut; the game's own key handlers see
- * each key it used as already handled.
- */
-
 import type { Text } from 'pixi.js';
 import { CanvasTextMetrics, Container, Rectangle } from 'pixi.js';
 
+import { tr } from '../../i18n';
 import { TRACK_NAME_LENGTH } from '../../track/code';
 import type { BoardCell, DocStatus, Rot, StartFix, TemplateName, TrackDoc } from '../../track/doc';
 import {
@@ -58,38 +45,39 @@ import { Strokes } from './Strokes';
 type EditorData = Extract<Screen, { id: 'editor' }>;
 type Sheet = 'more' | 'rename' | 'shortcuts' | null;
 
-/** Keyboard laying is capped at this many cells a second however fast the key repeats. */
 const KEY_CELLS_PER_S = 12;
-/** A gamepad's d-pad repeats after this, then this often. */
 const PAD_DELAY_MS = 200;
 const PAD_EVERY_MS = 80;
-/** Controls' PAD bits the editor reads. */
 const PAD = { confirm: 1, back: 2, x: 4, y: 8, select: 16, start: 32, up: 64, down: 128, left: 256, right: 512 };
 const ARROWS: Readonly<Record<string, number>> = { ArrowRight: 0, ArrowDown: 1, ArrowLeft: 2, ArrowUp: 3 };
 
-/** Why a track can't be raced yet, beside Race it. */
-const REASON: Readonly<Record<Exclude<DocStatus, 'ready'>, string>> = {
-  empty: 'Draw a loop',
-  open: 'Close the loop',
-  noStart: 'Needs 3 straight pieces at the start',
-};
+function reasonCopy(s: Exclude<DocStatus, 'ready'>): string {
+  switch (s) {
+    case 'empty':
+      return tr('请先绘制闭合赛道', 'Draw a loop');
+    case 'open':
+      return tr('请连接赛道两端形成闭环', 'Close the loop');
+    case 'noStart':
+      return tr('发车区需要连续 3 格直道', 'Needs 3 straight pieces at the start');
+  }
+}
 
-/** Shortcuts, as the sheet lists them. */
-const SHORTCUTS: readonly (readonly [string, string])[] = [
-  ['Drag', 'Draw, extend, reshape, move the start'],
-  ['Right-drag', 'Erase'],
-  ['Shift+click', 'Route from the glowing end'],
-  ['Arrows, Space', 'Move the cursor, pen down and up'],
-  ['Z, Shift+Z', 'Undo, redo (Ctrl or Cmd too)'],
-  ['F, Shift+F', 'Reverse, move the start to the cursor'],
-  ['G, M', 'Shuffle, mirror'],
-  ['Alt+arrows', 'Move the whole track'],
-  ['N, S', 'Rename, share'],
-  ['T, R', 'Drive alone, race three bots'],
-  ['Backspace, X', 'Erase at the cursor'],
-];
+function shortcutsList(): readonly (readonly [string, string])[] {
+  return [
+    [tr('左键拖拽', 'Drag'), tr('绘制、延伸、改道与移动发车线', 'Draw, extend, reshape, move the start')],
+    [tr('右键拖拽', 'Right-drag'), tr('擦除路面', 'Erase')],
+    ['Shift + Click', tr('从发光端点自动连线', 'Route from the glowing end')],
+    [tr('方向键 / Space', 'Arrows, Space'), tr('移动光标、落笔/抬笔', 'Move the cursor, pen down and up')],
+    ['Z / Shift+Z', tr('撤销 / 重做（支持 Ctrl/Cmd）', 'Undo, redo (Ctrl or Cmd too)')],
+    ['F / Shift+F', tr('反转赛道方向 / 移动发车线至光标', 'Reverse, move the start to the cursor')],
+    ['G / M', tr('随机生成 / 水平镜像', 'Shuffle, mirror')],
+    ['Alt + Arrows', tr('整体平移赛道', 'Move the whole track')],
+    ['N / S', tr('重命名 / 分享赛道链接', 'Rename, share')],
+    ['T / R', tr('单人试跑 / 与 3 名 AI 竞速', 'Drive alone, race three bots')],
+    ['Backspace / X', tr('擦除光标所在格', 'Erase at the cursor')],
+  ];
+}
 
-/** A box in screen px. */
 interface Rect {
   readonly x: number;
   readonly y: number;
@@ -97,24 +85,16 @@ interface Rect {
   readonly h: number;
 }
 
-/** Where everything goes in one layout. */
 interface Frame {
   readonly board: { readonly x: number; readonly y: number; readonly cell: number; readonly turned: boolean };
-  /** Back and the name. */
   readonly head: Rect;
-  /** The icon tools, `cols` a row, each `h` tall and `gap` under the last. */
   readonly tools: Rect & { readonly cols: number; readonly gap: number };
-  /**
-   * The reason a track can't be raced: on a tall phone its row, which a fix shares; elsewhere only its left and width,
-   * since it sits just over the fix or Drive alone.
-   */
   readonly reason: Rect;
   readonly fix: Rect;
   readonly drive: Rect;
   readonly race: Rect;
 }
 
-/** One icon tool: what it's called, its keys for the tooltip, what it does and whether it can now. */
 interface Tool {
   readonly icon: IconName;
   readonly label: string;
@@ -122,13 +102,10 @@ interface Tool {
   readonly fn: () => void;
   readonly on: boolean;
   readonly lit?: boolean;
-  /** Pressed while it can't: say why. */
   readonly explain?: boolean;
-  /** What the tooltip calls it, when not its label. */
   readonly tip?: string;
 }
 
-/** The editor screen. */
 export class EditorScreen extends MenuScreen<EditorData> {
   private _entry: LibraryEntry;
   private _doc: TrackDoc;
@@ -148,7 +125,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
   private _activeEnd: 'head' | 'tail' = 'head';
   private _hover: BoardCell = -1;
   private _shift = false;
-  /** Whether the track holds nothing the player drew: a new track's starting point, or a Shuffle rolled on one. */
   private _fresh: boolean;
   private _keyAt = 0;
   private _padHeld = 0;
@@ -174,7 +150,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
     setActiveEditor(this);
   }
 
-  /** The document as it stands, for the test hook. */
   public get doc(): TrackDoc {
     return this._doc;
   }
@@ -183,7 +158,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
     return this._status;
   }
 
-  /** The track's code once it's one, else ''. */
   public get code(): string {
     return this._entry.code ?? '';
   }
@@ -196,19 +170,16 @@ export class EditorScreen extends MenuScreen<EditorData> {
     return this._name;
   }
 
-  /** Why the track can't be raced, as it shows beside Race it; '' once it can. */
   public get reason(): string {
-    return this._status === 'ready' ? '' : REASON[this._status];
+    return this._status === 'ready' ? '' : reasonCopy(this._status);
   }
 
-  /** What the board shows a harness: the loupe, the last bubble and the refusals so far. */
   public get boardState(): { loupe: boolean; bubble: string; refusals: { cross: number; edge: number } } {
     const b = this._board;
 
     return { loupe: b.loupeShown, bubble: b.lastBubble, refusals: { ...b.refusals } };
   }
 
-  /** CSS px of a board cell's centre, for harnesses. */
   public cellToClient(bx: number, by: number): { x: number; y: number } {
     const box = this._board.cellCentre(cellAt(bx, by));
     const g = this._board.toGlobal(box);
@@ -216,7 +187,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
     return { x: g.x, y: g.y };
   }
 
-  /** The board cell under a CSS px point, or null. */
   public clientToCell(x: number, y: number): { bx: number; by: number } | null {
     const local = this._board.toLocal({ x, y });
 
@@ -227,7 +197,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
     return { bx: cellX(cell), by: cellY(cell) };
   }
 
-  /** The game showed the editor again: only another track (or a trail from a drive) changes it. */
   public override update(data: EditorData): void {
     const prev = this.data;
 
@@ -246,7 +215,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
     }
   }
 
-  /** A turned phone lays the board out afresh: a stroke under way goes, since its cells were the old layout's. */
   public override relayout(): void {
     if (this._strokes.active || this._board.pressing) this._cancelStroke();
 
@@ -267,17 +235,14 @@ export class EditorScreen extends MenuScreen<EditorData> {
     return super.exit();
   }
 
-  /** Esc or B: a stroke goes, then a sheet closes, then the editor goes back to the library. */
   public override back(): boolean {
     if (this._strokes.active) {
       this._cancelStroke();
-
       return true;
     }
 
     if (this._sheet) {
       this._closeSheet(false);
-
       return true;
     }
 
@@ -290,12 +255,10 @@ export class EditorScreen extends MenuScreen<EditorData> {
     return true;
   }
 
-  /** Printable keys reach the editor through its own listener; the shell's never fires a shortcut twice. */
   public override key(): boolean {
     return false;
   }
 
-  /** The gamepad: the d-pad moves the cursor with repeat, A pen, B back, X undo, Y redo, Start races, Back drives. */
   public pad(held: number, pressed: number): boolean {
     if (this._sheet) return false;
 
@@ -353,12 +316,10 @@ export class EditorScreen extends MenuScreen<EditorData> {
     this._render();
   }
 
-  /** A tall phone's toasts sit over the board's top edge, clear of the controls under it. */
   public override toastBottom(): number | null {
     return this.k === 'p' ? this._board.box.y + 62 : null;
   }
 
-  /** Keys or a pad took over: the board has the focus, its cursor showing; a pointer hides the cursor again. */
   public override inputChanged(): void {
     if (this.host.kit.keys && !this._sheet) {
       if (!this._boardFocus && !this.focus.current) this._enterBoard();
@@ -384,12 +345,14 @@ export class EditorScreen extends MenuScreen<EditorData> {
     this._board.setTrail(this.data.trail);
   }
 
-  // -- The board's input and the strokes --
-
   private readonly _feedback: StrokeFeedback = {
     refuse: (cell, why) => {
       this.host.kit.sound.play('error');
-      this._board.refuse(cell, why, why === 'edge' ? 'Edge of the board.' : "Roads can't cross.");
+      this._board.refuse(
+        cell,
+        why,
+        why === 'edge' ? tr('已达画布边缘。', 'Edge of the board.') : tr('赛道不能交叉。', "Roads can't cross."),
+      );
     },
     laid: (count, length) => {
       for (let i = 0; i < Math.min(count, 3); i++) this.host.kit.sound.play('tick', 1 + Math.min(40, length) * 0.02);
@@ -408,7 +371,11 @@ export class EditorScreen extends MenuScreen<EditorData> {
     },
     showDirection: () => {
       this._board.runLight();
-      this._board.bubble('The race runs this way. Reverse flips it.', this._doc.path[this._doc.finish], 'info');
+      this._board.bubble(
+        tr('赛车沿此方向发车；点击反向按钮可调转。', 'The race runs this way. Reverse flips it.'),
+        this._doc.path[this._doc.finish],
+        'info',
+      );
     },
   };
 
@@ -418,7 +385,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
 
       this._shift = o.shift;
 
-      // Shift+click on grass with an open road: route there from the glowing end.
       if (o.shift && !o.touch && this._routeTo(cell, true)) return;
 
       const erase = o.erase || this._erase;
@@ -483,12 +449,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
     if (commit.kind === 'start') this._board.punchStart();
   }
 
-  /**
-   * A committed change: one undo step, saved at once.
-   * @param doc - The new document.
-   * @param name - A new name, for a rename.
-   * @param reshaped - A reroute: the start line may have hopped.
-   */
   private _commit(doc: TrackDoc, name = this._name, reshaped = false): void {
     const before = this._doc;
     const wasClosed = before.closed;
@@ -513,11 +473,9 @@ export class EditorScreen extends MenuScreen<EditorData> {
         this._board.runLight(COLORS.cyan);
         this._board.punchStart();
       });
-      // The loop is a track: Race it lights up and catches the light.
       if (this._status === 'ready') this.motion.delay(0.35, () => this._race?.sweep());
     }
 
-    // A reshape took the start line's cell, or its straights: it hopped.
     if (
       reshaped &&
       wasClosed &&
@@ -528,13 +486,12 @@ export class EditorScreen extends MenuScreen<EditorData> {
     ) {
       sound.play('pluck');
       this.motion.delay(0.05, () => this._board.punchStart());
-      this.host.toast({ kind: 'notice', text: 'Start line moved.' });
+      this.host.toast({ kind: 'notice', text: tr('发车线位置已自动移至合适直道。', 'Start line moved.') });
     }
 
     this.rebuild();
   }
 
-  /** Keeps the library's copy in step with the document. */
   private _save(): void {
     const place = placement(this._doc);
     const rot: Rot = this._doc.closed && this._doc.finish >= 0 ? place.rot : this._entry.rot;
@@ -543,7 +500,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
     this.host.actions.saveTrack(this._entry);
   }
 
-  /** The status and the start fix, after any change. */
   private _recompute(): void {
     this._status = status(this._doc);
     this._fix = this._status === 'noStart' ? startFix(this._doc) : null;
@@ -561,8 +517,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
       ready: this._status === 'ready' && !stroke,
     });
   }
-
-  // -- Actions --
 
   private _undo(): void {
     if (this._strokes.active) this._cancelStroke();
@@ -621,7 +575,7 @@ export class EditorScreen extends MenuScreen<EditorData> {
     if (next) this._commit(next);
     else {
       this.host.kit.sound.play('error');
-      this._board.refuse(-1, 'edge', 'Edge of the board.');
+      this._board.refuse(-1, 'edge', tr('已达画布边缘。', 'Edge of the board.'));
     }
   }
 
@@ -632,7 +586,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
 
     if (this._keeps()) {
       this._startNew('shuffle');
-
       return;
     }
 
@@ -645,32 +598,28 @@ export class EditorScreen extends MenuScreen<EditorData> {
 
     if (this._keeps()) {
       this._startNew(name);
-
       return;
     }
 
     this._commit(template(name));
     this._fresh = true;
-    // Starting over onto the same track changes nothing, but the sheet still goes.
     this.rebuild();
   }
 
-  /**
-   * Whether starting over or a Shuffle makes a new track rather than replacing this one: it has road the player drew,
-   * which undo alone would keep only as long as the tab.
-   */
   private _keeps(): boolean {
     return !this._fresh && this._doc.path.length > 0;
   }
 
-  /** A new track in the library from a starting point; this one stays as it is. */
   private _startNew(start: NewTrack): void {
     const kept = this._entry;
 
     this.host.actions.newTrack(start);
 
     if (!this.destroyed && this._entry.id !== kept.id) {
-      this.host.toast({ kind: 'notice', text: `New track started. ${kept.name} is still in My tracks.` });
+      this.host.toast({
+        kind: 'notice',
+        text: tr(`已新建赛道，「${kept.name}」已保留在赛道工坊。`, `New track started. ${kept.name} is still in My tracks.`),
+      });
     }
   }
 
@@ -684,12 +633,10 @@ export class EditorScreen extends MenuScreen<EditorData> {
     this._commit(reroute(this._doc, fix.from, fix.cells, fix.to, fix.longer), this._name, true);
   }
 
-  /** Race it (with three bots) or drive it alone, once the track is one. */
   private _raceIt(bots: boolean): void {
     if (this._strokes.active) this._cancelStroke();
     if (this._status !== 'ready') {
       this._notReady();
-
       return;
     }
 
@@ -697,7 +644,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
     this.host.actions.raceTrack(this._entry.id, bots);
   }
 
-  /** Something only a finished track can do was pressed: the reason shakes, and an open road's ends pulse. */
   private _notReady(): void {
     const reason = this._reasonNode;
 
@@ -709,7 +655,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
   private _share(): void {
     if (this._status !== 'ready') {
       this._notReady();
-
       return;
     }
 
@@ -721,13 +666,17 @@ export class EditorScreen extends MenuScreen<EditorData> {
       .call(this.host.actions, this._entry.id)
       .then((how) =>
         this.host.toast(
-          how === 'shared' ? { kind: 'shared' } : { kind: 'notice', text: 'Track link copied. Paste it to a friend.' },
+          how === 'shared'
+            ? { kind: 'shared' }
+            : {
+                kind: 'notice',
+                text: tr('赛道链接已复制，发给好友即可试跑！', 'Track link copied. Paste it to a friend.'),
+              },
         ),
       )
-      .catch(() => this.host.toast({ kind: 'notice', text: "Couldn't copy the link." }));
+      .catch(() => this.host.toast({ kind: 'notice', text: tr('无法复制链接。', "Couldn't copy the link.") }));
   }
 
-  /** The cells Shift+click would lay from the active end to a grass cell: a straight, or an L either way round. */
   private _route(cell: BoardCell): { end: 'head' | 'tail'; cells: readonly BoardCell[] } | null {
     const doc = this._doc;
 
@@ -739,7 +688,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
     return cells ? { end, cells } : null;
   }
 
-  /** Shift+click: route from the active end to a grass cell. */
   private _routeTo(cell: BoardCell, commit: boolean): boolean {
     const route = this._route(cell);
 
@@ -756,7 +704,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
     return true;
   }
 
-  /** Holding Shift over grass shows where Shift+click would route. */
   private _updateHover(): void {
     const route = this._shift ? this._route(this._hover) : null;
     const doc = this._doc;
@@ -774,8 +721,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
       this._render();
     }
   }
-
-  // -- Keys --
 
   private readonly _onContext = (e: Event): void => {
     if (!this.destroyed) e.preventDefault();
@@ -806,7 +751,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
     if (this._handleKey(e)) e.preventDefault();
   };
 
-  /** One key; returns whether the editor used it. */
   private _handleKey(e: KeyboardEvent): boolean {
     const mod = e.ctrlKey || e.metaKey;
     const code = e.code;
@@ -838,13 +782,11 @@ export class EditorScreen extends MenuScreen<EditorData> {
 
     if (mod && code === 'KeyY') {
       this._redo();
-
       return true;
     }
 
     if (mod && code === 'KeyS') {
-      this.host.toast({ kind: 'notice', text: 'Saved. Every change is.' });
-
+      this.host.toast({ kind: 'notice', text: tr('所有修改已实时自动保存。', 'Saved. Every change is.') });
       return true;
     }
 
@@ -853,23 +795,19 @@ export class EditorScreen extends MenuScreen<EditorData> {
     switch (e.key) {
       case 'Escape':
         this.back();
-
         return true;
       case 'Enter':
       case ' ':
         if (e.repeat) return true;
         if (this._boardFocus) this._togglePen();
         else if (!this.focus.navigate('confirm')) this._enterBoard();
-
         return true;
       case 'Backspace':
       case 'Delete':
         this._eraseAtCursor();
-
         return true;
       case '?':
         this._openSheet('shortcuts');
-
         return true;
       default:
         break;
@@ -881,53 +819,41 @@ export class EditorScreen extends MenuScreen<EditorData> {
       case 'KeyZ':
         if (e.shiftKey) this._redo();
         else this._undo();
-
         return true;
       case 'KeyX':
         this._eraseAtCursor();
-
         return true;
       case 'KeyF':
         if (e.shiftKey) this._moveStartToCursor();
         else this._reverse();
-
         return true;
       case 'KeyG':
         this._shuffle();
-
         return true;
       case 'KeyM':
         this._mirror();
-
         return true;
       case 'KeyN':
         this._openSheet('rename');
-
         return true;
       case 'KeyS':
         this._share();
-
         return true;
       case 'KeyT':
         this._raceIt(false);
-
         return true;
       case 'KeyR':
         this._raceIt(true);
-
         return true;
       default:
         return false;
     }
   }
 
-  /** A board direction (0 right, 1 down, 2 left, 3 up, as the board's own axes) for a direction on screen. */
   private _boardDir(screen: number): number {
-    // On a tall phone the board is turned clockwise: screen right is board up, screen down is board right.
     return this.k === 'p' ? (screen + 3) % 4 : screen;
   }
 
-  /** An arrow on screen: the cursor moves, the pen lays as it goes; past the board's edge, focus goes to the buttons. */
   private _arrow(screen: number, repeat: boolean): void {
     const now = performance.now();
 
@@ -940,7 +866,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
 
       if (before) this.focus.navigate((['right', 'down', 'left', 'up'] as const)[screen]);
 
-      // Nothing further that way among the buttons: back onto the board, at its nearest edge.
       if (!before || (this.focus.current === before && screen === this._towardBoard())) this._enterBoard();
 
       return;
@@ -954,7 +879,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
       if (this._pen) {
         this._strokes.to(cur, true);
         this._render();
-
         return;
       }
 
@@ -974,7 +898,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
     this._render();
   }
 
-  /** The screen direction from the controls to the board: they're right of it, and under it on a tall phone. */
   private _towardBoard(): number {
     return this.k === 'p' ? 3 : 2;
   }
@@ -1024,8 +947,10 @@ export class EditorScreen extends MenuScreen<EditorData> {
 
     if (next === this._doc) {
       this.host.kit.sound.play('error');
-      this._board.bubble('The start needs a straight before and after it.', this._cursor);
-
+      this._board.bubble(
+        tr('发车线前后各需要一格直道。', 'The start needs a straight before and after it.'),
+        this._cursor,
+      );
       return;
     }
 
@@ -1040,12 +965,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
     this.rebuild();
   }
 
-  // -- Layout --
-
-  /**
-   * Where everything goes. On a desktop and a phone on its side the board takes the left and a narrow rail on its right
-   * holds the controls; a tall phone turns the board and stacks the controls under it.
-   */
   private _frame(): Frame {
     const { k, W, H, S } = this;
 
@@ -1090,9 +1009,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
       };
     }
 
-    // The board takes all the height, and the rail on its right (back and the name too, as on a phone on its side)
-    // whatever width is left past the narrowest that holds a short name on one line and the fix with its flag, about
-    // a phone on its side's rail.
     const gap = 20;
     const cell = Math.floor(Math.min((H - S.t - S.b) / BOARD_H, (W - S.l - S.r - gap - 220) / BOARD_W));
     const bw = cell * BOARD_W;
@@ -1116,7 +1032,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
     };
   }
 
-  /** Back, and the name: tap it (or its pencil) to rename. */
   private _nameRow(r: Rect): void {
     const rename = (): void => this._openSheet('rename');
     const back = this.iconBtn('back', r.x, r.y, r.h, 'secondary', () => void this.back());
@@ -1137,14 +1052,10 @@ export class EditorScreen extends MenuScreen<EditorData> {
     hit.label = 'rename';
     hit.on('pointertap', rename);
     this.target.addChild(hit);
-    this.explain(back, 'My tracks', ['Esc']);
-    this.explain(hit, 'Rename', ['N']);
+    this.explain(back, tr('返回赛道工坊', 'My tracks'), ['Esc']);
+    this.explain(hit, tr('修改赛道名称', 'Rename'), ['N']);
   }
 
-  /**
-   * The name, centred on `cy`: one line at its size when it fits; in a rail beside the board, which is narrow, two
-   * smaller lines; else cut.
-   */
   private _nameText(x: number, cy: number, room: number, size: number): Text {
     const res = this.L.textResolution;
     const one = makeText(this._name, x, 0, { f: 'b', s: size, w: 900 }, res);
@@ -1170,31 +1081,30 @@ export class EditorScreen extends MenuScreen<EditorData> {
     return this.target.addChild(one);
   }
 
-  /** The icon tools: Undo, Redo, Erase, Reverse, Share, More. */
   private _tools(r: Frame['tools']): void {
     const counts = this._history.counts;
     const n = this._doc.path.length;
     const ready = this._status === 'ready';
     const tools: Tool[] = [
-      { icon: 'undo', label: 'Undo', keys: ['Z'], fn: () => this._undo(), on: counts.undo > 0 },
-      { icon: 'redo', label: 'Redo', keys: ['Shift', 'Z'], fn: () => this._redo(), on: counts.redo > 0 },
+      { icon: 'undo', label: tr('撤销', 'Undo'), keys: ['Z'], fn: () => this._undo(), on: counts.undo > 0 },
+      { icon: 'redo', label: tr('重做', 'Redo'), keys: ['Shift', 'Z'], fn: () => this._redo(), on: counts.redo > 0 },
       {
         icon: 'erase',
-        label: 'Erase',
-        keys: ['Right-drag'],
+        label: tr('擦除', 'Erase'),
+        keys: [tr('右键拖拽', 'Right-drag')],
         fn: () => this._toggleErase(),
         on: n > 0,
         lit: this._erase,
       },
-      { icon: 'reverse', label: 'Reverse', keys: ['F'], fn: () => this._reverse(), on: n > 0 },
-      { icon: 'share', label: 'Share', keys: ['S'], fn: () => this._share(), on: ready, explain: true },
+      { icon: 'reverse', label: tr('反向', 'Reverse'), keys: ['F'], fn: () => this._reverse(), on: n > 0 },
+      { icon: 'share', label: tr('分享', 'Share'), keys: ['S'], fn: () => this._share(), on: ready, explain: true },
       {
         icon: 'more',
-        label: 'More',
+        label: tr('更多', 'More'),
         keys: [],
         fn: () => this._openSheet('more'),
         on: true,
-        tip: 'Start over, Shuffle',
+        tip: tr('重置模板、随机生成与快捷键', 'Start over, Shuffle'),
       },
     ];
     const bw = r.h + leanShift(r.h, 12);
@@ -1217,14 +1127,20 @@ export class EditorScreen extends MenuScreen<EditorData> {
     });
   }
 
-  /** Drive alone and Race it, with the reason the track can't be raced yet and its fix over them. */
   private _raceRow(f: Frame): void {
     const ready = this._status === 'ready';
-    const drive = this.button('Drive alone', f.drive.x, f.drive.y, f.drive.w, f.drive.h, 'secondary', 'driver', () =>
-      this._raceIt(false),
+    const drive = this.button(
+      tr('单人试跑', 'Drive alone'),
+      f.drive.x,
+      f.drive.y,
+      f.drive.w,
+      f.drive.h,
+      'secondary',
+      'driver',
+      () => this._raceIt(false),
     );
     const race = this.button(
-      'Race it',
+      tr('开始竞速', 'Race it'),
       f.race.x,
       f.race.y,
       f.race.w,
@@ -1237,21 +1153,27 @@ export class EditorScreen extends MenuScreen<EditorData> {
 
     for (const b of [drive, race]) {
       b.setDisabled(!ready);
-      // Disabled, it still says what the track needs.
       b.on('pointertap', () => b.disabled && this._notReady());
     }
 
     this._race = race;
-    this.explain(drive, 'Drive alone', ['T']);
-    this.explain(race, 'Race three bots', ['R']);
+    this.explain(drive, tr('单车自由试跑', 'Drive alone'), ['T']);
+    this.explain(race, tr('与 3 名 AI 车手竞速', 'Race three bots'), ['R']);
 
     if (ready) return;
 
     const fix = this._fix;
 
     if (fix) {
-      const b = this.button('Make a start straight', f.fix.x, f.fix.y, f.fix.w, f.fix.h, 'caution', 'flag', () =>
-        this._applyFix(),
+      const b = this.button(
+        tr('一键生成发车直道', 'Make a start straight'),
+        f.fix.x,
+        f.fix.y,
+        f.fix.w,
+        f.fix.h,
+        'caution',
+        'flag',
+        () => this._applyFix(),
       );
 
       b.on('pointerover', () => this._showFix(true));
@@ -1261,10 +1183,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
     this._reason(f, !!fix);
   }
 
-  /**
-   * The reason, amber with a warning sign. On a tall phone it shares a row with the fix, centred in it; elsewhere it
-   * sits over the fix (or over Drive alone when there's none), its last line just above.
-   */
   private _reason(f: Frame, fixed: boolean): void {
     const phone = this.k !== 'd';
     const s = this.k === 'l' ? 12 : phone ? 13 : 16;
@@ -1273,7 +1191,7 @@ export class EditorScreen extends MenuScreen<EditorData> {
     const wrap = (this.k === 'p' && !fixed ? f.head.w : r.w) - icon - 8;
     const node = new Container();
     const text = makeText(
-      REASON[this._status as Exclude<DocStatus, 'ready'>],
+      reasonCopy(this._status as Exclude<DocStatus, 'ready'>),
       icon + 8,
       0,
       { s, w: 700, c: COLORS.amber, wrap, lh: 1.2 },
@@ -1292,7 +1210,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
     this._reasonNode = node;
   }
 
-  /** The fix's new road previewed under the mouse. */
   private _showFix(on: boolean): void {
     const fix = this._fix;
 
@@ -1312,8 +1229,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
     this._render();
   }
 
-  // -- Sheets --
-
   private _openSheet(sheet: Exclude<Sheet, null>): void {
     if (this._strokes.active) this._cancelStroke();
 
@@ -1323,7 +1238,6 @@ export class EditorScreen extends MenuScreen<EditorData> {
     this.rebuild();
   }
 
-  /** Closes the sheet; a rename is kept unless the sheet was backed out of. */
   private _closeSheet(keep = true): void {
     const sheet = this._sheet;
 
@@ -1354,7 +1268,7 @@ export class EditorScreen extends MenuScreen<EditorData> {
       const y = k === 'p' ? this.S.t + 80 : (H - h) / 2;
       const p = this.panel(x, y, w, h, { accent: COLORS.cyan });
 
-      this.title('Track name', p.c.x + 24, p.c.y + 24, k === 'd' ? 34 : 28);
+      this.title(tr('赛道名称', 'Track name'), p.c.x + 24, p.c.y + 24, k === 'd' ? 34 : 28);
 
       const field = this.nameField(
         p.c.x + 24,
@@ -1370,16 +1284,18 @@ export class EditorScreen extends MenuScreen<EditorData> {
         'flag',
       );
 
-      this.button('Done', p.c.x + 24, p.c.y + h - 74, w - 48, 52, 'primary', 'check', () => this._closeSheet());
+      this.button(tr('完成', 'Done'), p.c.x + 24, p.c.y + h - 74, w - 48, 52, 'primary', 'check', () =>
+        this._closeSheet(),
+      );
       field.focus();
 
       return;
     }
 
     if (this._sheet === 'shortcuts') {
+      const shortcuts = shortcutsList();
       const w = Math.min(W - 40, 620);
-      const rows = SHORTCUTS.length;
-      // A tall phone's sheet is too narrow for two columns: each description goes under its keys.
+      const rows = shortcuts.length;
       const stack = k === 'p';
       const lh = k === 'l' ? 19 : stack ? 44 : 24;
       const top = k === 'l' ? 58 : 72;
@@ -1389,8 +1305,8 @@ export class EditorScreen extends MenuScreen<EditorData> {
       const p = this.panel(x, y, w, h, { accent: COLORS.cyan });
       const s = k === 'l' ? 12 : 14;
 
-      this.title('Shortcuts', p.c.x + 24, p.c.y + 20, k === 'l' ? 24 : 30);
-      SHORTCUTS.forEach(([keys, what], i) => {
+      this.title(tr('快捷键说明', 'Shortcuts'), p.c.x + 24, p.c.y + 20, k === 'l' ? 24 : 30);
+      shortcuts.forEach(([keys, what], i) => {
         const ry = p.c.y + top + i * lh;
 
         this.text(keys, p.c.x + 24, ry, { s, w: 700, c: COLORS.cyan });
@@ -1398,7 +1314,7 @@ export class EditorScreen extends MenuScreen<EditorData> {
         else this.text(what, p.c.x + 24 + Math.min(200, w * 0.36), ry, { s, c: COLORS.white });
       });
       this.button(
-        'Close',
+        tr('关闭', 'Close'),
         p.c.x + w - 160,
         p.c.y + h - 64,
         136,
@@ -1415,22 +1331,22 @@ export class EditorScreen extends MenuScreen<EditorData> {
     this._moreSheet();
   }
 
-  /** More: start over from a plan or a Shuffle (each one undo step, or a new track), and the shortcuts. */
   private _moreSheet(): void {
     this.startsSheet({
-      title: 'Start over',
-      note: this._keeps() ? `A new track. ${this._name} stays in My tracks.` : 'Undo brings this track back.',
+      title: tr('重置 / 新建模板', 'Start over'),
+      note: this._keeps()
+        ? tr(`将新建一条赛道，「${this._name}」仍保留在赛道工坊中。`, `A new track. ${this._name} stays in My tracks.`)
+        : tr('可通过撤销随时恢复当前进度。', 'Undo brings this track back.'),
       pick: (start) => (start === 'shuffle' ? this._shuffle() : this._startOver(start)),
       close: () => this._closeSheet(),
       extra: this.host.kit.touch
         ? undefined
-        : { label: 'Shortcuts', icon: 'keys', onPress: () => this._openSheet('shortcuts') },
+        : { label: tr('快捷键', 'Shortcuts'), icon: 'keys', onPress: () => this._openSheet('shortcuts') },
       focus: 1,
     });
   }
 }
 
-/** A loop's longest run of straights, as path indices, for the amber outline of a loop with no start. */
 function longestStraight(doc: TrackDoc): number[] {
   const n = doc.path.length;
   let best: number[] = [];

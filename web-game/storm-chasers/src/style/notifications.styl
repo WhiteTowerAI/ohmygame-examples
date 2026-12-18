@@ -1,0 +1,192 @@
+.notifications
+    --max-width @css{ min(320px, calc(100vw - 110px)) }
+
+    html.is-mode-touch &
+        --max-width @css{ min(300px, calc(100vw - 104px)) }
+
+    position fixed
+    top 16px
+    right 64px
+    left auto
+    width var(--max-width)
+    z-index 6
+    pointer-events none
+
+    .items
+        position absolute
+        top 0
+        left 0
+        width 100%
+
+    .notification
+        position relative
+        width 100%
+        padding 12px 16px 13px 16px
+        background rgba(15, 23, 38, 0.86)
+        backdrop-filter blur(12px)
+        -webkit-backdrop-filter blur(12px)
+        border 1.5px solid rgba(125, 211, 252, 0.22)
+        border-radius 16px
+        box-shadow 0 12px 30px rgba(4, 10, 22, 0.44)
+        font-family var(--sc-font-sans)
+        font-size 13px
+        overflow hidden
+        cursor pointer
+        pointer-events auto
+        -webkit-user-select none
+        -moz-user-select none
+        user-select none
+        transform translateY(calc(-100% - 20px))
+        transition transform 0.5s cubic-bezier(0.34, 1.45, 0.64, 1)
+
+        &.is-visible
+            transform translateY(0)
+
+        &.is-leaving
+            transform translateY(calc(-100% + 12px)) scale(0.94)
+            opacity 0
+            transition transform 0.35s ease-in, opacity 0.3s ease-in
+
+        html:not(.is-mode-touch) &:hover
+            border-color rgba(94, 234, 212, 0.5)
+
+            .bottom
+                .open-icon
+                    opacity 0.9
+
+        .time-bar
+            position absolute
+            top 0
+            left 0
+            width 100%
+            height 2.5px
+            background #5eead4
+            transform-origin 100% 0
+            will-change transform
+
+        &.is-achievement
+            border-color rgba(251, 191, 36, 0.32)
+
+            .top
+                display flex
+                justify-content space-between
+                align-items center
+                gap 8px
+                margin-bottom 4px
+
+                .title
+                    font-family var(--sc-font-sans)
+                    text-align left
+                    color #fcd34d
+                    font-size 14px
+                    font-weight 800
+                    letter-spacing 0.01em
+                    margin 0
+                    line-height 1.35
+
+                .progress
+                    display inline-flex
+                    align-items center
+                    gap 4px
+                    flex-shrink 0
+                    padding 2px 8px
+                    border-radius 999px
+                    background rgba(94, 234, 212, 0.14)
+                    border 1px solid rgba(94, 234, 212, 0.38)
+                    font-size 11px
+                    font-weight 800
+                    font-variant-numeric tabular-nums
+                    color #5eead4
+
+                    .check-icon
+                        display block
+                        width 13px
+                        height 10px
+                        margin-right 2px
+                        background url(/ui/achievements/check.svg) no-repeat center / contain
+
+            .bottom
+                display flex
+                justify-content space-between
+                align-items flex-start
+                gap 8px
+
+                .description
+                    margin 0
+                    color #cbd5e1
+                    line-height 1.42
+                    font-size 12.5px
+                
+                .open-icon
+                    display block
+                    flex-shrink 0
+                    position relative
+                    top 2px
+                    width 16px
+                    height 16px
+                    background url('/ui/actions/actions-icon-open.webp') no-repeat center / 16px 16px
+                    opacity 0
+                    transition opacity 0.15s
+
+            .time-bar
+                background linear-gradient(90deg, #5eead4, #fbbf24)
+
+        &.is-song
+            .top
+                display flex
+                justify-content space-between
+                align-items center
+                gap 10px
+
+                .title
+                    font-family var(--sc-font-sans)
+                    text-align left
+                    color #7dd3fc
+                    font-size 12px
+                    font-weight 700
+                    margin 0
+                    line-height 1.4
+
+                    .song-name
+                        display block
+                        font-size 14px
+                        font-weight 800
+                        color #f8fafc
+
+                .music-note-icon
+                    display block
+                    flex-shrink 0
+                    width 16px
+                    height 18px
+                    background url(/ui/music-note.svg) no-repeat center / contain
+
+            .time-bar
+                background #38bdf8
+
+        &.is-server-connected
+            .top
+                .title
+                    font-family var(--sc-font-sans)
+                    text-align left
+                    color #5eead4
+                    font-size 14px
+                    font-weight 800
+                    margin 0
+                    line-height 1.35
+
+            .time-bar
+                background #5eead4
+
+        &.is-server-disconnected
+            .top
+                .title
+                    font-family var(--sc-font-sans)
+                    text-align left
+                    color #fb7185
+                    font-size 14px
+                    font-weight 800
+                    margin 0
+                    line-height 1.35
+
+            .time-bar
+                background #fb7185

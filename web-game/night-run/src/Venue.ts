@@ -89,12 +89,7 @@ export class Venue {
     this.ground.position.set(0, GROUND_Y, 0);
     parts.view.root.addChild(this.ground);
     parts.view.root.addChild(this.root);
-    this.set = new NightSet(
-      this.root,
-      parts.fx,
-      { colyseus: parts.sources['colyseus-logo'], pixi: parts.sources['pixijs-logo'] },
-      parts.view.camera,
-    );
+    this.set = new NightSet(this.root, parts.fx);
   }
 
   /**
