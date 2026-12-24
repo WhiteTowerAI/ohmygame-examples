@@ -1,0 +1,81 @@
+.fate-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px 12px;
+    background: #1f1930;
+    border: 2px solid #0a0810;
+    box-shadow:
+        inset 0 0 0 2px var(--grade-color, #6f6387),
+        0 3px 0 #0a0810;
+    color: var(--px-text-main);
+    cursor: pointer;
+    user-select: none;
+}
+
+.fate-card:hover {
+    background: #2a2240;
+    transform: translateY(-1px);
+}
+
+.fate-card.is-selected {
+    background: #2f2338;
+    box-shadow:
+        inset 0 0 0 2px #ffe08a,
+        inset 0 0 0 4px var(--grade-color, #e0a84c),
+        0 3px 0 #0a0810;
+}
+
+.fate-card.is-compact {
+    padding: 7px 10px;
+    gap: 3px;
+}
+
+.fate-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.fate-emblem-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.fate-rank {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--grade-color, #a89ec2);
+    letter-spacing: 0.08em;
+}
+
+.fate-seal {
+    padding: 1px 5px;
+    background: #b83730;
+    border: 1px solid #ffe08a;
+    color: #fff6e0;
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.fate-name {
+    font-size: 12px;
+    font-weight: 400;
+    color: #fff5df;
+    letter-spacing: 0.04em;
+}
+.fate-card.is-compact .fate-name {
+    font-size: 12px;
+}
+
+.fate-desc {
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--px-text-sub);
+}
+.fate-card.is-compact .fate-desc {
+    font-size: 12px;
+}

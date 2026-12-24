@@ -1,0 +1,36 @@
+.menu .whispers-preview
+    display flex
+    align-items center
+    justify-content center
+    padding-bottom 80px
+
+    .message
+        position relative
+        background rgba(15, 23, 38, 0.9)
+        border 1px solid rgba(94, 234, 212, 0.38)
+        border-radius 10px
+        padding 4px 12px
+
+        .text
+            font-family var(--sc-font-sans)
+            font-size 1.25rem
+            font-weight 700
+            white-space nowrap
+            color #f8fafc
+            border none
+            outline none
+
+        .flag
+            position absolute
+            bottom calc(100% - 10px)
+            right -14px
+            width 46px
+            height 31px
+            border-radius 4px
+            background #0f172a
+            background-size cover
+            transform rotate(12deg)
+            display none
+
+            &.is-visible
+                display block

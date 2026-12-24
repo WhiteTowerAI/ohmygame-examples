@@ -1,0 +1,30 @@
+.achv-toast-container {
+    position: fixed;
+    width: min(calc(100dvw - 2rem), 42rem);
+    top: 5.5rem;
+    left: 1rem;
+    z-index: 65;
+    pointer-events: none;
+    user-select: none;
+}
+.achv-toast-container .toast-item {
+    display: flex;
+    position: absolute;
+    opacity: 1;
+}
+.achv-toast-container .toast-item.visible {
+    animation: achv-slide-in 0.18s steps(4) forwards;
+}
+.achv-toast-container .toast-item.hidden {
+    animation: achv-fade-out 0.18s steps(4) forwards;
+}
+
+@keyframes achv-slide-in {
+    0% { opacity: 0; transform: translateX(-40px); }
+    100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes achv-fade-out {
+    0% { opacity: 1; }
+    100% { opacity: 0; }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "life-restart",
+  "private": true,
+  "type": "module",
+  "version": "3.0.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "immer": "^11.2.14",
+    "jotai": "^3.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hot-toast": "^2.6.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^5.8.3",
+    "vite": "^8.4.1"
+  }
+}

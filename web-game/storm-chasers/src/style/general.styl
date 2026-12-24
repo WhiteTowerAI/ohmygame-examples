@@ -1,0 +1,402 @@
+*
+    box-sizing border-box
+    margin 0
+    padding 0
+    -webkit-tap-highlight-color transparent
+
+button
+input
+    background none
+    color inherit
+    border none
+    padding 0
+    font inherit
+    outline inherit
+
+button
+    cursor pointer
+
+html
+body
+.game
+.modals
+.menu
+    position fixed
+    top 0
+    left 0
+    width 100%
+    height 100%
+    font-family var(--sc-font-sans)
+    font-optical-sizing auto
+    font-weight 400
+    font-style normal
+    -webkit-font-smoothing antialiased
+    -moz-osx-font-smoothing grayscale
+    overflow hidden
+
+.experience
+    touch-action none
+
+    .input-filter-wandering &,
+    .input-filter-intro &
+        cursor grab
+
+        &:active
+            cursor grabbing
+
+html
+    background radial-gradient(farthest-side at 0 0, #122033, #09101b)
+    font-size 16px
+    touch-action manipulation
+
+    @media only screen and (max-width 520px)
+        font-size 15px
+
+    @media only screen and (max-width 440px)
+        font-size 14px
+
+ul
+ol
+    padding-left 22px
+
+.title
+    margin-bottom 0.45em
+    font-size 1.35rem
+    font-family var(--sc-font-sans)
+    font-weight 800
+    letter-spacing -0.01em
+    line-height 1.3
+    color #f8fafc
+    font-style normal
+
+.text
+    margin-bottom 0.75em
+    font-size 0.92rem
+    line-height 1.55
+    color #cbd5e1
+
+    a
+        color #5eead4
+        text-decoration underline
+
+.text-small
+    font-size 0.82rem
+    line-height 1.5
+
+.text-danger
+    color #fb7185
+    
+    .icon
+        vertical-align sub
+
+.text-faded
+    opacity 0.78
+
+.text-align-right
+    text-align right
+
+.text-align-center
+    text-align center
+
+.horizontal-group
+    display flex
+    align-items center
+    justify-content center
+    gap 10px
+
+    @media only screen and (max-width 520px)
+        flex-direction column
+
+a.button
+    display inline-block
+
+.button
+    vertical-align top
+    padding 0 16px
+    height 42px
+    line-height 40px
+    border-radius 10px
+    white-space nowrap
+    font-size 0.88rem
+    font-weight 700
+    text-decoration none
+    background rgba(255, 255, 255, 0.06)
+    border 1px solid rgba(148, 197, 235, 0.28)
+    color #e2e8f0
+    cursor default
+    transition background 0.15s ease, border-color 0.15s ease, color 0.15s ease
+
+    @media only screen and (max-width 520px)
+        padding 0 13px
+        height 38px
+        line-height 36px
+
+    @media only screen and (max-width 440px)
+        padding 0 10px
+        height 36px
+        line-height 34px
+
+    &:not(.is-disabled)
+        cursor pointer
+
+    &.is-disabled
+        border-style dashed
+        opacity 0.72
+
+        &.has-tooltip
+            cursor help
+
+    &.is-success
+        color #5eead4
+        border-color rgba(94, 234, 212, 0.42)
+
+    &.is-danger
+        color #fb7185
+        border-color rgba(251, 113, 133, 0.42)
+
+    html:not(.is-mode-touch) &:not(.is-disabled):hover
+        background rgba(94, 234, 212, 0.16)
+        border-color rgba(94, 234, 212, 0.58)
+        color #ffffff
+
+    .icon
+        position relative
+        vertical-align middle
+
+        &.icon-audio
+            top -2px
+
+        &.icon-restart
+            top -2px
+
+        &.icon-flag
+            top -1px
+
+        &.icon-controller
+            top -1px
+
+.input-group
+    display flex
+    height 46px
+
+    &.is-message
+        width 100%
+        margin-top 1.25em
+
+        .input-text
+            width calc(100% - 54px * 2)
+            padding 0 14px 0 8px
+            font-size 0.9rem
+
+    &.is-name-tag
+        .input-text
+            width 104px
+            font-size 18px
+            letter-spacing 5px
+            text-transform uppercase
+            font-weight 700
+
+            &::placeholder
+                letter-spacing 8px
+                padding-left 4px
+
+    > *
+        border-top 1px solid rgba(148, 197, 235, 0.28)
+        border-bottom 1px solid rgba(148, 197, 235, 0.28)
+        background rgba(15, 23, 38, 0.65)
+
+    >:first-child
+        border-radius 10px 0 0 10px
+        border-left 1px solid rgba(148, 197, 235, 0.28)
+
+    &.is-valide
+        button
+            cursor pointer
+            border-color #5eead4
+            color #5eead4
+
+            &.has-icon
+                svg
+                    *
+                        stroke #5eead4
+
+    .input-text
+        padding 0 14px 0 8px
+
+    .submit
+        border-radius 0 10px 10px 0
+        border 1px solid rgba(148, 197, 235, 0.28)
+        cursor default
+        color #64748b
+        font-size 0.88rem
+        font-weight 700
+
+        &.has-text
+            padding 0 18px
+
+        &.has-icon
+            width 54px
+            padding 0 8px 0 4px
+
+            svg
+                *
+                    stroke #64748b
+
+    .input-flag
+        position relative
+        width 54px
+        font-size 14px
+
+        .flag-button
+            position absolute
+            top 0
+            left 0
+            width 100%
+            height 100%
+            display flex
+            justify-content center
+            align-items center
+            cursor pointer
+
+            &.has-flag
+                .flag
+                    display block
+
+                svg
+                    display none
+
+            .flag
+                display none
+                width 25px
+                height 17px
+                border-radius 2px
+
+            html:not(.is-mode-touch) &:hover
+                svg
+                    *
+                        fill #cbd5e1
+
+            svg
+                display block
+
+                *
+                    fill #64748b
+
+        .flag-select
+            display none
+            position absolute
+            bottom 0
+            left 8px
+            width 320px
+            height 230px
+            background linear-gradient(145deg, #122033, #0b1422)
+            border-radius 12px 12px 0 0
+            border 1px solid rgba(148, 197, 235, 0.28)
+            border-bottom none
+            overflow hidden
+            white-space nowrap
+            z-index 2
+
+            &.is-visible
+                display block
+
+            .close-mini
+                display flex
+                align-items center
+                justify-content center
+                position absolute
+                height 38px
+                width 34px
+                top 0
+                right 0
+                opacity 0.65
+                cursor pointer
+
+                html:not(.is-mode-touch) &:hover
+                    opacity 1
+
+                img
+                    position relative
+                    top 4px
+                    left -3px
+
+            .remove
+                display flex
+                align-items center
+                justify-content center
+                position absolute
+                height 38px
+                width 34px
+                top 0
+                right 30px
+                opacity 0.65
+                cursor pointer
+
+                html:not(.is-mode-touch) &:hover
+                    opacity 1
+
+                img
+                    position relative
+                    top 3px
+            
+            .search
+                height 38px
+                width 100%
+                padding 4px 35px 0 10px
+                font-size 13px
+
+            .no-result
+                display none
+                justify-content center
+                align-items center
+                position absolute
+                top 30px
+                bottom 0
+                left 0
+                right 0
+                opacity 0.65
+                pointer-events none
+
+                &.is-visible
+                    display flex
+            
+            .choices
+                position absolute
+                top 38px
+                bottom 0
+                left 0
+                right 0
+            
+                .scroller
+                    position absolute
+                    top 0
+                    left 0
+                    width calc(100% + 20px)
+                    height 100%
+                    overflow-y scroll
+                    overflow-x hidden
+
+                .choice
+                    display flex
+                    align-items center
+                    padding 5px 10px
+                    font-size 13px
+                    cursor pointer
+
+                    html:not(.is-mode-touch) &:hover
+                        .label
+                            opacity 1
+
+                    .label
+                        opacity 0.72
+
+                    .flag
+                        margin-right 8px
+                        width 25px
+                        height 17px
+
+html:not(.is-server-offline) .offline-element
+    display none !important
+
+html:not(.is-server-online) .online-element
+    display none !important

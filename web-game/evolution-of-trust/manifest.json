@@ -1,0 +1,15 @@
+{
+  "multiplayer": {
+    "enabled": true,
+    "mode": "turn-based",
+    "gameId": "local-8b9839b367cea690",
+    "deploymentId": "local-host-turn-based-4p-v1",
+    "protocolVersion": 1,
+    "serverUrl": "http://127.0.0.1:43139",
+    "authPolicy": "anonymous",
+    "roomPolicy": "invite-or-public",
+    "maxClients": 4,
+    "reconnectSeconds": 120,
+    "adapterId": "host"
+  }
+}

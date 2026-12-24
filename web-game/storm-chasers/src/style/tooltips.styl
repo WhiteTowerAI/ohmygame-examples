@@ -1,0 +1,40 @@
+.has-tooltip
+    position relative
+
+    &:hover
+        .tooltip
+            display block
+
+.tooltip
+    --width 190px
+    
+    display none
+    position absolute
+    bottom calc(100% + 8px)
+    left calc(50% - var(--width) / 2)
+    width var(--width)
+    padding 8px 12px
+    background #0d1726
+    border-radius 10px
+    border 1px solid rgba(125, 211, 252, 0.35)
+    box-shadow 0 8px 20px rgba(3, 8, 18, 0.5)
+    font-family var(--sc-font-sans)
+    font-size 12.5px
+    font-weight 600
+    color #f1f5f9
+    white-space break-spaces
+    line-height 1.4
+    z-index 4
+    pointer-events none
+
+    &:after
+        content ''
+        position absolute
+        top calc(100% - 6px)
+        left calc(50% - 6px)
+        width 12px
+        height 12px
+        background #0d1726
+        border-right 1px solid rgba(125, 211, 252, 0.35)
+        border-bottom 1px solid rgba(125, 211, 252, 0.35)
+        transform rotate(45deg)

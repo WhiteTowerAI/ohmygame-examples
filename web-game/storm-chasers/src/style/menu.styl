@@ -1,0 +1,358 @@
+.menu-trigger
+    display none
+    position absolute
+    right 0
+    top 18px
+    width 44px
+    height 44px
+    z-index 9
+    -webkit-user-select none
+    -moz-user-select none
+    user-select none
+
+    html.is-started &
+        display block
+
+    html.input-filter-menu &
+    html.input-filter-modal &
+    html.input-filter-cinematic &
+    html.input-filter-intro &
+        pointer-events none
+
+    --hover-translate 4px
+
+    html:not(.is-mode-touch) &:hover
+        .button-inner
+            transform translateX(-4px)
+            border-color rgba(94, 234, 212, 0.58)
+
+            .icon-container
+                opacity 1
+
+    .button-inner
+        position absolute
+        top 0
+        left 0
+        width calc(100% + var(--hover-translate))
+        height 100%
+        background linear-gradient(135deg, rgba(19, 38, 60, 0.9), rgba(11, 22, 36, 0.94))
+        backdrop-filter blur(10px)
+        -webkit-backdrop-filter blur(10px)
+        border 1.5px solid rgba(125, 211, 252, 0.25)
+        border-right none
+        border-radius 12px 0 0 12px
+        box-shadow 0 8px 22px rgba(4, 10, 22, 0.36)
+        transition transform 0.15s 0.15s, border-color 0.15s
+
+        html.input-filter-menu &,
+        html.input-filter-modal &,
+        html.input-filter-intro &,
+        html.input-filter-cinematic &
+            transform translateX(100%)
+            transition-delay 0
+
+        .icon-container
+            display flex
+            position absolute
+            align-items center
+            justify-content center
+            top 0
+            right 0
+            bottom 0
+            left 3px
+
+            .icon
+                position relative
+                width 18px
+                height 13px
+
+                .line
+                    position absolute
+                    left 0
+                    width 100%
+                    height 2px
+                    border-radius 2px
+                    background #e2e8f0
+
+                    &:nth-child(1)
+                        top 0
+
+                    &:nth-child(2)
+                        top calc(50% - 1px)
+
+                    &:nth-child(3)
+                        bottom 0
+
+.menu
+    display none
+    align-items center
+    justify-content center
+    color #f8fafc
+    background rgba(5, 10, 18, 0.45)
+    backdrop-filter blur(6px)
+    -webkit-backdrop-filter blur(6px)
+    opacity 0
+    transition opacity 0.25s
+
+    &.is-displayed
+        display flex
+
+    &.is-visible
+        opacity 1
+
+    *::selection
+        color #0f172a
+        background-color #5eead4
+
+    .inner
+        position relative
+        width @css{ min(1000px, calc(100% - 120px)) }
+        height @css{ min(600px, calc(100% - 120px)) }
+        
+        @media only screen and (orientation portrait)
+            top 22px
+            width @css{ min(600px, calc(100% - 20px)) }
+            height @css{ max(80vh, calc(100% - (44px + 10px))) }
+
+        @media only screen and (max-width 440px)
+            left 0
+            width calc(100vw - 10px)
+
+    .container
+        position relative
+        display flex
+        width 100%
+        height 100%
+        border-radius 18px
+        overflow hidden
+        border 1.5px solid rgba(125, 211, 252, 0.22)
+        box-shadow 0 24px 60px rgba(3, 8, 18, 0.65)
+
+        @media only screen and (orientation portrait)
+            flex-direction column
+
+    .previews
+        position relative
+        width 50%
+        display flex
+        align-items center
+        justify-content center
+        background linear-gradient(145deg, #132236, #0b1422)
+        border-right 1px solid rgba(125, 211, 252, 0.14)
+
+        @media only screen and (orientation portrait)
+            width auto
+            height 30%
+            border-right none
+            border-bottom 1px solid rgba(125, 211, 252, 0.14)
+
+        .background
+            position absolute
+            top 0
+            left 0
+            width 100%
+            height 100%
+            object-fit cover
+
+        .preview
+            position absolute
+            top 0
+            left 0
+            width 100%
+            height 100%
+            opacity 0
+            pointer-events none
+            transition opacity 0.3s
+            transition-delay 0.3s
+
+            &.is-visible
+                opacity 1
+                pointer-events auto
+                transition-delay 0s
+
+    .contents
+        position relative
+        width 50%
+        background linear-gradient(155deg, rgba(16, 26, 42, 0.96), rgba(10, 17, 28, 0.98))
+        overflow hidden
+
+        @media only screen and (orientation portrait)
+            width auto
+            height 70%
+
+        .content
+            display block
+            position absolute
+            top 0
+            left 0
+            width calc(100% + 20px)
+            height 100%
+            background transparent
+            opacity 0
+            pointer-events none
+            overflow-x hidden
+            overflow-y scroll
+            transition opacity 0.25s
+            transition-delay 0s
+
+            &.is-visible
+                opacity 1
+                pointer-events auto
+                transition-delay 0.08s
+
+        .title
+            margin-bottom 0.6em
+
+        .content-inner
+            width @css{ calc(min(1000px, calc(100vw - 120px)) / 2) }
+            padding 28px 36px 38px 36px
+
+            @media only screen and (orientation portrait)
+                width @css{ min(600px, calc(100% - 20px)) }
+
+            @media only screen and (max-width 870px)
+                padding 20px 28px 28px 28px
+
+            @media only screen and (max-width 520px)
+                padding 15px 20px 20px 20px
+
+            @media only screen and (max-width 440px)
+                padding 12px 15px 15px 15px
+                width calc(100vw - 10px)
+
+    .navigation
+        display flex
+        position absolute
+        left calc(50% + 10px)
+        bottom 100%
+        gap 4px
+
+        @media only screen and (orientation portrait)
+            left 10px
+
+        @media only screen and (max-width 520px)
+            left 0
+            gap 2px
+
+        .item
+            position relative
+            width 48px
+            height 42px
+
+            --hover-translate 4px
+
+            @media only screen and (max-width 440px)
+                width 42px
+                height 38px
+
+            html:not(.is-mode-touch) &:hover
+                .button-inner
+                    transform translateY(-3px)
+                    border-color rgba(94, 234, 212, 0.45)
+
+                    .icon-container
+                        opacity 1
+
+            &.is-active
+                .button-inner
+                    background linear-gradient(180deg, rgba(24, 48, 72, 0.96), rgba(16, 28, 45, 0.98))
+                    border-color rgba(94, 234, 212, 0.55)
+
+                    .icon-container
+                        opacity 1
+
+            .button-inner
+                position absolute
+                top 0
+                left 0
+                width 100%
+                height calc(100% + var(--hover-translate))
+                background linear-gradient(180deg, rgba(16, 26, 42, 0.92), rgba(11, 18, 30, 0.95))
+                border 1px solid rgba(125, 211, 252, 0.2)
+                border-bottom none
+                border-radius 10px 10px 0 0
+                transition transform 0.15s, border-color 0.15s
+
+                .icon-container
+                    display flex
+                    position absolute
+                    align-items center
+                    justify-content center
+                    top 3px
+                    right 3px
+                    bottom var(--hover-translate)
+                    left 3px
+                    color #7dd3fc
+                    opacity 0.58
+
+    .close
+        position absolute
+        right 12px
+        bottom 100%
+        width 48px
+        height 42px
+
+        @media only screen and (max-width 520px)
+            right 4px
+
+        @media only screen and (max-width 440px)
+            width 42px
+            height 38px
+
+        @media only screen and (max-width 360px)
+            right -1px
+            top 10px
+            bottom auto
+            width 42px
+            z-index 1
+            transform rotate(-90deg)
+
+        --hover-translate 4px
+
+        html:not(.is-mode-touch) &:hover
+            .button-inner
+                transform translateY(-3px)
+                border-color rgba(94, 234, 212, 0.6)
+
+        .button-inner
+            position absolute
+            top 0
+            right 0
+            width 100%
+            height calc(100% + var(--hover-translate))
+            background linear-gradient(135deg, rgba(24, 52, 78, 0.95), rgba(14, 30, 48, 0.96))
+            border 1px solid rgba(94, 234, 212, 0.32)
+            border-bottom none
+            border-radius 10px 10px 0 0
+            transition transform 0.15s, border-color 0.15s
+
+            .icon-container
+                display flex
+                position absolute
+                align-items center
+                justify-content center
+                top 3px
+                right 3px
+                left 3px
+                bottom var(--hover-translate)
+
+                .icon
+                    &.is-default
+                        width 16px
+                        height 16px
+
+                        .is-mode-gamepad.is-gamepad-xbox &
+                            display none
+
+                    &.is-xbox
+                        display none
+                        justify-content center
+                        align-items center
+                        vertical-align bottom
+                        border 2px solid #ffffff
+                        width 28px
+                        height 28px
+                        border-radius 14px
+
+                        .is-mode-gamepad.is-gamepad-xbox &
+                            display block

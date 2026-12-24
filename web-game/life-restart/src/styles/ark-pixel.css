@@ -1,0 +1,96 @@
+/* Ark Pixel Font v2026.11.10 + 12px Pixel Supplement (SIL OFL 1.1 / MIT)
+ * Primary glyphs render from Ark Pixel Font 12px/10px;
+ * unmapped CJK gameplay characters (即, 囱, 斜, 热, 燃, 瞬, 药) fall through
+ * seamlessly to Ark Pixel 12px Supplement (exact 1200 UPM / 11x11 pixel grid match).
+ */
+
+@font-face {
+  font-family: "Ark Pixel 12px Proportional";
+  src: url("./fonts/ark-pixel-12px-proportional-zh_hans.otf.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Ark Pixel 12px Monospaced";
+  src: url("./fonts/ark-pixel-12px-monospaced-zh_hans.otf.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Ark Pixel 12px Supplement";
+  src: url("./fonts/ark-pixel-12px-supplement.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Ark Pixel 10px Proportional";
+  src: url("./fonts/ark-pixel-10px-proportional-zh_hans.otf.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Ark Pixel 10px Monospaced";
+  src: url("./fonts/ark-pixel-10px-monospaced-zh_hans.otf.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-pixel-ui: "Ark Pixel 12px Proportional", "Ark Pixel 12px Supplement", monospace;
+  --font-pixel-hud: "Ark Pixel 12px Monospaced", "Ark Pixel 12px Supplement", monospace;
+  --font-pixel-micro: "Ark Pixel 10px Monospaced", "Ark Pixel 12px Monospaced", "Ark Pixel 12px Supplement", monospace;
+}
+
+.px-text-ui {
+  font-family: var(--font-pixel-ui);
+  font-size: 24px;
+  line-height: 36px;
+  font-weight: 400;
+  font-synthesis: none;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: unset;
+  text-rendering: optimizeSpeed;
+}
+
+.px-text-hud {
+  font-family: var(--font-pixel-hud);
+  font-size: 24px;
+  line-height: 24px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  font-synthesis: none;
+  -webkit-font-smoothing: none;
+  text-rendering: optimizeSpeed;
+}
+
+.px-title-extruded {
+  font-family: var(--font-pixel-ui);
+  font-size: 48px;
+  line-height: 60px;
+  font-weight: 400;
+  font-synthesis: none;
+  -webkit-font-smoothing: none;
+  color: #fffbe0;
+  text-shadow:
+    -3px 0 0 #14060a,
+     3px 0 0 #14060a,
+     0 -3px 0 #14060a,
+     0  3px 0 #14060a,
+    -3px -3px 0 #14060a,
+     3px -3px 0 #14060a,
+    -3px  3px 0 #14060a,
+     3px  3px 0 #14060a,
+     0  6px 0 #8c1922,
+    -3px 6px 0 #14060a,
+     3px 6px 0 #14060a,
+     0  9px 0 #14060a;
+}

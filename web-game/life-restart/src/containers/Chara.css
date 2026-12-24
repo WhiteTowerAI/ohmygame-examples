@@ -1,0 +1,130 @@
+.chara-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 6px 24px 18px;
+    max-width: 1040px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.soul-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 12px;
+}
+
+.soul-card {
+    background-color: var(--px-bg-panel);
+    border: 2px solid var(--px-ink);
+    box-shadow:
+        inset 0 0 0 2px var(--px-rim-slate),
+        inset 0 0 0 4px var(--px-ink),
+        0 4px 0 var(--px-ink);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    cursor: pointer;
+}
+.soul-card:hover {
+    background-color: #251e3b;
+}
+.soul-card.is-selected {
+    box-shadow:
+        inset 0 0 0 2px #ffe08a,
+        inset 0 0 0 4px #b83730,
+        0 4px 0 var(--px-ink);
+}
+
+.soul-card-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #2b2340;
+}
+
+.soul-badge {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--px-text-gold);
+}
+
+.soul-name {
+    margin: 2px 0 0;
+    font-size: 12px;
+    font-weight: 400;
+    color: #fff6e0;
+}
+
+.soul-details {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.soul-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px 10px;
+}
+
+.soul-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.soul-stat-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--px-text-sub);
+}
+.soul-stat-head strong {
+    color: #fff6e0;
+}
+
+.soul-stat-bar {
+    height: 6px;
+    background: #120e1c;
+    border: 1px solid #0a0810;
+}
+.soul-stat-fill {
+    height: 100%;
+    background: var(--grade-color, #e0a84c);
+}
+
+.soul-talents {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.soul-gen-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--px-text-sub);
+}
+.soul-gen-box p {
+    margin: 0;
+    line-height: 1.5;
+}
+
+.chara-footer {
+    margin-top: auto;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    padding-top: 6px;
+}
+
+.chara-go-btn {
+    min-width: 220px;
+}

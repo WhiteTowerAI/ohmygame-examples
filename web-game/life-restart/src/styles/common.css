@@ -1,0 +1,271 @@
+:root {
+    --ratio: 1;
+    --ratio-font: 1;
+    --font-ui:
+        "Ark Pixel 12px Proportional", "Ark Pixel 12px Supplement",
+        "PingFang SC", monospace;
+    --font-story:
+        "Ark Pixel 12px Proportional", "Ark Pixel 12px Supplement",
+        "PingFang SC", monospace;
+    --font-num:
+        "Ark Pixel 12px Monospaced", "Ark Pixel 12px Supplement",
+        ui-monospace, monospace;
+    --font-micro:
+        "Ark Pixel 10px Proportional", "Ark Pixel 10px Monospaced",
+        "Ark Pixel 12px Proportional", "Ark Pixel 12px Supplement", monospace;
+    color: var(--px-text-main);
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+    border-radius: 0 !important;
+    font-synthesis: none;
+}
+
+html, body, #root, #remake {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #110e18;
+    color: var(--px-text-main);
+}
+
+.hide-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+}
+.hide-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+html, body, button, input, select, textarea, h1, h2, h3, h4, strong, b, small {
+    font-family: var(--font-ui);
+    font-weight: 400;
+    font-synthesis: none;
+    -webkit-font-smoothing: none;
+    -moz-osx-font-smoothing: unset;
+    text-rendering: optimizeSpeed;
+    letter-spacing: 1px;
+}
+
+.font-serif-title {
+    font-family: var(--font-ui);
+    font-weight: 400;
+    letter-spacing: 2px;
+    text-shadow: 2px 2px 0 #09070f;
+}
+
+.font-story-prose {
+    font-family: var(--font-story);
+    font-weight: 400;
+    letter-spacing: 1px;
+    text-shadow: none;
+}
+
+.font-mono {
+    font-family: var(--font-num);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+}
+
+button {
+    font-family: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+}
+
+kbd.px-kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1px 6px;
+    background: rgba(15, 11, 24, 0.78);
+    border: 1px solid rgba(255, 228, 158, 0.55);
+    box-shadow: 0 1px 0 rgba(9, 7, 15, 0.9);
+    color: #ffe8ad;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    line-height: 14px;
+}
+
+ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+/* =========================================================================
+   16-Bit 9-Slice Stepped Pixel RPG Window & Button System
+   ========================================================================= */
+
+.px-box {
+    background-color: var(--px-bg-panel);
+    background-image:
+        linear-gradient(180deg, rgba(255, 244, 214, 0.035) 0%, rgba(16, 12, 26, 0.12) 100%),
+        radial-gradient(rgba(255, 232, 180, 0.025) 1px, transparent 0);
+    background-size: 100% 100%, 4px 4px;
+    border: 2px solid var(--px-ink);
+    box-shadow:
+        inset 0 0 0 2px var(--px-rim-slate),
+        inset 0 0 0 4px var(--px-ink),
+        0 4px 0 var(--px-ink);
+}
+
+.px-box--gold {
+    background-color: var(--px-bg-panel);
+    background-image:
+        linear-gradient(180deg, rgba(255, 230, 156, 0.055) 0%, rgba(16, 12, 26, 0.14) 100%),
+        radial-gradient(rgba(255, 224, 138, 0.035) 1px, transparent 0);
+    background-size: 100% 100%, 4px 4px;
+    border: 2px solid var(--px-ink);
+    box-shadow:
+        inset 0 0 0 2px var(--px-rim-gold),
+        inset 0 0 0 4px var(--px-ink),
+        0 4px 0 var(--px-ink);
+}
+
+.g-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 18px;
+    font-size: 12px;
+    line-height: 18px;
+    letter-spacing: 1px;
+    text-shadow: none;
+    border: 2px solid var(--px-ink);
+    transition: filter 0.12s ease;
+}
+.g-btn:hover {
+    filter: brightness(1.09);
+}
+.g-btn:active {
+    transform: translateY(2px);
+}
+
+/* Primary Warm Cinnabar & Gold RPG Command Button */
+.g-btn--gold {
+    background: linear-gradient(180deg, #c94138 0%, #a92f29 100%);
+    color: #fff8ea;
+    box-shadow:
+        inset 2px 2px 0 #f48b79,
+        inset -2px -2px 0 #6b1715,
+        inset 0 0 0 2px #e5af55,
+        0 3px 0 var(--px-ink);
+}
+.g-btn--gold:active {
+    box-shadow:
+        inset 2px 2px 0 #6b1715,
+        inset 0 0 0 2px #e5af55,
+        0 1px 0 var(--px-ink);
+}
+
+/* Jade Active Toggle Button */
+.g-btn--jade {
+    background: linear-gradient(180deg, #32825d 0%, #246346 100%);
+    color: #f0fff6;
+    box-shadow:
+        inset 2px 2px 0 #6cc99b,
+        inset -2px -2px 0 #17402d,
+        0 3px 0 var(--px-ink);
+}
+.g-btn--jade:active {
+    box-shadow:
+        inset 2px 2px 0 #17402d,
+        0 1px 0 var(--px-ink);
+}
+
+/* Pixel Slate Secondary Command Button */
+.g-btn--slate {
+    background: linear-gradient(180deg, #2e2745 0%, #231d36 100%);
+    color: #f2eadb;
+    box-shadow:
+        inset 2px 2px 0 #625582,
+        inset -2px -2px 0 #151122,
+        0 3px 0 var(--px-ink);
+}
+.g-btn--slate:hover {
+    background: linear-gradient(180deg, #3a3157 0%, #2c2445 100%);
+    color: #ffe7ab;
+}
+.g-btn--slate:active {
+    box-shadow:
+        inset 2px 2px 0 #151122,
+        0 1px 0 var(--px-ink);
+}
+
+.g-btn--disabled {
+    background: #1c1829;
+    color: #695f80;
+    box-shadow: inset 0 0 0 2px #2f2842;
+    cursor: not-allowed;
+    text-shadow: none;
+}
+.g-btn--disabled:hover,
+.g-btn--disabled:active {
+    filter: none;
+    transform: none;
+}
+
+/* Shared Transparent Overlay Stage over Persistent PixelWorldStage */
+.g-stage {
+    position: relative;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: transparent;
+}
+
+.g-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 22px 8px;
+    flex-shrink: 0;
+    z-index: 5;
+}
+
+.g-step-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    background: #1b162b;
+    border: 2px solid var(--px-ink);
+    box-shadow:
+        inset 0 0 0 2px var(--px-rim-gold),
+        0 3px 0 var(--px-ink);
+    color: var(--px-text-gold);
+    font-size: 12px;
+    line-height: 18px;
+    letter-spacing: 1px;
+    text-shadow: none;
+}
+
+@media (max-height: 660px) {
+    .g-topbar {
+        padding: 8px 16px 6px;
+    }
+    .g-btn {
+        padding: 7px 14px;
+        font-size: 12px;
+    }
+    .g-step-badge {
+        padding: 4px 12px;
+        font-size: 12px;
+    }
+}

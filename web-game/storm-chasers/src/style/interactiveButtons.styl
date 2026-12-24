@@ -1,0 +1,95 @@
+.touch-buttons
+    display none
+    position absolute
+    bottom 0
+    left 0
+    height 0
+    width 100%
+    pointer-events none
+    -webkit-user-select none
+    -moz-user-select none
+    user-select none
+
+    &.is-active
+        display block
+    
+    .overlay
+        display none
+        position absolute
+        left 0
+        bottom 0
+        width 100%
+        min-height 90px
+        height 15vh
+        background linear-gradient(rgba(9, 16, 27, 0), rgba(9, 16, 27, 0.65))
+
+        &.is-visible
+            display block
+
+    .list
+        display flex
+        align-items center
+        justify-content center
+        gap 12px
+        position absolute
+        bottom 16px
+        left 0
+        width 100%
+        color #f8fafc
+        font-family var(--sc-font-sans)
+        font-weight 800
+        font-size 18px
+        min-height 64px
+
+        @media only screen and (max-width 520px)
+            font-size 16px
+
+        button
+            display none
+            height 48px
+            justify-content center
+            align-items center
+            padding 0 22px
+            border-radius 999px
+            background rgba(15, 23, 38, 0.86)
+            backdrop-filter blur(10px)
+            -webkit-backdrop-filter blur(10px)
+            border 1.5px solid rgba(94, 234, 212, 0.45)
+            box-shadow 0 8px 24px rgba(4, 10, 22, 0.45)
+            pointer-events auto
+
+            &.is-visible
+                display flex
+
+        .previous
+            &::after
+                content ''
+                display block
+                width 16px
+                height 28px
+                background url('/ui/actions/actions-icon-arrow.webp') no-repeat center / contain
+
+        .next
+            &::after
+                content ''
+                display block
+                width 16px
+                height 28px
+                background url('/ui/actions/actions-icon-arrow.webp') no-repeat center / contain
+                transform rotate(180deg)
+
+        .close
+            &::after
+                content ''
+                display block
+                width 24px
+                height 24px
+                background url('/ui/actions/actions-icon-close.webp') no-repeat center / contain
+
+        .open
+            &::after
+                content ''
+                display block
+                width 26px
+                height 26px
+                background url('/ui/actions/actions-icon-open.webp') no-repeat center / contain

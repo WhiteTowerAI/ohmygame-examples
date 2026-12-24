@@ -1,0 +1,50 @@
+.thanks-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    max-width: 960px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 6px 24px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.thanks-panel {
+    background-color: var(--px-bg-panel);
+    border: 2px solid var(--px-ink);
+    box-shadow:
+        inset 0 0 0 2px var(--px-rim-slate),
+        inset 0 0 0 4px var(--px-ink),
+        0 4px 0 var(--px-ink);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.credit-grid,
+.credit-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.credit-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px;
+    background: #201a33;
+    border: 2px solid #0a0810;
+    box-shadow: inset 0 0 0 1px var(--custom-color, #5c4f7d);
+    font-size: 12px;
+}
+.credit-name {
+    color: #fff6e0;
+}
+.credit-comment {
+    color: var(--px-text-sub);
+    font-size: 12px;
+}

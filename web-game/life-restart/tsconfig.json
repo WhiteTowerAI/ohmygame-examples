@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "lib": ["DOM", "DOM.Iterable", "ESNext"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "paths": {
+      "@/*": ["./src/*"],
+      "@remake/data": ["./packages/data/src/index.ts"],
+      "@remake/data/etc/*": ["./packages/data/etc/*"],
+      "@remake/data/*": ["./packages/data/dist/*"],
+      "@remake/core": ["./packages/core/src/index.ts"],
+      "@remake/core/*": ["./packages/core/src/*"],
+      "@remake/hooks": ["./packages/hooks/src/index.ts"],
+      "@remake/hooks/*": ["./packages/hooks/src/*"],
+      "@remake/condition": ["./packages/condition/index.ts"],
+      "@remake/vitex": ["./packages/vitex/index.ts"],
+      "@remake/thirdparty-bili-toy": ["./thirdparty/bili-toy/index.ts"]
+    }
+  },
+  "include": ["src", "packages", "thirdparty"]
+}

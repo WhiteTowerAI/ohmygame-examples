@@ -1,0 +1,102 @@
+.achv-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    max-width: 1020px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 6px 24px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.achv-overview {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+.achv-metric {
+    background-color: var(--px-bg-panel);
+    border: 2px solid var(--px-ink);
+    box-shadow:
+        inset 0 0 0 2px var(--grade-color, var(--px-rim-slate)),
+        0 3px 0 var(--px-ink);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.achv-metric span {
+    font-size: 12px;
+    color: var(--px-text-sub);
+}
+.achv-metric strong {
+    font-size: 24px;
+    color: #fff6e0;
+}
+.achv-metric small {
+    font-size: 12px;
+    color: var(--grade-color, var(--px-text-gold));
+    font-weight: 400;
+}
+
+.achv-pbar {
+    height: 6px;
+    background: #120e1c;
+    border: 1px solid #0a0810;
+    margin-top: 2px;
+}
+.achv-pbar i {
+    display: block;
+    height: 100%;
+    background: var(--grade-color, #e0a84c);
+}
+
+.trophy-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+}
+
+.trophy-card {
+    padding: 11px 13px;
+    background: #1a1529;
+    border: 2px solid #0a0810;
+    box-shadow: inset 0 0 0 1px #39314f, 0 3px 0 #0a0810;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.trophy-card.is-unlocked {
+    background: #241c38;
+    box-shadow:
+        inset 0 0 0 2px var(--grade-color, #e0a84c),
+        0 3px 0 #0a0810;
+}
+.trophy-card.is-locked {
+    opacity: 0.66;
+}
+
+.trophy-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+.trophy-name {
+    font-size: 12px;
+    color: #fff6e0;
+}
+.trophy-desc {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--px-text-sub);
+}
+
+@media (max-width: 720px) {
+    .achv-overview {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
