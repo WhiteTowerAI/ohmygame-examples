@@ -25,6 +25,7 @@ to build on it.
 | [Ember Route](web-game/ember-route) | Web Game | Roguelike deckbuilding, Heat and Vent combat, a branching twelve-floor route and seeded saves |
 | [Wetland Birdwatching](web-game/wetland-birdwatching) | Web Game | Procedural Three.js wetland, bird AI that reacts to the player, a photo journal with guided onboarding |
 | [Last Bus](web-game/last-bus) | Web Game | A 39-Scene interactive film in Chinese with a story map and an in-game menu, plus the design canvas, storyboard and generation history behind it |
+| [Under One Roof, Sound of Bells](web-game/suzu-no-ne) | Web Game | A 21-scene Japanese-Chinese bilingual visual novel (`ひとつ屋根の下、鈴の音`) with 5 Live2D characters, 12 day/dusk/night shrine & town scenes, 4 looping BGM tracks and 3 endings |
 
 ## How OhMyGame uses this repository
 
