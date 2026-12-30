@@ -1,3 +1,4 @@
 node_modules
 dist
+!web-game/life-restart/packages/data/dist/
 .DS_Store
