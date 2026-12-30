@@ -1,7 +1,8 @@
 # Agent Guide
 
-This repository holds example projects that OhMyGame packages into its desktop
-app. See README.md for the layout and `catalog.json` format.
+This repository holds official example projects for OhMyGame (pinned by commit
+in OhMyGame's `packages/engine/src/project/examples/catalog.json` and
+downloaded on demand). See README.md for the layout and `catalog.json` format.
 
 - Each example lives in `<type>/<id>/`, must build and run with nothing outside
   its own folder, and has its own `AGENTS.md`. Read that file before changing
@@ -12,8 +13,8 @@ app. See README.md for the layout and `catalog.json` format.
   one under `?cover` are captured with `node scripts/capture-cover.mjs <id>`.
 - Record every third-party asset or code port in the example's credits file.
   Use only CC0, CC BY, or MIT/Apache-compatible sources.
-- Before finishing, run `node scripts/check-catalog.mjs` and
-  `npm ci && npm run build` in each example you touched.
+- Before finishing, run `node scripts/check-catalog.mjs` and (for examples with
+  `package.json`) `npm ci && npm run build` in each example you touched.
 
 ## Git
 
